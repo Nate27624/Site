@@ -15,6 +15,7 @@ import {createSpriteRecorder,spriteTokens} from "./gpu-command-stream.js";
 import {drawTrimmed} from "./trimmed-atlas.js";
 import {stoolCell} from "./stool-atlas.js";
 import {createNativeScenePlan} from "./native-scene-order.js";
+import {CAT_DREAM_CONTROLLER_CAP,isCatDreamControllerWitness} from "./native-cat-dream-controller-witness.js";
 const check=(v,m)=>{if(!v)throw Error(m);};
 const point=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
 const clone=x=>x==null?x:structuredClone(x);
@@ -66,10 +67,12 @@ export function createSharedBandResolver(map){
  };
 }
 export function createSharedPlayerRoom({map,assets,capabilities,roomId="player-room",bandForPoint=createSharedBandResolver(map),
- unitFromContext=ctx=>ctx.view.unit,clearKeys=()=>{},libraryPointer=()=>{},wakeWii=()=>{},renderSpecial=null,staticTreeMask=null,typedWiiProps=null}){
+ unitFromContext=ctx=>ctx.view.unit,clearKeys=()=>{},libraryPointer=()=>{},wakeWii=()=>{},renderSpecial=null,staticTreeMask=null,typedWiiProps=null,catDreamWitness=null}){
  check(map?.cat&&map?.mugs&&map?.desk&&map?.loungeSeats&&map?.playerCompact,"Exact shared c75 world required");
  check(["sprite","shape","avatar-depth"].every(k=>capabilities.includes(k)),"Shared ordinary player capabilities held");
  check(!typedWiiProps||typeof typedWiiProps==="function"&&capabilities.includes("native-owned-typed-lounge-gesture-source"),"Explicit typed Wii source held");
+ check(!catDreamWitness||isCatDreamControllerWitness(catDreamWitness)&&capabilities.includes(CAT_DREAM_CONTROLLER_CAP),"Explicit cat dream controller witness required");
+ const catDream=catDreamWitness?.bind();let catSnapshot=null,catScope=null;
  const masks=Object.fromEntries(SHARED_PLAYER_MASKS.map(k=>[k,assets.bytes(k+"Hit")]));
  const targets=createSharedSeatResolver(map,masks),heading=createPlayerHeading(),seat=createLoungeCat(map.boxes.cat),drive=createWorldDrive(map),
   desk=createNativeDeskController(map,{textureSizes:assets.textureSizes,hitMask:masks.desk,capabilities,bandForPoint}),
@@ -151,6 +154,7 @@ export function createSharedPlayerRoom({map,assets,capabilities,roomId="player-r
   const slots={...deskFrame.slots};
   for(const s of owned){
    if(Object.hasOwn(slots,s.key))continue;
+   if(catDream&&s.key==='effect:cat-dreams'){slots[s.key]=catDream.emit(f);continue;}
    if(s.id==="avatar"){
     if(f.menuOpen){slots[s.key]=inactive("original guide owns player");continue;}
     if(f.deskPose){slots[s.key]=deskAvatarEmission(deskFrame,s.band);continue;}
@@ -208,13 +212,17 @@ export function createSharedPlayerRoom({map,assets,capabilities,roomId="player-r
    petPose,sipPose,deskPose,deskAngle:deskFrame.angle,deskCoasting:deskFrame.coasting,wii,stools,bagScale,catLayer,bagLayer,ordinary,visiblePlayer,band,drive:d,
    skipDesk,skipBag,depthActive:active.length>0&&treeMask!==false,...(treeMask!==null?{staticTreeMask:treeMask}:{}),depthIds:[...new Set(active.map(a=>a.id))],hand:petGeometry(petPose,map.boxes.cat,c.reduced)});
   lastT=c.t;lastRevision=c.revision;advances++;
-  latest=freeze({...f,...buildSlots(f,deskFrame),advances,revisionActions,wiiWake});
+  const built=buildSlots(f,deskFrame);latest=freeze({...f,...built,advances,revisionActions,wiiWake});
+  if(catDream){const row=built.slots['effect:cat-dreams'];check(row,"missing actual cat dream source slot");latest=catDream.adopt(Object.freeze({...latest,slots:Object.freeze({...latest.slots,'effect:cat-dreams':row})}));catSnapshot=catScope=null;}
   return latest;
  }
  function runtimeSnapshot(scopeKeys){
   check(latest&&Array.isArray(scopeKeys),"Explicit shared player slot scope required");
   const slots={};for(const k of scopeKeys){const v=latest.slots[k];check(v&&!v.held,"HOLD shared player slot "+k+": "+v?.held);slots[k]=v;}
-  return freeze({...latest,slots});
+  if(!catDream)return freeze({...latest,slots});
+  check(scopeKeys.includes('effect:cat-dreams')&&scopeKeys.includes('effect:cat'),"exact witnessed cat scope required");
+  const signature=JSON.stringify(scopeKeys);if(catSnapshot){check(signature===catScope,"different equal-revision cat scope");return catSnapshot;}
+  const copy=freeze({...latest,slots});catSnapshot=catDream.seal(Object.freeze({...copy,slots:Object.freeze({...copy.slots,'effect:cat-dreams':latest.slots['effect:cat-dreams']})}));catScope=signature;return catSnapshot;
  }
  function wantsFrame(){return !!latest&&(heading.turning||!!desk.active||!!mug||!!petPose||!!player);}
  return Object.freeze({initialize:advance,advance,pointer,captureBefore,hit,activate,openOverlay,closeOverlay,resumePointer,uiPort,
