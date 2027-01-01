@@ -29,7 +29,7 @@ def inventory(root):
         if p.is_file():rows[p.relative_to(root).as_posix()]=sha(p.read_bytes())
     return rows
 def source(repo):
-    require(git(repo,"rev-parse","HEAD^")==BASE and git(repo,"rev-parse",BASE+"^{tree}")==TREE,"Wrong exact fixture parent")
+    require(git(repo,"rev-parse","HEAD^")=="965cc1cf7dee69803c855fe1ba7dee27c6be51e9" and git(repo,"rev-parse","HEAD^^")==BASE and git(repo,"rev-parse",BASE+"^{tree}")==TREE,"Wrong exact fixture parent")
     expected={ENTRY,"labs/world/native-static-projected-boot.js","tools/world_native_static_projected_boot_actual.py",STAGER,WORKFLOW}
     require(set(git(repo,"diff","--name-only",BASE,"HEAD").splitlines())==expected,"Unexpected fixture source change")
     return {}

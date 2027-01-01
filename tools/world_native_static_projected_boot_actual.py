@@ -3,7 +3,16 @@ import argparse,base64,collections,functools,hashlib,http.server,json,pathlib,th
 from urllib.parse import urlsplit
 from PIL import Image,ImageChops,ImageStat
 from playwright.sync_api import sync_playwright
-from world_native_static_mip_correctness import metrics,rgb_max_diff
+def rgb_max_diff(a,b):
+    assert a.size==b.size
+    channels=ImageChops.difference(a.convert("RGBA"),b.convert("RGBA")).split()
+    return ImageChops.lighter(ImageChops.lighter(channels[0],channels[1]),channels[2]),channels
+
+def metrics(a,b):
+    r,c=rgb_max_diff(a,b);hist=r.histogram();alpha=c[3]
+    box=r.point(lambda x:255 if x>5 else 0).getbbox()
+    peak=r.getextrema()[1];ap=alpha.getextrema()[1]
+    return dict(pixels=r.width*r.height,rgbPeak=peak,rgbOver2=sum(hist[3:]),rgbOver5=sum(hist[6:]),rgbOver10=sum(hist[11:]),rgbMean=sum(ImageStat.Stat(x).mean[0] for x in c[:3])/3,alphaPeak=ap,alphaChanged=sum(alpha.histogram()[1:]),bounds=None if box is None else list(box),strictPass=peak<=5 and ap==0)
 OLD_DIRECT="3230b5df53a097e52c687e64596da7d2ec586d2c6d3cd1936847caaba0893fa6"
 OLD_PRODUCTION="878329fd76a8059ee16bd2944448fcf5f55121e89572dd09a7408e1729718477"
 OLD_LINEAR="82f8ba7dfdfebb1216a4e27bc4028ed851ddaf2309e1bcededc6a3a31ecff35e"
