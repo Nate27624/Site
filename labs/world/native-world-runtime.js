@@ -115,7 +115,7 @@ export function createNativeWorldRuntime(options){
  function capture(c,view){
   const ctx=context(c,view),rooms=Object.create(null);
   for(const [id,room] of Object.entries(roomInstances)){
-   gate();const measuring=eventProbe&&id==='library'&&eventProbe.active('journal'),at=measuring?eventProbe.stamp():null;const snap=room.snapshot(ctx);if(measuring)eventProbe.phase('journal','library-snapshot',at);require(snap&&snap.slots&&typeof snap.slots==="object","Missing room snapshot slots "+id);
+   gate();const measurement=id==='library'?eventProbe?.current('journal'):null,at=measurement?eventProbe.stamp(measurement):null;const snap=room.snapshot(ctx);if(measurement)eventProbe.phase(measurement,'library-snapshot',at);require(snap&&snap.slots&&typeof snap.slots==="object","Missing room snapshot slots "+id);
    const owned=slotOwners.get(id)??[];require(sameSet(Object.keys(snap.slots),owned),"Missing/unexpected room painter slot "+id);
    for(const key of owned){const row=snap.slots[key];require(row&&Array.isArray(row.commands)&&(row.commands.length||typeof row.inactive==="string"&&row.inactive),"Unexplained room painter omission "+key);}
    rooms[id]=plainFrozen(snap);
@@ -195,10 +195,10 @@ export function createNativeWorldRuntime(options){
    const arm=candidate,monitorArm=monitorCandidate;candidate=monitorCandidate=null;
    if(arm?.up&&e.pointerId===arm.pointerId&&e.pointerType===arm.pointerType&&e.button===arm.button&&(!arm.implicitLeave||withinDirectCompletion(arm,e))&&matches(arm.hit,hit(p,ctx))){
     // Primary source actions retain the precise pointerdown anchor.
-    const journal=eventProbe&&arm.hit.id==='journal';if(journal)eventProbe.begin('journal','toggle',e.inputTime,'scene',e.receivedAt);
-    const actionAt=journal?eventProbe.stamp():null;
+    const journal=eventProbe&&arm.hit.id==='journal'?eventProbe.begin('journal','toggle',e.timeStamp??null,'scene',e.receivedAt,'runtime-handler'):null;
+    const actionAt=journal?eventProbe.stamp(journal):null;
     const acted=roomInstances[arm.hit.owner].activate(arm.hit.id,arm.hit.target,arm.hasPointerBefore?arm.downPoint:p,freeze({...ctx,before:arm.before,...(arm.hasPointerBefore?{pointerBefore:arm.pointerBefore}:null),...(ui?{inputTimestamp:e.timeStamp,...(eventProbe?{inputReceipt:e.receivedAt}:{})}:{})}));
-    require(typeof acted==="boolean","Source activation must report accepted state");if(journal){eventProbe.phase("journal","action",actionAt);if(acted)eventProbe.accept("journal",c.revision);else eventProbe.abort("journal","canceled");}if(acted)hitActions++;
+    require(typeof acted==="boolean","Source activation must report accepted state");if(journal){eventProbe.phase(journal,"action",actionAt);if(acted)eventProbe.accept(journal,c.revision);else eventProbe.abort(journal,"canceled");}if(acted)hitActions++;
    }
    commitMonitor(monitorArm,e,p,c,view);
   }
@@ -208,7 +208,7 @@ export function createNativeWorldRuntime(options){
   if(debugInputQueue&&events.length){const drained=[];for(const e of events){gate();const before=hitActions,monitorBefore=independentMonitorActions;processInput(e,c,view);drained.push(freeze({...inputWitness(e),hitActionsBefore:before,hitActionsAfter:hitActions,...(independentMonitorClick?{monitorActionsBefore:monitorBefore,monitorActionsAfter:independentMonitorActions}:{})}));}lastDrained=freeze(drained);lastDrainedRevision=revision;}
   else for(const e of events){gate();processInput(e,c,view);}
   const ctx=context(c,view);
-  if(!eventProbe){for(const room of Object.values(roomInstances)){gate();room.advance(ctx);}}else for(const [id,room] of Object.entries(roomInstances)){gate();const measuring=eventProbe&&id==='library'&&eventProbe.active('journal'),at=measuring?eventProbe.stamp():null;room.advance(ctx);if(measuring)eventProbe.phase('journal','library-advance',at);}
+  if(!eventProbe){for(const room of Object.values(roomInstances)){gate();room.advance(ctx);}}else for(const [id,room] of Object.entries(roomInstances)){gate();const measurement=id==='library'?eventProbe.current('journal'):null,at=measurement?eventProbe.stamp(measurement):null;room.advance(ctx);if(measurement)eventProbe.phase(measurement,'library-advance',at);}
   updateCount++;capture(c,view);
  }
  function draw(){
@@ -217,11 +217,11 @@ export function createNativeWorldRuntime(options){
   // frame after an owner transition, wait for the next fixed-state capture.
   if(uiDirty)return false;
   const view=currentView();
-  const composeAt=eventProbe?.stamp(),out=compiled.compose(frame,view,{commands,trace:debugTrace?trace:null});
-  if(eventProbe){eventProbe.phase('journal','compose',composeAt);eventProbe.phase('dailyDive','compose',composeAt);eventProbe.phase('mailbox','compose',composeAt);}
+  const eventTokens=eventProbe?.capture(),composeAt=eventTokens?.length?eventProbe.stamp():null,out=compiled.compose(frame,view,{commands,trace:debugTrace?trace:null});
+  if(eventTokens)for(const token of eventTokens)eventProbe.phase(token,'compose',composeAt);
   require(out&&Array.isArray(out.commands)&&out.commands.length<=assembly.maxCommands,"Invalid native compositor output");
-  gate();const drawAt=eventProbe?.stamp();require(backend.draw(out.commands,view.projection,view.rects)===true,"Native GPU submission rejected");
-  if(eventProbe){eventProbe.phase("journal","gpu-submit",drawAt);eventProbe.phase("dailyDive","gpu-submit",drawAt);eventProbe.phase("mailbox","gpu-submit",drawAt);eventProbe.submit(frame.revision);}
+  gate();const drawAt=eventTokens?.length?eventProbe.stamp():null;require(backend.draw(out.commands,view.projection,view.rects)===true,"Native GPU submission rejected");
+  if(eventTokens){for(const token of eventTokens)eventProbe.phase(token,'gpu-submit',drawAt);eventProbe.submit(eventTokens,frame.revision);}
   submitted++;ui?.afterSubmit(frame,{currentPointer:queue.length===0&&!uiDirty});profiler?.submitted();if(status==="first-frame"){status="ready";readyResolve(api);}return true;
  }
  function canAdvance(){try{return (status==="ready"||status==="first-frame")&&!hidden()&&(queue.length>0||viewDirty||uiDirty||Object.values(roomInstances).some(r=>r.wantsFrame(frame)));}catch(e){fail(e);return false;}}
@@ -363,14 +363,14 @@ export function createNativeWorldRuntime(options){
   const cancelLike=type==="pointercancel"||type==="pointerleave";
   if(!cancelLike&&(!Number.isFinite(e.clientX)||!Number.isFinite(e.clientY))){rejectedInput++;return false;}
   const receivedAt=now(),inputTime=Number.isFinite(e.timeStamp)?e.timeStamp:receivedAt;
-  const item=freeze({type,pointerId,clientX:e.clientX??0,clientY:e.clientY??0,pointerType:e.pointerType??"mouse",button:Number.isInteger(e.button)?e.button:null,buttons:Number.isInteger(e.buttons)?e.buttons:null,noRelatedTarget:e.relatedTarget===null,inputTime,receivedAt,...(debugInputQueue?{diagnosticSerial:++diagnosticSerial}:{}),...(ui?{timeStamp:Number.isFinite(e.timeStamp)?e.timeStamp:null}:{})});
+  const item=freeze({type,pointerId,clientX:e.clientX??0,clientY:e.clientY??0,pointerType:e.pointerType??"mouse",button:Number.isInteger(e.button)?e.button:null,buttons:Number.isInteger(e.buttons)?e.buttons:null,noRelatedTarget:e.relatedTarget===null,inputTime,receivedAt,...(debugInputQueue?{diagnosticSerial:++diagnosticSerial}:{}),...(ui||eventProbe?{timeStamp:Number.isFinite(e.timeStamp)?e.timeStamp:null}:{})});
   ui?.notePointer(item);
   if(type==="pointermove"&&!queuedGesture&&!candidate&&!monitorCandidate&&queue.at(-1)?.type==="pointermove"&&queue.at(-1).pointerId===pointerId)queue[queue.length-1]=item;
   else{if(queue.length>=maxQueuedInputs){candidate=monitorCandidate=null;queue=[];queuedGesture=false;rejectedInput++;return false;}queue.push(item);}
   if(type==="pointerdown")queuedGesture=true;else if(type==="click"||cancelLike)queuedGesture=false;
   scheduler.wake();return true;
  }
- function invalidateView(){if(status!=="ready"||hidden())return false;ui?.park();viewDirty=true;scheduler.wake();return true;}
+ function invalidateView(){if(status!=="ready"||hidden())return false;eventProbe?.cancelAll();ui?.park();viewDirty=true;scheduler.wake();return true;}
  function dispose(){if(disposed)return;disposed=true;eventProbe?.cancelAll();bootEpoch++;status="disposed";doc.removeEventListener("visibilitychange",visibility);clearRuntime();readyReject(Error("Native runtime disposed"));}
  const api=freeze({start,handlePointer,observeInput:(category,event)=>profiler?.recordInput(category,event)??false,invalidateView,restoreContext,dispose,snapshot:()=>freeze({status,failure,mode:assembly.mode,fullWorld:assembly.fullWorld,releaseQualified:false,revision,updateCount,submitted,hitActions,...(independentMonitorClick?{independentMonitorActions}:{}),rejectedInput,bootCount,recoveryCount,queuedInput:queue.length,...(debugInputQueue?{inputQueueWitness:freeze({validatedSerial:diagnosticSerial,pending:freeze(queue.map(inputWitness)),lastDrained,lastDrainedRevision})}:{}),scheduler:scheduler.snapshot(),profiler:profiler?.snapshot()??null,...(eventProbe?{eventProfile:eventProbe.snapshot()}:{}),...(profiler||debugTrace?{assetRegistry:assets?.snapshot?.()??null}:{}),trace:debugTrace?trace.map(r=>({...r})):null})});
  return api;

@@ -30,8 +30,8 @@ export function mountWorldDailyDive({heading,frameQueue,location,move,resume,geo
   createAvatar:()=>createCursorView().querySelector(".pointer-pal"),
   queueFrame:fn=>frameQueue.request(fn),cancelFrame:id=>frameQueue.cancel(id),
   onOpenRequest,onOpenError,canOpen,cacheGuideGeometry:true,observeInput,eventProfile,
-  onOpen(){previousTime=null;onOpen();},
-  onClose(){previousTime=null;onClose();},
+  onOpen(token){previousTime=null;if(eventProfile)onOpen(token);else onOpen();},
+  onClose(token){previousTime=null;if(eventProfile)onClose(token);else onClose();},
  });
  // Hide the native pointer only when the GPU avatar has actually been drawn.
  // The original dialog independently keeps its native cursor until guide art exists.

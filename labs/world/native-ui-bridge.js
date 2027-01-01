@@ -53,25 +53,25 @@ export function createNativeUiArbiter({clock,reduce,releaseWorldInput,resumeWorl
 // state update and before presentation. No extra timers/RAF in the bridge.
 export function mountNativeWorldUi({map,masks,heading,clock,reduce,location,move,resume,geometry,resolveAsset,releaseWorldInput,onOpenRequest=()=>{},report=()=>{},wake=()=>{},observeInput=null,eventProfile=null}){
  const frames=createWorldFrameQueue(error=>report({type:"uiFrameError",error:String(error)}));
- let daily=null,disposed=false;
- const arbiter=createNativeUiArbiter({clock,reduce,releaseWorldInput:kind=>{daily?.setAvatarPresented(false);releaseWorldInput(kind);},resumeWorldPointer:resume,report:e=>{if(!disposed){if(eventProfile&&(e.type==="opened"||e.type==="closed"))eventProfile.accept(e.kind);report(e);wake();}}});
+ let daily=null,disposed=false,mailOpenToken=null;const closeTokens=eventProfile?new Map():null;
+ const arbiter=createNativeUiArbiter({clock,reduce,releaseWorldInput:kind=>{daily?.setAvatarPresented(false);releaseWorldInput(kind);},resumeWorldPointer:resume,report:e=>{if(!disposed){if(closeTokens&&e.type==="closed"){const token=closeTokens.get(e.kind);closeTokens.delete(e.kind);eventProfile.accept(token);}report(e);wake();}}});
  const stage=new EventTarget(),hit=createNativeMailboxHit(map,masks);
- const mail=initializeMailbox({stage,world:true,onOpen:()=>arbiter.opened("mailbox"),onClose:arbiter.scheduleReconcile,eventProfile});
+ const mail=initializeMailbox({stage,world:true,onOpen:token=>{arbiter.opened("mailbox");eventProfile?.accept(token);},onClose:(e,token)=>{if(closeTokens&&eventProfile.active(token))closeTokens.set("mailbox",token);arbiter.scheduleReconcile();},eventProfile,openProfileToken:()=>mailOpenToken});
  if(!mail)throw Error("Native mailbox UI unavailable");
  const button=document.createElement("button");button.type="button";button.className="world-cat-action";
  button.setAttribute("aria-label","Open mailbox");
  function beginMail(timestamp,mode,receipt,trusted=true){
   if(disposed||!arbiter.request("mailbox"))return false;
-  if(eventProfile)eventProfile.begin("mailbox","open",trusted?timestamp:null,mode,receipt);
+  const token=eventProfile?.begin("mailbox","open",trusted?timestamp:null,mode,receipt,mode==="scene"?"runtime-handler":"source-handler")??null;mailOpenToken=token;
   try{onOpenRequest("mailbox",Number.isFinite(timestamp)?timestamp:null,mode);stage.dispatchEvent(new Event("open-mailbox"));if(!mail.isOpen())throw Error("Mailbox showModal did not open");return true;}
-  catch(error){eventProfile?.abort("mailbox");arbiter.failed("mailbox");throw error;}
+  catch(error){eventProfile?.abort(token);arbiter.failed("mailbox");throw error;}finally{if(mailOpenToken===token)mailOpenToken=null;}
  }
- button.addEventListener("click",e=>{beginMail(e.timeStamp,e.detail?"mouse":"keyboard",undefined,e.isTrusted===true);});document.body.append(button);
+ button.addEventListener("click",e=>{beginMail(e.timeStamp,e.detail?"mouse":"keyboard",eventProfile?.stamp(),e.isTrusted===true);});document.body.append(button);
  daily=mountWorldDailyDive({
   heading,frameQueue:{request(fn){if(disposed)return 0;const id=frames.request(fn);wake();return id;},cancel:frames.cancel},location,move:e=>{if(!arbiter.blocked())move(e);},resume:arbiter.resume,
   geometry,reduce,resolveAsset,observeInput,eventProfile,canOpen:()=>!disposed&&arbiter.canOpen("dailyDive"),
   onOpenRequest:(kind,timestamp,mode)=>{if(!arbiter.request("dailyDive"))throw Error("Daily Dive open ownership race");onOpenRequest(kind,timestamp,mode);},
-  onOpen:()=>arbiter.opened("dailyDive"),onClose:arbiter.scheduleReconcile,onOpenError:()=>{eventProfile?.abort('dailyDive');arbiter.failed("dailyDive");}
+  onOpen:token=>{arbiter.opened("dailyDive");eventProfile?.accept(token);},onClose:token=>{if(closeTokens&&token)closeTokens.set("dailyDive",token);arbiter.scheduleReconcile();},onOpenError:()=>arbiter.failed("dailyDive")
  });
  if(!daily?.menu)throw Error("Native Daily Dive UI unavailable");
  arbiter.attach(()=>daily.menu.open,mail.isOpen);

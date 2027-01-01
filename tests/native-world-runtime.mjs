@@ -248,7 +248,7 @@ await test("Chrome direct touch completion survives only its matched post-up imp
 await test("optional event correlation preserves source runtime outcomes and cancels hidden",async()=>{
  const a=harness({withUI:true}),b=harness({withUI:true,eventProfile:true});await a.first();await b.first();
  assert.equal(a.eventProbe(),null);assert.equal(a.runtime.snapshot().eventProfile,undefined);const p=b.eventProbe();assert(p);
- p.begin("mailbox","open",0,"mouse");p.accept("mailbox");a.tick(17);b.tick(17);
+ const token=p.begin("mailbox","open",0,"mouse");p.accept(token);a.tick(17);b.tick(17);
  assert.deepEqual(a.stats(),b.stats());const sample=b.runtime.snapshot().eventProfile.samples[0];assert.equal(sample.kind,"mailbox");assert.equal(sample.outcome,"submitted");assert.equal(sample.submitRevision,1);assert.equal(sample.rafAt,17);assert.equal(sample.phases.compose.count,1);
  p.begin("dailyDive","open",17,"hover");a.doc.set(true);b.doc.set(true);assert.equal(b.runtime.snapshot().eventProfile.samples.at(-1).outcome,"canceled");assert.deepEqual(a.stats(),b.stats());
  a.doc.set(false);b.doc.set(false);a.tick(100);b.tick(100);assert.deepEqual(a.stats(),b.stats());a.runtime.dispose();b.runtime.dispose();
