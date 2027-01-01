@@ -32,13 +32,14 @@ export function transformPrivateBootProjection(commands,plan,projection,rects,ca
  need(plan.mode==="projected"&&canvas.width===plan.view.width&&canvas.height===plan.view.height&&eq(projection,plan.view.projection)&&rects.length===1&&eq(rects[0],[0,0,canvas.width,canvas.height]),"changed backing or partial projected draw");
  guardReferences(commands);return transformProjectedStaticCommands(commands,plan,maxCommands);
 }
-export function preparePrivateBootProjection({map,atlas,view,images,sizes,borrowToken,hidden=()=>false,includeMonitor=false,allowLinear=false}){
+export function preparePrivateBootProjection({map,atlas,view,images,sizes,borrowToken,hidden=()=>false,includeMonitor=false,allowLinear=false,rawSkyInventoryOnly=false}){
  need(!hidden(),"hidden before source preparation");
- let borrow=claimNativeVerifiedPlateBorrow(borrowToken,images,sizes,map);need(borrow.manifestSHA256===C75_MANIFEST_SHA,"canonical manifest seal");
+ let borrow=claimNativeVerifiedPlateBorrow(borrowToken,images,sizes,map,{rawSkyInventoryOnly});need(borrow.manifestSHA256===C75_MANIFEST_SHA,"canonical manifest seal");
  const logicalCount=includeMonitor?55:54,rawPixels=16476022+(includeMonitor?771*287:0);
  need(typeof includeMonitor==="boolean"&&atlas.pages.length===2&&atlas.pixels===17777160&&atlas.sourcePixels===rawPixels&&atlas.locations.size===logicalCount&&eq(atlas.pages.map(p=>p.width),[3695,1910])&&eq(atlas.pages.map(p=>p.height),[3340,2846]),"exact dense atlas and optional monitor slot");
- need(Object.keys(sizes).length===logicalCount&&Object.keys(images).length===logicalCount,"exact borrowed texture inventory");
- for(const [id,loc] of atlas.locations){need(eq(sizes[id],[loc.width,loc.height])&&eq(imageSize(images[id]),sizes[id]),"borrowed texture dimensions "+id);}
+ need(Object.keys(sizes).length===logicalCount&&Object.keys(images).length===logicalCount-(rawSkyInventoryOnly?1:0)&&(!rawSkyInventoryOnly||includeMonitor&&!Object.hasOwn(images,"sky")),"exact borrowed texture inventory");
+ for(const [id,loc] of atlas.locations){need(eq(sizes[id],[loc.width,loc.height])&&(rawSkyInventoryOnly&&id==="sky"||eq(imageSize(images[id]),sizes[id])),"borrowed texture dimensions "+id);}
+ const rawSky=rawSkyInventoryOnly?borrow.rawSkyInventory():null;
  need(Object.isFrozen(view)&&Object.isFrozen(view.projection)&&Object.isFrozen(map),"mutable boot view or unsealed source map");
  const plan=planProjectedStaticPlates(map,atlas,view);need(plan.mode==="projected"||allowLinear===true&&plan.mode==="linear","ineligible initial view/projection cap; use separate verified linear arm");
  const projected=plan.mode==="projected";
@@ -54,13 +55,14 @@ export function preparePrivateBootProjection({map,atlas,view,images,sizes,borrow
   // Original sources remain registry-owned; projected parts are cache-owned.
   const rects=new Map(),bitmaps=new Set(),projectedSourceImages=new Set(Object.values(images));
   for(const [id,loc] of atlas.locations){
-   const group=projected&&ids.has(id)?prepared.get(id):[F({id,page:loc.page,rect:F([loc.x,loc.y,loc.width,loc.height]),image:images[id]})];
+   const group=rawSkyInventoryOnly&&id==="sky"?[F({id,page:loc.page,rect:F([loc.x,loc.y,loc.width,loc.height]),rawSky})]:projected&&ids.has(id)?prepared.get(id):[F({id,page:loc.page,rect:F([loc.x,loc.y,loc.width,loc.height]),image:images[id]})];
    need(group?.length>0,"missing source owner "+id);
    if(projected&&ids.has(id))need(group.length===rows.get(id).parts.length,"projected source owner count");
    for(let i=0;i<group.length;i++){
     const r=group[i];
-    need(r.id===id&&r.page===loc.page&&r.rect.length===4&&r.rect.every(Number.isSafeInteger)&&r.rect[2]>0&&r.rect[3]>0&&within(r.rect,loc)&&eq(imageSize(r.image),r.rect.slice(2)),"invalid original slot physical write "+id);
-    if(projected&&ids.has(id)){
+    need(r.id===id&&r.page===loc.page&&r.rect.length===4&&r.rect.every(Number.isSafeInteger)&&r.rect[2]>0&&r.rect[3]>0&&within(r.rect,loc)&&(rawSkyInventoryOnly&&id==="sky"?!Object.hasOwn(r,"image")&&r.rawSky===rawSky&&r.page===0&&eq(r.rect,[2054,721,1344,756])&&rawSky.bytes===r.rect[2]*r.rect[3]*4:eq(imageSize(r.image),r.rect.slice(2))),"invalid original slot physical write "+id);
+    if(rawSkyInventoryOnly&&id==="sky"){need(group.length===1&&r.rawSky.type==="packed-sky-raw","exact one typed RAW row");}
+    else if(projected&&ids.has(id)){
      need(eq(r.rect,rows.get(id).parts[i].upload)&&!projectedSourceImages.has(r.image)&&!bitmaps.has(r.image),"foreign/duplicate projected bitmap "+id);bitmaps.add(r.image);
     }else need(r.image===images[id]&&eq(r.rect,[loc.x,loc.y,loc.width,loc.height]),"untouched source changed "+id);
     const pageRects=rects.get(r.page)??[];for(const prev of pageRects)need(!intersects(r.rect,prev),"overlapping physical source writes "+id);
@@ -69,6 +71,12 @@ export function preparePrivateBootProjection({map,atlas,view,images,sizes,borrow
   }
   need(prepared.size===(projected?9:0)&&writes.length===(projected?logicalCount-9+plan.partCount:logicalCount)&&writes.reduce((n,r)=>n+r.rect[2]*r.rect[3],0)===(projected?atlas.sourcePixels-plan.sourcePixels+plan.projectedPixels:atlas.sourcePixels),"exact physical write inventory");
   gate();
+  if(rawSkyInventoryOnly){
+   // A physical inventory witness only; never return image/raw handles, a
+   // commit method, or any backend authority from this held branch.
+   const inventory=F(writes.map(r=>F({id:r.id,page:r.page,rect:r.rect,kind:r.rawSky?"packed-sky-raw":"image",...(r.rawSky?{bytes:r.rawSky.bytes,sha256:r.rawSky.sha256}:{})}))),rows=inventory.filter(r=>r.kind==="packed-sky-raw");
+   need(rows.length===1&&rows[0].id==="sky","one exact RAW sky");const result=F({sourceOnly:true,logicalCount,logicalImages:logicalCount-1,rawRows:1,mode:plan.mode,projectedParts:plan.partCount,atlasPixels:atlas.pixels,atlasPages:2,physicalRows:inventory.length,inventory});dispose();return result;
+  }
  }catch(e){dispose();throw e;}
  // Guard the actual upload transaction once before/after; do not claim any
  // accepted physical writes when GL reports error or a source call throws.

@@ -35,6 +35,7 @@ export async function prepareVerifiedPackedSkySource({source,manifest,payload,si
  const cancel=()=>{try{void reader?.cancel().catch(()=>{});}catch{}};
  signal?.addEventListener("abort",cancel,{once:true});
  try{
+  gate();need(source instanceof Uint8Array&&source.byteLength===PACKED_SKY_RAW.sourceBytes&&manifest instanceof Uint8Array,"source/manifest shape");source=Uint8Array.from(source);manifest=Uint8Array.from(manifest);
   await identity(source,PACKED_SKY_RAW.sourceBytes,PACKED_SKY_RAW.sourceSHA256,"original source identity");
   gate();need(manifest instanceof Uint8Array&&await sha(manifest)===PACKED_SKY_RAW.manifestSHA256,"original manifest identity");gate();
   const rows=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(manifest)).files.filter(r=>r.destination==="assets/layered/sky.webp");
@@ -54,5 +55,25 @@ export async function prepareVerifiedPackedSkySource({source,manifest,payload,si
  }finally{
   signal?.removeEventListener("abort",cancel);if(reader){try{await reader.cancel();}catch{}try{reader.releaseLock();}catch{}}
   sink?.discard();raw?.fill(0);privatePayload?.fill(0);source=manifest=payload=privatePayload=null;reader=null;
+ }
+}
+
+// Bounded same-origin sidecar response reader. It never calls arrayBuffer(),
+// accepts exact byte count, retires partial storage, and drains cancellation.
+export async function readBoundedPackedSkyPayload(response,{signal,hidden=()=>document.hidden}={}){
+ const gate=()=>need(!signal?.aborted&&!hidden(),"RAW sidecar response canceled/hidden");
+ let buffer=null,offset=0,reader=null;
+ const cancel=()=>{try{void reader?.cancel().catch(()=>{});}catch{}};
+ try{
+  gate();need(response instanceof Response&&response.ok&&response.body,"RAW sidecar response");
+  const declared=response.headers.get("content-length");need(declared===null||declared===String(PACKED_SKY_RAW.payloadBytes),"RAW sidecar content length");
+  buffer=new Uint8Array(PACKED_SKY_RAW.payloadBytes);reader=response.body.getReader();signal?.addEventListener("abort",cancel,{once:true});
+  for(;;){gate();const {done,value}=await reader.read();gate();if(done)break;need(value instanceof Uint8Array&&offset+value.byteLength<=buffer.length,"RAW sidecar response overflow");buffer.set(value,offset);offset+=value.byteLength;}
+  need(offset===buffer.length,"RAW sidecar response truncated");const result=buffer;buffer=null;return result;
+ }finally{
+  signal?.removeEventListener("abort",cancel);
+  if(reader){try{await reader.cancel();}catch{}try{reader.releaseLock();}catch{}}
+  else{try{await response?.body?.cancel();}catch{}}
+  buffer?.fill(0);
  }
 }
