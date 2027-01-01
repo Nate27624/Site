@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 3
+          fetch-depth: 4
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -26,13 +26,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = 936ab7fdd6b60755c448e47f2dbede45e1abd173
-          test "$(git rev-parse HEAD^^)" = 6c825bb184af73181ae6e0fd62c3613f059185d8
-          test "$(git diff --name-only HEAD^^ HEAD | sort | tr '\n' ' ')" = ".github/workflows/native-g6-portal-fold-pixel.yml labs/world/native-g6-portal-fold-pixel-actual.js "
+          test "$(git rev-parse HEAD^)" = f5f66567ae9f523f5f497a8438824f0037836c9b
+          test "$(git rev-parse HEAD^^)" = 936ab7fdd6b60755c448e47f2dbede45e1abd173
+          test "$(git rev-parse HEAD~3)" = 6c825bb184af73181ae6e0fd62c3613f059185d8
+          test "$(git diff --name-only HEAD~3 HEAD | sort | tr '\n' ' ')" = ".github/workflows/native-g6-portal-fold-pixel.yml labs/world/native-g6-portal-fold-pixel-actual.js "
           npm ci --ignore-scripts
           mkdir -p _pixel-stage
           curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18410012609/zip" -o source.zip
-          python -c "import hashlib,pathlib,zipfile; p=pathlib.Path('source.zip');assert hashlib.sha256(p.read_bytes()).hexdigest()=='0e031b46ef180a4b6c22a90e7faa48109f9fb2fe088f1e04551cc69175ac49b8';z=zipfile.ZipFile(p);b=z.read('stage/test/world.json');rows=dict((p,h) for h,p in (l.split('  ',1) for l in z.read('stage.sha256').decode().splitlines()));assert hashlib.sha256(b).hexdigest()==rows['test/world.json'];pathlib.Path('_pixel-stage/world.json').write_bytes(b)"
+          python -c "import hashlib,pathlib,zipfile; p=pathlib.Path('source.zip');assert hashlib.sha256(p.read_bytes()).hexdigest()=='0e031b46ef180a4b6c22a90e7faa48109f9fb2fe088f1e04551cc69175ac49b8';z=zipfile.ZipFile(p);b=z.read('stage/test/world.json');rows=dict((p,h) for h,p in (l.split('  ',1) for l in z.read('stage.sha256').decode().splitlines()));assert hashlib.sha256(b).hexdigest()==rows['stage/test/world.json'];pathlib.Path('_pixel-stage/world.json').write_bytes(b)"
           node_modules/.bin/esbuild labs/world/native-g6-portal-fold-pixel-actual.js --bundle --format=esm --platform=browser --target=es2022 --outfile=_pixel-stage/actual.js
           printf '<!doctype html><meta charset="utf-8"><style>canvas{display:inline-block;vertical-align:top}</style><canvas width="160" height="200"></canvas><canvas width="160" height="200"></canvas><script type="module" src="./actual.js"></script>' > _pixel-stage/index.html
           python -m pip install -r requirements-dev.txt
