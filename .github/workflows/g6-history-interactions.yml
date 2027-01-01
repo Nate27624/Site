@@ -1,0 +1,40 @@
+name: History return original interaction verification
+on:
+  push:
+    branches: [performance/g6-history-return-fix-jan1]
+    paths:
+      - tools/qualify-g6-history-interactions.py
+      - .github/workflows/g6-history-interactions.yml
+permissions:
+  contents: read
+  actions: read
+jobs:
+  actual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact already-tested history candidate stage
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/Nate27624/Site/actions/artifacts/18429914711/zip -o _history-actual.zip
+          python -c "import hashlib,pathlib,zipfile; p=pathlib.Path('_history-actual.zip'); assert hashlib.sha256(p.read_bytes()).hexdigest()=='d84871644c285cc50efb77fb3f2e38d70f7592eb1a653102b3bfcffc78df156c'; zipfile.ZipFile(p).extractall('_history-actual')"
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+      - name: Genuine history return then original trusted scene actions
+        shell: bash
+        run: xvfb-run -a -s '-screen 0 1360x900x24' python -u tools/qualify-g6-history-interactions.py _history-actual _history-interactions headful
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-history-restored-interactions
+          path: _history-interactions/
+          if-no-files-found: warn
