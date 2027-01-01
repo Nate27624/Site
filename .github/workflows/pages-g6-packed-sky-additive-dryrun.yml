@@ -1,0 +1,97 @@
+name: Exact prospective g6 additive dry run; no deployment
+on:
+  push:
+    branches: [performance/pages-g6-packed-sky-additive-dryrun-jan1]
+    paths:
+      - '.github/workflows/pages-g6-packed-sky-additive-dryrun.yml'
+      - 'tools/stage_g6_packed_sky_additive_dryrun.py'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    container: debian:13
+    timeout-minutes: 10
+    steps:
+      - run: |
+          set -eu
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates curl python3 libwebp7
+          dpkg-query -W libwebp7 zlib1g python3
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+          path: dry-source
+      - uses: actions/checkout@v4
+        with:
+          ref: 947f00598eedf1cfc33cb8e3f32f1b75371b4bcc
+          path: frozen-public
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 150b7f1cb3d68cb29a4930c6e39d352bfb4b5d34
+          path: candidate-source
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact source ref, no-deploy workflow and unoccupied actual public route
+        shell: bash
+        run: |
+          set -euo pipefail
+          for path in dry-source frozen-public candidate-source; do git config --global --add safe.directory "$GITHUB_WORKSPACE/$path"; done
+          test "$(git -C dry-source rev-parse HEAD^)" = 150b7f1cb3d68cb29a4930c6e39d352bfb4b5d34
+          test "$(git -C dry-source diff --name-only HEAD^ HEAD | sort)" = "$(printf '%s\n' .github/workflows/pages-g6-packed-sky-additive-dryrun.yml tools/stage_g6_packed_sky_additive_dryrun.py | sort)"
+          test "$(git -C dry-source ls-remote origin refs/heads/main | cut -f1)" = a196220905a3ef50e2411236677afc623d960bd8
+          test "$(git -C dry-source ls-remote origin refs/heads/pages/frozen-20270101-2142 | cut -f1)" = 947f00598eedf1cfc33cb8e3f32f1b75371b4bcc
+          test "$(git -C candidate-source rev-parse HEAD^{tree})" = ff42ba93b8b61eda32168ab0d082c7e2c5fc54e0
+          for path in g6/ g6/index.html; do
+            code="$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "https://nate27624.github.io/Site/$path")"
+            echo "Actual public $path HTTP $code"
+            test "$code" = 404
+          done
+      - name: Rebuild exact reviewed normal-only candidate from source checkout
+        working-directory: candidate-source
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 022
+          test "$(git rev-parse HEAD)" = 150b7f1cb3d68cb29a4930c6e39d352bfb4b5d34
+          test "$(git rev-parse HEAD:tools/stage_native_packed_sky_normal.py)" = be06a57195b7db5897e9fef488af816f964dea3b
+          npm ci --ignore-scripts
+          python3 -u tools/stage_native_packed_sky_normal.py . "$RUNNER_TEMP/native-g6"
+          python3 -u tools/stage_native_packed_sky_normal.py . "$RUNNER_TEMP/native-g6" --verify-only
+      - name: Ephemeral exact additive inventory and relative alias checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 022
+          python3 -u dry-source/tools/stage_g6_packed_sky_additive_dryrun.py frozen-public candidate-source "$RUNNER_TEMP/native-g6" "$RUNNER_TEMP/combined-stage"
+          node --input-type=module - <<'JS'
+          import fs from "node:fs";
+          import vm from "node:vm";
+          import assert from "node:assert/strict";
+          const html=fs.readFileSync(process.env.RUNNER_TEMP+"/combined-stage/g6/index.html","utf8");
+          const script=html.match(/<script>\n([\s\S]*?)<\/script>/)?.[1];
+          assert(script,"No exact alias script");
+          for (const suffix of ["","?profile=1#anchor","?next=https%3A%2F%2Fexample.invalid#x"]) {
+            const anchor=new URL("https://example.invalid/Site/g6/"+suffix);
+            let result=null;
+            vm.runInNewContext(script,{URL,location:{href:anchor.href,search:anchor.search,hash:anchor.hash,replace:x=>{result=x;}}});
+            assert.equal(result,"https://example.invalid/Site/g6/test/native-packed-sky-normal.html"+suffix);
+          }
+          console.log("Exact relative alias preserves query/hash; no foreign target.");
+          JS
+          for path in .git PUBLIC.sha256 SNAPSHOT.md g6/provenance.json g6/stage.sha256 g6/esbuild-meta.json; do
+            test ! -e "$RUNNER_TEMP/combined-stage/$path"
+          done
+          test "$(git -C dry-source ls-remote origin refs/heads/main | cut -f1)" = a196220905a3ef50e2411236677afc623d960bd8
+          test "$(git -C dry-source ls-remote origin refs/heads/pages/frozen-20270101-2142 | cut -f1)" = 947f00598eedf1cfc33cb8e3f32f1b75371b4bcc
+          for path in g6/ g6/index.html; do
+            code="$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "https://nate27624.github.io/Site/$path")"
+            echo "Actual public $path HTTP $code"
+            test "$code" = 404
+          done
+          echo 'Internal prospective g6 only; no artifacts uploaded, no Pages permission, no deployment.'
