@@ -16,6 +16,8 @@ def metrics(a,b):
 OLD_DIRECT="3230b5df53a097e52c687e64596da7d2ec586d2c6d3cd1936847caaba0893fa6"
 OLD_PRODUCTION="878329fd76a8059ee16bd2944448fcf5f55121e89572dd09a7408e1729718477"
 OLD_LINEAR="82f8ba7dfdfebb1216a4e27bc4028ed851ddaf2309e1bcededc6a3a31ecff35e"
+OLD_FIRST={"linear":"d593a99995d0d64d30081305410dee0695496c9d6cd5b2eb17df7008d3a7cea0","projected":"723b0f30f02d5e4cfb0682da68747a3a481957d15a0d84fc1d1b1e828fec362d"}
+OLD_COMMAND="8d47141441defed692c643ecb9677cd66e78cc02dac93dadb4e4180cc18b6bc3"
 W,H=780,1688
 class Handler(http.server.SimpleHTTPRequestHandler):
     protocol_version="HTTP/1.1"
@@ -58,7 +60,7 @@ def arm(browser,base,folder,mode):
       need(p.evaluate("window.__NATIVE_READY===true"),p.evaluate("window.__NATIVE_ERROR??'private view not ready'"))
       init=snap(p);r["ready"]=init;r["runtimeRequestsAtReady"]=dict(collections.Counter(req));dump(folder/"report.json",r)
       need(init["witness"]["correctnessOnly"] is True and not init["witness"]["physicalCandidate"] and "SwiftShader" in init["witness"]["renderer"],"software-only witness")
-      need(init["view"]["width"]==W and init["view"]["height"]==H and len(init["runtime"]["trace"])==51 and init["runtime"]["status"]=="ready" and init["runtime"]["submitted"]>=1,"exact scoped first full compose")
+      need(init["view"]["width"]==W and init["view"]["height"]==H and len(init["runtime"]["trace"])==51 and init["runtime"]["status"]=="ready" and init["runtime"]["submitted"]==1 and init["runtime"]["revision"]==0 and init["heldClock"]["callbacks"]==1 and init["heldClock"]["budget"]==0 and not init["heldClock"]["nativeScheduled"],"exact held first full compose")
       b=init["backend"];need(b["pages"]==2 and b["allocatedPixels"]==17777160 and b["uploads"]==54 and b["strokeBatch"]["enabled"] and b["strokeBatch"]["bufferBytes"]==13312,"identical global resource caps")
       ar=init["runtime"]["assetRegistry"];need(ar["decoded"]==54 and ar["uploaded"] and ar["bootMetrics"]["liveDecodedPixels"]==0,"same verified runtime decode ownership, no retained bitmap")
       if mode=="projected":
@@ -67,6 +69,7 @@ def arm(browser,base,folder,mode):
       # First full actual frame always retained. Stable same-state compositor
       # screenshot uses the first raw and must not cross source revision.
       first=p.evaluate("window.__NATIVE_BOOT_DIAG.first()");r["frames"].append(capture_full(p,folder,"first",first));dump(folder/"report.json",r)
+      need(r["frames"][0]["commandSHA256"]==OLD_COMMAND and r["frames"][0]["rawSHA256"]==OLD_FIRST[mode],"HOLD prior actual first raw/source witness did not reproduce")
       # Real static root witness from same GPU/atlas; restore actual first
       # full scene before any interaction. Diagnostic draws separately counted.
       static=p.evaluate("window.__NATIVE_BOOT_DIAG.staticWitness()");r["static"]={k:v for k,v in static.items() if k not in ("raw","restored","commands")}
@@ -83,7 +86,7 @@ def arm(browser,base,folder,mode):
           dump(folder/"report.json",r)
       # Trusted real source journal click, same original hit position.
       q=snap(p);v=q["view"];x=v["left"]+590.5*v["unit"];y=v["top"]+292.5*v["unit"];before=q["runtime"]["hitActions"]
-      p.mouse.move(x,y);p.mouse.down();p.mouse.up();p.wait_for_function("(n)=>window.__NATIVE_BOOT_DIAG.snapshot().runtime.hitActions===n",arg=before+1,timeout=8000)
+      p.mouse.move(x,y);p.mouse.down();p.mouse.up();p.evaluate("window.__NATIVE_BOOT_DIAG.step(3)");p.wait_for_function("(n)=>window.__NATIVE_BOOT_DIAG.snapshot().runtime.hitActions===n",arg=before+1,timeout=8000)
       r["journal"]={"point":[x,y],"hitActionsBefore":before,"hitActionsAfter":before+1}
       r["frames"].append(capture_full(p,folder,"journal"));dump(folder/"report.json",r)
       # Real two tabs in the same actual browser context/window. No visibility
@@ -91,17 +94,18 @@ def arm(browser,base,folder,mode):
       cdp=browser.new_browser_cdp_session();pcdp=ctx.new_cdp_session(p);a=pcdp.send("Target.getTargetInfo")["targetInfo"];win=cdp.send("Browser.getWindowForTarget",{"targetId":a["targetId"]})["windowId"]
       spare=ctx.new_page();spare.goto("about:blank");scdp=ctx.new_cdp_session(spare);binfo=scdp.send("Target.getTargetInfo")["targetInfo"]
       need(a.get("browserContextId")==binfo.get("browserContextId") and cdp.send("Browser.getWindowForTarget",{"targetId":binfo["targetId"]})["windowId"]==win,"actual same window/context")
-      cdp.send("Target.activateTarget",{"targetId":binfo["targetId"]});p.wait_for_function("document.visibilityState==='hidden'",timeout=8000)
+      cdp.send("Target.activateTarget",{"targetId":binfo["targetId"]});p.wait_for_function("document.visibilityState==='hidden'",timeout=8000,polling=100)
       p.wait_for_function("!window.__NATIVE_BOOT_DIAG.snapshot().runtime.scheduler.pending",timeout=8000,polling=100);park=snap(p);p.wait_for_timeout(150);park2=snap(p)
-      need(park["runtime"]["submitted"]==park2["runtime"]["submitted"] and park["runtime"]["revision"]==park2["runtime"]["revision"] and static_seal(park)==static_seal(park2),"hidden native work or source drift")
+      need(not park["heldClock"]["nativeScheduled"] and not park["heldClock"]["pending"] and park["runtime"]["submitted"]==park2["runtime"]["submitted"] and park["runtime"]["revision"]==park2["runtime"]["revision"] and static_seal(park)==static_seal(park2),"hidden native work or source drift")
       cdp.send("Target.activateTarget",{"targetId":a["targetId"]});p.wait_for_function("document.visibilityState==='visible'",timeout=8000)
+      p.evaluate("window.__NATIVE_BOOT_DIAG.step(1)")
       p.wait_for_function("(n)=>window.__NATIVE_BOOT_DIAG.snapshot().runtime.submitted>n",arg=park["runtime"]["submitted"],timeout=8000)
       ret=snap(p);need(static_seal(ret)==static_seal(park),"same-view return static source changed");spare.close()
-      r["lifecycle"]={"actualSameWindow":True,"hidden":park["runtime"]["scheduler"],"hiddenSubmitted":park["runtime"]["submitted"],"hiddenSubmittedAfterWait":park2["runtime"]["submitted"],"returned":ret,"sameStaticSource":True};dump(folder/"report.json",r)
+      r["lifecycle"]={"actualSameWindow":True,"controlledFrameGate":True,"hidden":park["runtime"]["scheduler"],"hiddenSubmitted":park["runtime"]["submitted"],"hiddenSubmittedAfterWait":park2["runtime"]["submitted"],"returned":ret,"sameStaticSource":True};dump(folder/"report.json",r)
       # Actual resize is intentionally terminal, not responsive. Verify no
       # stale accepted input, no draw after source view invalidation.
       prior=snap(p);p.set_viewport_size({"width":391,"height":844});p.wait_for_function("window.__NATIVE_READY===false && typeof window.__NATIVE_ERROR==='string'",timeout=8000)
-      stop=snap(p);need(stop["viewGuard"]["invalid"] and stop["runtime"]["status"]=="disposed" and stop["backend"]["closed"] and stop["runtime"]["hitActions"]==prior["runtime"]["hitActions"],"resize failed closed")
+      stop=snap(p);need(stop["viewGuard"]["invalid"] and stop["heldClock"]["stopped"] and not stop["heldClock"]["nativeScheduled"] and not stop["heldClock"]["pending"] and stop["runtime"]["status"]=="disposed" and stop["backend"]["closed"] and stop["runtime"]["hitActions"]==prior["runtime"]["hitActions"],"resize failed closed")
       p.mouse.click(x,y);p.wait_for_timeout(100);end=snap(p)
       need(end["runtime"]["hitActions"]==stop["runtime"]["hitActions"] and end["runtime"]["submitted"]==stop["runtime"]["submitted"],"stale input or draw after resize")
       r["resize"]={"failedClosed":True,"sourceError":p.evaluate("window.__NATIVE_ERROR"),"after":end}
@@ -116,7 +120,7 @@ def main():
     q=argparse.ArgumentParser();q.add_argument("--stage",type=pathlib.Path,required=True);q.add_argument("--out",type=pathlib.Path,required=True);a=q.parse_args();a.out.mkdir()
     server=http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(Handler,directory=str(a.stage)));threading.Thread(target=server.serve_forever,daemon=True).start()
     base=f"http://127.0.0.1:{server.server_port}/test/native-static-projected-boot.html?diagnostic=1&softwareCorrectness=1"
-    report={"actualSoftwareOnly":True,"physicalDeviceVerified":False,"performanceMeasured":False,"releaseGatePass":False,"fullWorld":False,"responsiveQualified":False,"cases":[]}
+    report={"actualSoftwareOnly":True,"controlledDiagnosticClock":True,"physicalDeviceVerified":False,"performanceMeasured":False,"releaseGatePass":False,"fullWorld":False,"responsiveQualified":False,"cases":[]}
     try:
       with sync_playwright() as pw:
         # Actual visible same-window tabs; no visibility override, no

@@ -17,8 +17,9 @@ const qp=new URLSearchParams(location.search),mode=qp.get("mode"),software=qp.ge
 if(!["127.0.0.1","localhost","::1","[::1]"].includes(location.hostname)||qp.get("diagnostic")!=="1"||!["projected","linear"].includes(mode))throw Error("Loopback private boot diagnostic only");
 let runtime,backend,witness,stopped=false,firstCapture=null,pendingCapture=null,lastCapture=null,lastDrawCommands=null,referenceManifest=null,referenceMap=null,bootStarted=performance.now(),readyAt=null,diagnosticFrames=0;
 const canvas=document.querySelector("canvas"),status=document.querySelector("#status"),scopeText=document.querySelector("#scope"),lifetime=new AbortController();
+let heldClock=null;
 function stop(error){
- if(stopped)return;stopped=true;lifetime.abort();runtime?.dispose();document.documentElement.classList.remove("realm-mouse");window.__NATIVE_READY=false;window.__NATIVE_ERROR=String(error);status.textContent=String(error);
+ if(stopped)return;stopped=true;lifetime.abort();runtime?.dispose();heldClock?.stop();document.documentElement.classList.remove("realm-mouse");window.__NATIVE_READY=false;window.__NATIVE_ERROR=String(error);status.textContent=String(error);
 }
 function measure(){
  const q=window.visualViewport,visual=q?[q.width,q.height,q.scale,q.offsetLeft,q.offsetTop]:[innerWidth,innerHeight,1,0,0];
@@ -34,7 +35,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)recheck();
 canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();stop(Error("Private boot context lost; reload required"));},{capture:true});
 for(const type of ["pointerdown","pointerup","pointermove","pointercancel","click","keydown","keyup","touchstart","touchend"])
  document.addEventListener(type,e=>{if(!guard.allowInput()||stopped){e.preventDefault();e.stopImmediatePropagation();}},{capture:true,passive:false});
-window.addEventListener("pagehide",()=>{lifetime.abort();runtime?.dispose();},{once:true});
+window.addEventListener("pagehide",()=>{lifetime.abort();runtime?.dispose();heldClock?.stop();},{once:true});
 const stageRoot=new URL("../",location.href),manifestURL=new URL("frozen-art-manifest.json",stageRoot);
 const by=p=>new URL(p,stageRoot),sha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",b)),x=>x.toString(16).padStart(2,"0")).join("");
 async function verified(url,hash,signal){const r=await fetch(url,{cache:"force-cache",credentials:"same-origin",redirect:"error",signal});if(!r.ok)throw Error("Asset "+r.status+" "+url);const b=await r.arrayBuffer();if(await sha(b)!==hash)throw Error("Unpinned "+url);return b;}
@@ -53,13 +54,38 @@ function identity(){
  witness={physicalCandidate:!software,correctnessOnly:software,renderer,vendor};
  return {ok:true,gl,renderer};
 }
+// Actual browser RAF submissions, explicitly held between diagnostic captures.
+// The original scheduler still owns simulation/visibility and cancels its
+// pending callback on park; only diagnostic permit count and timestamp
+// sequence are controlled. This cannot be interpreted as hardware FPS.
+function heldDiagnosticRaf(){
+ let pending=null,next=0,scheduled=null,budget=1,logical=performance.now(),callbacks=0,permitResolve=null,stoppedClock=false;
+ function finish(){if(permitResolve&&(budget===0||(!pending&&scheduled===null)||document.hidden||stoppedClock)){const r=permitResolve;permitResolve=null;budget=0;r({callbacks,pending:!!pending,scheduled:scheduled!==null});}}
+ function arm(){
+  if(stoppedClock||document.hidden||scheduled!==null||!pending||budget<=0){finish();return;}
+  const p=pending;
+  scheduled=requestAnimationFrame(()=>{
+   scheduled=null;if(stoppedClock||document.hidden||pending!==p){finish();return;}
+   pending=null;budget--;logical+=1000/60+.001;callbacks++;
+   p.fn(logical);arm();finish();
+  });
+ }
+ return Object.freeze({request(fn){need(!pending,"duplicate controlled pending callback");const id=++next;pending={fn,id};arm();return id;},
+  cancel(id){if(pending?.id!==id)return;pending=null;if(scheduled!==null){cancelAnimationFrame(scheduled);scheduled=null;}if(document.hidden||stoppedClock)budget=0;finish();},
+  permit(n){need(!stoppedClock&&!document.hidden&&Number.isSafeInteger(n)&&n>=1&&n<=20&&!permitResolve&&budget===0,"invalid controlled frame permit");
+   return new Promise(resolve=>{permitResolve=resolve;budget=n;arm();finish();});
+  },
+  stop(){stoppedClock=true;budget=0;pending=null;if(scheduled!==null){cancelAnimationFrame(scheduled);scheduled=null;}finish();},
+  snapshot:()=>({callbacks,pending:!!pending,nativeScheduled:scheduled!==null,budget,stopped:stoppedClock,controlledDiagnostic:true})});
+}
+
 async function main(){
  const {map,manifest}=await runVisiblePreflight(document,async({signal,gate})=>{
   gate();guard.read();identity();gate();
   const map=JSON.parse(new TextDecoder().decode(await verified(by("test/world.json"),MAP,signal)));
   gate();guard.read();const manifest=JSON.parse(new TextDecoder().decode(await verified(manifestURL,MANIFEST,signal)));gate();guard.read();return {map,manifest};
  },{signal:lifetime.signal});
- referenceManifest=manifest;referenceMap=map;
+ referenceManifest=manifest;referenceMap=map;heldClock=heldDiagnosticRaf();
  const assembly=extendNativeOriginalAmbientAssembly(extendNativePondAssembly(createMultiRegionAssembly(map,{includeUi:true,includeProjectedCat:true,includeProjectedMug:true,includeCombinedProjectedLounge:true,includeLibrary:true,includeDecorativeAmbient:true,includeOriginalAtlas:true,includeOrdinaryWorldPointer:true,includeStaticTreeLocator:true}),map),map);
  scopeText.textContent=assembly.fixture.effects.join(", ")+"; held "+assembly.fixture.excludedSlotKeys.join(", ")+"; private initial-layout visual diagnostic only. Resize requires reload.";
  runtime=createNativeWorldRuntime({...assembly,
@@ -80,7 +106,7 @@ async function main(){
     return ok;
    }};
   },readView:()=>guard.read(),projectPointer:(e,v)=>({point:[(e.clientX-v.left)/v.unit,(e.clientY-v.top)/v.unit],unit:v.unit}),
-  reduced:()=>matchMedia("(prefers-reduced-motion: reduce)").matches,uiFactory:opts=>createNativeUiRuntimePort({...opts,resolveAsset:n=>new URL("assets/"+n,stageRoot).href}),debugTrace:true,profile:false,
+  request:heldClock.request,cancel:heldClock.cancel,reduced:()=>matchMedia("(prefers-reduced-motion: reduce)").matches,uiFactory:opts=>createNativeUiRuntimePort({...opts,resolveAsset:n=>new URL("assets/"+n,stageRoot).href}),debugTrace:true,profile:false,
   onError:e=>stop(e)
  });
  for(const type of ["pointermove","pointerdown","pointerup","pointercancel","pointerleave","click"])canvas.addEventListener(type,e=>{if(guard.allowInput()&&!stopped)runtime.handlePointer(e);});
@@ -91,12 +117,12 @@ async function main(){
  window.__NATIVE_BOOT_DIAG=Object.freeze({snapshot,first:()=>firstCapture,capture:()=>new Promise((resolve,reject)=>{
    if(stopped||document.hidden||pendingCapture){reject(Error("capture unavailable"));return;}
    const timer=setTimeout(()=>{pendingCapture=null;reject(Error("capture timed out"));},5000);
-   pendingCapture=cap=>{clearTimeout(timer);resolve(cap);};runtime.invalidateView();
- }),staticWitness,referenceStatic});
+   pendingCapture=cap=>{clearTimeout(timer);resolve(cap);};runtime.invalidateView();heldClock.permit(1).catch(reject);
+ }),step:n=>heldClock.permit(n),staticWitness,referenceStatic});
  window.__NATIVE_READY=true;
 }
 const need=(ok,m)=>{if(!ok)throw Error(m);};
-function snapshot(){return {mode,view,viewGuard:guard.snapshot(),runtime:runtime.snapshot(),backend:backend.snapshot(),witness,sourceManifest:MANIFEST,bootCpuWitness:{entryToFirstReadyMs:readyAt===null?null:readyAt-bootStarted},diagnosticFrames,fullWorld:false,releaseQualified:false};}
+function snapshot(){return {mode,view,viewGuard:guard.snapshot(),runtime:runtime.snapshot(),backend:backend.snapshot(),witness,sourceManifest:MANIFEST,bootCpuWitness:{entryToFirstReadyMs:readyAt===null?null:readyAt-bootStarted},diagnosticFrames,heldClock:heldClock.snapshot(),fullWorld:false,releaseQualified:false};}
 function encodeRaw(data,w,h){
  const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d",{alpha:false}).putImageData(new ImageData(data,w,h),0,0);return c.toDataURL("image/png").split(",")[1];
 }
