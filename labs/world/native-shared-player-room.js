@@ -66,7 +66,7 @@ export function createSharedBandResolver(map){
  };
 }
 export function createSharedPlayerRoom({map,assets,capabilities,roomId="player-room",bandForPoint=createSharedBandResolver(map),
- unitFromContext=ctx=>ctx.view.unit,clearKeys=()=>{},libraryPointer=()=>{},wakeWii=()=>{},renderSpecial=null,staticTreeMask=null,typedWiiProps=null}){
+ unitFromContext=ctx=>ctx.view.unit,clearKeys=()=>{},libraryPointer=()=>{},wakeWii=()=>{},renderSpecial=null,staticTreeMask=null,typedWiiProps=null,continuousCustomPointer=false}){
  check(map?.cat&&map?.mugs&&map?.desk&&map?.loungeSeats&&map?.playerCompact,"Exact shared c75 world required");
  check(["sprite","shape","avatar-depth"].every(k=>capabilities.includes(k)),"Shared ordinary player capabilities held");
  check(!typedWiiProps||typeof typedWiiProps==="function"&&capabilities.includes("native-owned-typed-lounge-gesture-source"),"Explicit typed Wii source held");
@@ -182,7 +182,7 @@ export function createSharedPlayerRoom({map,assets,capabilities,roomId="player-r
   const entries=Object.entries(slots),riders=bodies(entries.filter(([k])=>!k.startsWith("hook:avatar-locator/"))),locatorPasses=bodies(entries.filter(([k])=>k.startsWith("hook:avatar-locator/")));
   check(riders<=1,"Shared player emitted more than one body");
   check(locatorPasses<=1&&(!locatorPasses||f.ordinary&&!f.depthActive&&riders===1),"Invalid original translucent avatar locator repaint");
-  return {slots,heldSlots,riders,...(locatorPasses?{locatorPasses}:{}),avatarPresented:!f.menuOpen&&f.ordinary&&riders===1};
+  return {slots,heldSlots,riders,...(locatorPasses?{locatorPasses}:{}),avatarPresented:!f.menuOpen&&(f.ordinary||continuousCustomPointer)&&riders===1};
  }
  function advance(ctx){
   const c=time(ctx),u=unit(ctx);check(c.revision!==lastRevision,"Duplicate shared simulation revision");
@@ -200,13 +200,17 @@ export function createSharedPlayerRoom({map,assets,capabilities,roomId="player-r
   const ordinary=!!player&&!deskPose&&!sipPose&&!petPose&&!menuOpen;
   const d=drive.update(ordinary?player:null,c.t,u,!c.reduced),skipDesk=desk.active,skipBag=ordinary&&bagScale.some(v=>v!==1);
   const visiblePlayer=deskPose?.point??sipPose?.point??petPose?.point??player;
-  const active=ordinary?activeDepth(depth,player,u,skipDesk,skipBag):[],band=bandForPoint(visiblePlayer);
+  const active=ordinary?activeDepth(depth,player,u,skipDesk,skipBag):[];
+  // The held dynamic lab-bench mask cannot erase the cursor or reintroduce
+  // the OS cursor. Keep the same one original avatar visibly in front there
+  // until its exact dynamic occlusion is restored; no input route expansion.
+  const fallbackFront=continuousCustomPointer&&ordinary&&active.some(a=>a.id==="lab-bench"),band=fallbackFront?"front":bandForPoint(visiblePlayer);
   // Qualified static tree mask presence, not merely an active alpha-plane candidate.
-  const treeMask=ordinary&&band==="tree"&&active.length&&staticTreeMask?staticTreeMask(player,ctx.view,{skipDesk,skipBag}):null;
+  const treeMask=ordinary&&!fallbackFront&&(band==="tree"||continuousCustomPointer&&(band==="sofa"||band==="table"))&&active.length&&staticTreeMask?staticTreeMask(player,ctx.view,{skipDesk,skipBag}):null;
   check(treeMask===null||typeof treeMask==="boolean","Invalid optional tree mask decision");
   const f=freeze({revision:c.revision,t:c.t,reduced:c.reduced,unit:u,overlay,menuOpen,player,heading:heading.angle,travel:heading.travel,lastTravelAt,
    petPose,sipPose,deskPose,deskAngle:deskFrame.angle,deskCoasting:deskFrame.coasting,wii,stools,bagScale,catLayer,bagLayer,ordinary,visiblePlayer,band,drive:d,
-   skipDesk,skipBag,depthActive:active.length>0&&treeMask!==false,...(treeMask!==null?{staticTreeMask:treeMask}:{}),depthIds:[...new Set(active.map(a=>a.id))],hand:petGeometry(petPose,map.boxes.cat,c.reduced)});
+   skipDesk,skipBag,depthActive:!fallbackFront&&active.length>0&&treeMask!==false,...(fallbackFront?{cursorDepthFallback:"held-dynamic-lab-bench"}:{}),...(treeMask!==null?{staticTreeMask:treeMask}:{}),depthIds:[...new Set(active.map(a=>a.id))],hand:petGeometry(petPose,map.boxes.cat,c.reduced)});
   lastT=c.t;lastRevision=c.revision;advances++;
   latest=freeze({...f,...buildSlots(f,deskFrame),advances,revisionActions,wiiWake});
   return latest;

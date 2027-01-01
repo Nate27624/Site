@@ -119,7 +119,7 @@ export function createNativeUiArbiter({clock,reduce,releaseWorldInput,resumeWorl
 // asks bridge for immutable ownership/actor snapshot each frame. Native entry
 // must call frameQueue.flush once inside its shared visible frame, after world
 // state update and before presentation. No extra timers/RAF in the bridge.
-export function mountNativeWorldUi({map,masks,heading,clock,reduce,location,move,resume,geometry,resolveAsset,releaseWorldInput,onOpenRequest=()=>{},report=()=>{},wake=()=>{},observeInput=null,eventProfile=null,privateViewHost=null}){
+export function mountNativeWorldUi({map,masks,heading,clock,reduce,location,move,resume,geometry,resolveAsset,releaseWorldInput,onOpenRequest=()=>{},report=()=>{},wake=()=>{},observeInput=null,eventProfile=null,privateViewHost=null,continuousPointerPresentation=false}){
  const frames=createWorldFrameQueue(error=>report({type:"uiFrameError",error:String(error)}));
  let daily=null,disposed=false,mailOpenToken=null;const closeTokens=eventProfile?new Map():null;
  const arbiterOptions={clock,reduce,releaseWorldInput:kind=>{daily?.setAvatarPresented(false);releaseWorldInput(kind);},resumeWorldPointer:resume,report:e=>{if(!disposed){if(closeTokens&&e.type==="closed"){const token=closeTokens.get(e.kind);closeTokens.delete(e.kind);eventProfile.accept(token);}report(e);wake();}}};
@@ -140,7 +140,7 @@ export function mountNativeWorldUi({map,masks,heading,clock,reduce,location,move
  }
  button.addEventListener("click",e=>{if(!coordinator||coordinator.mailboxEvent(e))beginMail(e.timeStamp,e.detail?"mouse":"keyboard",eventProfile?.stamp(),e.isTrusted===true);});document.body.append(button);
  daily=mountWorldDailyDive({
-  heading,frameQueue:{request(fn){if(disposed)return 0;const id=frames.request(fn);wake();return id;},cancel:frames.cancel},location,move:e=>{if(!arbiter.blocked())move(e);},resume:(x,y)=>arbiter.resume(x,y,authority()),
+  heading,continuousPointerPresentation,frameQueue:{request(fn){if(disposed)return 0;const id=frames.request(fn);wake();return id;},cancel:frames.cancel},location,move:e=>{if(!arbiter.blocked())move(e);},resume:(x,y)=>arbiter.resume(x,y,authority()),
   geometry,reduce,resolveAsset,observeInput,eventProfile,...ownerOptions,...(coordinator?{privateGeometryAuthority:true,admitStageMove:coordinator.stage,admitWorldMove:coordinator.committedMotion}:{}),canOpen:()=>!disposed&&(!coordinator||coordinator.canOpenFresh())&&arbiter.canOpen("dailyDive"),
   onOpenRequest:(kind,timestamp,mode)=>{if(!arbiter.request("dailyDive",authority()))throw Error("Daily Dive open ownership race");onOpenRequest(kind,timestamp,mode);},
   onOpen:token=>{const accepted=arbiter.opened("dailyDive",authority());if(eventProfile&&accepted!==false)eventProfile.accept(token);},onClose:token=>{if(closeTokens&&eventProfile.active(token))closeTokens.set("dailyDive",token);arbiter.scheduleReconcile(authority());},onOpenError:()=>arbiter.failed("dailyDive",authority())

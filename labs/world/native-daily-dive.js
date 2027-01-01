@@ -2,7 +2,7 @@
 // artwork is the guide while the dialog is open, not another hidden scene.
 import {initializeDailyDive} from "../../src/ui/daily-deep-dive.js";
 import {createCursorView} from "../../src/player/presentation/cursor-view.js";
-export function mountWorldDailyDive({heading,frameQueue,location,move,resume,geometry,onOpen,onClose,onOpenRequest,onOpenError,canOpen,reduce,resolveAsset,observeInput=null,eventProfile=null,viewSuspension=false,privateGeometryAuthority=false,admitWorldMove=null,admitStageMove=null,authorizeViewRelease=null,hostInputAllowed=null,hostEventAllowed=null,hostFreshInputAllowed=null,hostInputFloor=null,onViewReadinessChange=null,onViewTerminalHold=null}){
+export function mountWorldDailyDive({heading,continuousPointerPresentation=false,frameQueue,location,move,resume,geometry,onOpen,onClose,onOpenRequest,onOpenError,canOpen,reduce,resolveAsset,observeInput=null,eventProfile=null,viewSuspension=false,privateGeometryAuthority=false,admitWorldMove=null,admitStageMove=null,authorizeViewRelease=null,hostInputAllowed=null,hostEventAllowed=null,hostFreshInputAllowed=null,hostInputFloor=null,onViewReadinessChange=null,onViewTerminalHold=null}){
  const stage=document.createElement("div");
  stage.id="world-ui-stage";
  stage.style.cssText="position:absolute;pointer-events:none;z-index:2";
@@ -46,6 +46,7 @@ export function mountWorldDailyDive({heading,frameQueue,location,move,resume,geo
  style.textContent=':host([data-native-avatar-presented]) .trigger,:host([data-native-avatar-presented]) .tail{cursor:none!important}';
  ui.shadow.append(style);
  stage.addEventListener("pointermove",e=>{if(ui.menu.open)return;if(admitStageMove){if(ui.viewSuspension?.freshWorldMotion(e))admitStageMove(e);return;}if(!ui.viewSuspension||ui.viewSuspension.freshWorldMotion(e)&&typeof admitWorldMove==="function"&&admitWorldMove(e))move(e);},{capture:true});
+ if(continuousPointerPresentation)stage.addEventListener("pointerleave",e=>{if(!ui.menu.open&&e.relatedTarget===null){if(admitStageMove)admitStageMove(e);else move(e);}},{capture:true});
  function setAvatarPresented(value){ui.host.toggleAttribute('data-native-avatar-presented',!!value);document.documentElement.classList.toggle('realm-mouse',!!value);}
  setAvatarPresented(false);
  const port=ui.viewSuspension;
