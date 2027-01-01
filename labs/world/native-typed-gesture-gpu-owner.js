@@ -11,6 +11,13 @@ export function createTypedGestureGpuOwner(gl,provider,{hidden=()=>false,makeCan
  const deviceMax=gl.getParameter(gl.MAX_TEXTURE_SIZE);need(Number.isSafeInteger(deviceMax)&&deviceMax>0,"device texture limit");
  const targets=new Map();let pending=null,staged=null,closed=false,program=null,vao=null,u=null;
  let residentPixels=0,allocations=0,releases=0,frames=0,paints=0,uploads=0,uploadedPixels=0,reuses=0,draws=0,attempts=0,failures=0,lastFailure=null,history=[],paintMs=0,uploadCallMs=0,lastPaintMs=0,lastUploadMs=0,lastWriteMs=0,lastDirtyPixels=0,maxWriteMs=0;
+ // Wall time is an observed performance target, not a validity predicate.
+ // A slow but valid bounded Canvas paint/upload must not destroy the world.
+ // Structural/resource/source/GL guards and genuine callback exceptions
+ // remain fatal and retain the existing atomic transaction behavior.
+ let performanceOverrunFrames=0,lastPerformanceOverruns=[],maxFramePaintMs=0,maxFrameUploadMs=0,maxFrameCpuMs=0,maxRollingPaintMs=0;
+ const performanceOverruns={paintFrame:0,paintRolling60:0,uploadFrame:0,totalCpu:0,prepareFrame:0};
+ const performanceLimits=F({paintFrameMs:lim.maxPaintMsPerFrame,rolling60PaintMs:lim.maxPaintMsTotal60,uploadFrameMs:lim.maxUploadCallMsPerFrame,totalCpuMs:lim.maxTotalCpuMsPerFrame,prepareFrameMs:lim.maxPrepareMsPerFrame});
  function remove(v){if(v.tex)gl.deleteTexture(v.tex);if(v.canvas)v.canvas.width=v.canvas.height=1;residentPixels-=v.pixels;releases++;}
  function park(){for(const v of targets.values())remove(v);targets.clear();pending=staged=null;history=[];}
  function dispose(){if(closed)return;park();if(vao)gl.deleteVertexArray(vao);if(program)gl.deleteProgram(program);vao=program=null;closed=true;}
@@ -54,15 +61,18 @@ export function createTypedGestureGpuOwner(gl,provider,{hidden=()=>false,makeCan
    need(residentPixels<=token.pixels&&targets.size<=lim.maxTargets,"physical gesture lane cap");
    const start=now();prepareProjectedCanvas(v.canvas,v.g,e.p,(g,c)=>provider.paintAdmitted(g,c),e.c);const cost=now()-start;
    need(Number.isFinite(cost)&&cost>=0,"invalid paint clock");paintTime+=cost;pc++;
-   need(paintTime<=lim.maxPaintMsPerFrame&&history.reduce((a,b)=>a+b,0)+paintTime<=lim.maxPaintMsTotal60,"CPU local paint budget exceeded");
+   
    need(!hidden(),"hidden before transfer");beforeTransfer();
    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,v.tex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
    const us=now();attempts++;gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,v.canvas);const ut=now()-us;
    need(Number.isFinite(ut)&&ut>=0,"invalid upload clock");uploadTime+=ut;uc++;pp+=e.p.pixels;
-   need(uploadTime<=lim.maxUploadCallMsPerFrame&&paintTime+uploadTime<=lim.maxTotalCpuMsPerFrame,"upload/total CPU budget exceeded");
+   
   }
-  const elapsed=now()-began;need(Number.isFinite(elapsed)&&elapsed>=0&&elapsed<=lim.maxPrepareMsPerFrame,"total gesture write CPU budget exceeded");
-  staged=F({pc,uc,pp,paintTime,uploadTime,reuse,elapsed});
+  const elapsed=now()-began;need(Number.isFinite(elapsed)&&elapsed>=0,"invalid total gesture write clock");
+  const rollingPaintTime=history.reduce((a,b)=>a+b,0)+paintTime,cpuTime=paintTime+uploadTime;
+  need([paintTime,uploadTime,rollingPaintTime,cpuTime].every(v=>Number.isFinite(v)&&v>=0),"invalid aggregate gesture clock");
+  const overruns=F(Object.entries({paintFrame:paintTime>lim.maxPaintMsPerFrame,paintRolling60:rollingPaintTime>lim.maxPaintMsTotal60,uploadFrame:uploadTime>lim.maxUploadCallMsPerFrame,totalCpu:cpuTime>lim.maxTotalCpuMsPerFrame,prepareFrame:elapsed>lim.maxPrepareMsPerFrame}).filter(([,v])=>v).map(([k])=>k));
+  staged=F({pc,uc,pp,paintTime,uploadTime,reuse,elapsed,rollingPaintTime,cpuTime,overruns});
  }
  function readyPlan(token){return !closed&&!hidden()&&token===pending&&!!staged&&token.entries.every(e=>targets.has(e.s.lane)&&provider.owns(e.c));}
  function commitPlan(token){
@@ -72,6 +82,8 @@ export function createTypedGestureGpuOwner(gl,provider,{hidden=()=>false,makeCan
   for(const e of token.entries){const v=targets.get(e.s.lane);v.signature=e.sig;v.plan=e.p;v.current=e.c;}
   const s=staged;paints+=s.pc;uploads+=s.uc;uploadedPixels+=s.pp;reuses+=s.reuse;paintMs+=s.paintTime;uploadCallMs+=s.uploadTime;
   lastPaintMs=s.paintTime;lastUploadMs=s.uploadTime;lastWriteMs=s.elapsed;maxWriteMs=Math.max(maxWriteMs,s.elapsed);lastDirtyPixels=token.dirtyPixels;
+  maxFramePaintMs=Math.max(maxFramePaintMs,s.paintTime);maxFrameUploadMs=Math.max(maxFrameUploadMs,s.uploadTime);maxFrameCpuMs=Math.max(maxFrameCpuMs,s.cpuTime);maxRollingPaintMs=Math.max(maxRollingPaintMs,s.rollingPaintTime);
+  lastPerformanceOverruns=s.overruns;if(s.overruns.length){performanceOverrunFrames++;for(const k of s.overruns)performanceOverruns[k]++;}
   frames++;history.push(s.paintTime);if(history.length>=60)history.shift();pending=staged=null;
  }
  function abortPlan(error){failures++;lastFailure=String(error?.message??error);park();}
@@ -80,5 +92,5 @@ export function createTypedGestureGpuOwner(gl,provider,{hidden=()=>false,makeCan
   const [x,y,w,h]=v.plan.rect;gl.useProgram(program);gl.bindVertexArray(vao);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,v.tex);
   gl.uniform2f(u.uSize,width,height);gl.uniform2f(u.uOrigin,x,y);gl.uniform2f(u.uExtent,w,h);gl.uniform2i(u.uStart,x,y);gl.uniform1i(u.uHeight,height);gl.drawArrays(gl.TRIANGLES,0,6);draws++;
  }
- return F({planFrame,writePlan,readyPlan,commitPlan,abortPlan,sample,park,dispose,snapshot:()=>({frames,paints,uploads,uploadedPixels,uploadedBytes:uploadedPixels*4,reuses,draws,attempts,failures,lastFailure,residentPixels,targetCount:targets.size,committedLanes:pending?0:[...targets.values()].filter(v=>v.current).length,allocations,releases,paintMs,uploadCallMs,lastPaintMs,lastUploadMs,lastWriteMs,maxWriteMs,lastDirtyPixels,lastUploadBytes:lastDirtyPixels*4,closed,qualified:false})});
+ return F({planFrame,writePlan,readyPlan,commitPlan,abortPlan,sample,park,dispose,snapshot:()=>({frames,paints,uploads,uploadedPixels,uploadedBytes:uploadedPixels*4,reuses,draws,attempts,failures,lastFailure,residentPixels,targetCount:targets.size,committedLanes:pending?0:[...targets.values()].filter(v=>v.current).length,allocations,releases,paintMs,uploadCallMs,lastPaintMs,lastUploadMs,lastWriteMs,maxWriteMs,lastDirtyPixels,lastUploadBytes:lastDirtyPixels*4,performanceBudget:{observationalOnly:true,limits:performanceLimits,overrunFrames:performanceOverrunFrames,overruns:{...performanceOverruns},lastOverruns:[...lastPerformanceOverruns],maxFramePaintMs,maxFrameUploadMs,maxFrameCpuMs,maxRollingPaintMs,maxPrepareMs:maxWriteMs},closed,qualified:false})});
 }

@@ -1,0 +1,68 @@
+name: Fixed typed gesture time telemetry and actual native G6 cat recovery
+on:
+  push:
+    branches: [fix/native-cat-paint-budget-jan1]
+permissions:
+  contents: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    container: debian:13
+    timeout-minutes: 12
+    steps:
+      - run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates curl python3 libwebp7
+          dpkg-query -W libwebp7 python3
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact actual source, slow-clock valid acceptance and fail-closed real fault tests
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          test "$(git rev-parse HEAD^)" = 61ab355f7895dad22ea1b30275e534fcd7d26e51
+          node --check labs/world/native-typed-gesture-gpu-owner.js
+          python3 -m py_compile tools/stage_g6_cat_paint_fixed.py tools/world_g6_cat_paint_fixed.py
+          node tests/native-shared-actor-transaction-fault-source.mjs
+          node tests/native-typed-wii-transaction-runtime-source.mjs
+          npm ci --ignore-scripts
+          python3 -u tools/stage_g6_cat_paint_fixed.py --repo . --out _g6-p0-stage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fixed-g6-private-cat-paint-stage
+          path: _g6-p0-stage/
+          if-no-files-found: error
+  actual:
+    needs: stage
+    runs-on: windows-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: fixed-g6-private-cat-paint-stage
+          path: _g6-p0-stage/
+      - name: Actual fixed G6 trusted sofa/cat, real throttle, profile and loss/recovery
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/world_g6_cat_paint_fixed.py --stage _g6-p0-stage --out _g6-p0-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fixed-g6-actual-cat-paint
+          path: _g6-p0-evidence/
+          if-no-files-found: warn
