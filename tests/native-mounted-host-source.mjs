@@ -127,7 +127,7 @@ function fixture(){
 }
 // Real owner readiness signal after final IME input, no second layout request.
 {
- const f=fixture();f.begin();assert(f.finish());f.click(f.ui.mailboxButton);assert(f.md.open);f.click(f.elements.get("#write"));emit(f.fields[1],"compositionstart");let ready=0;assert.equal(f.port.canSuspend({notifyReady(){ready++;}}),"defer");emit(f.fields[1],"compositionend");await Promise.resolve();assert.equal(ready,0);emit(f.fields[1],"input",{isComposing:false});await Promise.resolve();await Promise.resolve();assert.equal(ready,1);assert.equal(f.port.canSuspend(),"ready");assert(f.port.quiesce()&&f.port.suspend()&&f.port.layout("same")&&f.finish());assert(f.md.open);f.ui.dispose();
+ const f=fixture();f.begin();assert(f.finish());f.click(f.ui.mailboxButton);assert(f.md.open);f.click(f.elements.get("#write"));emit(f.fields[1],"compositionstart");let ready=0;assert.equal(f.port.canSuspend({notifyReady(){ready++;}}),"defer");emit(f.fields[1],"compositionend");await Promise.resolve();assert.equal(ready,0);assert(!f.type(1,"Final IME input").defaultPrevented);await Promise.resolve();await Promise.resolve();assert.equal(ready,1);assert.equal(f.port.canSuspend(),"ready");assert(f.port.quiesce()&&f.port.suspend()&&f.port.layout("same")&&f.finish());assert(f.md.open);f.ui.dispose();
 }
 // Missing guard and mismatched layout must leave both original controllers
 // terminal/locked, with no reset, re-open, accepted publication or recovery.
