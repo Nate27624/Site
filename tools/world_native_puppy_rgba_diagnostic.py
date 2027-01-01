@@ -47,7 +47,7 @@ def main(stage,out):
         report["strictPreflight"]=state;save()
         use_soft=not state["ready"]
         if use_soft:
-            require(state["error"].startswith("HOLD: ") and all(state["probe"][k]==0 for k in ["fetch","decode","raf","uploads","draws","readbacks"]),"Strict hardware HOLD was not early/clean")
+            require(state["error"]=="Error: HOLD: no live WebGL2 context" and state["probe"]["contexts"]==1 and not state["ready"] and all(state["probe"][k]==0 for k in ["fetch","decode","raf","uploads","draws","readbacks"]),"Strict hardware HOLD was not early/clean")
             ctx.close();strict.close()
             browser=pw.chromium.launch(headless=False,args=["--use-angle=swiftshader","--enable-unsafe-swiftshader","--no-first-run"])
             ctx,page=page_for(browser,soft=True)

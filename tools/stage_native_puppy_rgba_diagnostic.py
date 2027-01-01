@@ -4,6 +4,8 @@ from pathlib import Path
 
 BASE="50094a979a9cc7a928be78e374946059470a5ecc"
 TREE="446071c3c8c86b98e862cdb3ff245722bcecccc3"
+FIXTURE_PARENT="3e9ccac6815ad5fd93db3550b41cf2cb0e16f787"
+FIXTURE_PARENT_TREE="5832878a4815e374b8de42a4bd38d7b532b40555"
 GLYPH_SOURCE="labs/world/art/native-mailbox-glyphs"
 GLYPH_SHA="6a76ce7f3eb0621ff5360c94af88c9aa3f3e4ceae7a63502fe7edb0ace33615d"
 ART="cd6860a127699339ea8403bb7f581f788c771d1ea637ba52d0b64db6ee008cd0"
@@ -29,7 +31,8 @@ def inventory(root):
         if p.is_file():rows[p.relative_to(root).as_posix()]=sha(p.read_bytes())
     return rows
 def source(repo):
-    require(git(repo,"rev-parse","HEAD^")==BASE and git(repo,"rev-parse",BASE+"^{tree}")==TREE,"Wrong exact fixture parent")
+    require(git(repo,"rev-parse","HEAD^")==FIXTURE_PARENT and git(repo,"rev-parse","HEAD^^")==BASE and git(repo,"rev-parse",BASE+"^{tree}")==TREE and git(repo,"rev-parse",FIXTURE_PARENT+"^{tree}")==FIXTURE_PARENT_TREE,"Wrong exact forward fixture parent/source base")
+    require(set(git(repo,"diff","--name-only",FIXTURE_PARENT,"HEAD").splitlines())=={STAGER,WORKFLOW,"tools/world_native_puppy_rgba_diagnostic.py"},"Unexpected forward fixture change")
     expected={ENTRY,HTML,"tools/world_native_puppy_rgba_diagnostic.py",STAGER,WORKFLOW}
     require(set(git(repo,"diff","--name-only",BASE,"HEAD").splitlines())==expected,"Unexpected fixture source change")
     return {}
@@ -59,7 +62,7 @@ def verify(repo,out):
     p=source(repo);g=graph(repo,out,p);r=rows(repo,out);raw=manifest(r);require(len(r)==99 and inventory(out/"stage")==r,"Stage exact 99-path inventory drift")
     require((out/"stage.sha256").read_bytes()==raw,"Stage manifest drift")
     provenance=json.loads((out/"provenance.json").read_bytes())
-    expected={"sourceCommit":git(repo,"rev-parse","HEAD"),"sourceTree":git(repo,"rev-parse","HEAD^{tree}"),"parent":BASE,"parentTree":TREE,"stagePaths":99,"stageSHA256":sha(raw),"graphInputs":g,"bundleSHA256":r["test/native-puppy-rgba-diagnostic-entry.js"],"bundleBytes":(out/"stage/test/native-puppy-rgba-diagnostic-entry.js").stat().st_size}
+    expected={"sourceCommit":git(repo,"rev-parse","HEAD"),"sourceTree":git(repo,"rev-parse","HEAD^{tree}"),"parent":FIXTURE_PARENT,"parentTree":FIXTURE_PARENT_TREE,"sourceBase":BASE,"sourceBaseTree":TREE,"stagePaths":99,"stageSHA256":sha(raw),"graphInputs":g,"bundleSHA256":r["test/native-puppy-rgba-diagnostic-entry.js"],"bundleBytes":(out/"stage/test/native-puppy-rgba-diagnostic-entry.js").stat().st_size}
     require(all(provenance[k]==v for k,v in expected.items()),"Stage provenance drift")
     require(provenance["artifactInputs"] is False and provenance["fullWorld"] is False and provenance["performanceMeasured"] is False and provenance["physicalDeviceVerified"] is False and provenance["releaseGatePass"] is False,"Unexpected stage claims")
     return provenance
@@ -75,7 +78,7 @@ def build(repo,out):
     meta=out/"esbuild-meta.json";call(repo,str(esbuild),ENTRY,"--bundle","--format=esm","--platform=browser","--target=es2022","--minify",f"--metafile={meta}",f"--outfile={stage/'test/native-puppy-rgba-diagnostic-entry.js'}")
     g=graph(repo,out,p);r=rows(repo,out);require(inventory(stage)==r,"Fresh fixture stage byte drift")
     raw=manifest(r);(out/"stage.sha256").write_bytes(raw)
-    provenance={"sourceCommit":git(repo,"rev-parse","HEAD"),"sourceTree":git(repo,"rev-parse","HEAD^{tree}"),"parent":BASE,"parentTree":TREE,"stagePaths":99,"stageSHA256":sha(raw),"graphInputs":g,"bundleSHA256":r["test/native-puppy-rgba-diagnostic-entry.js"],"bundleBytes":(stage/"test/native-puppy-rgba-diagnostic-entry.js").stat().st_size,"canonicalArtPaths":83,"canonicalArtBytes":10575045,"canonicalArtManifestSHA256":ART,"esbuild":"0.28.2","artifactInputs":False,"fullWorld":False,"performanceMeasured":False,"physicalDeviceVerified":False,"releaseGatePass":False,"scope":"54 selected, 6 held; private actual puppy RGBA-only diagnostic, strict HW first; no dynamic lab R8, full-world, FPS or release claim","strictRasterQualified":False}
+    provenance={"sourceCommit":git(repo,"rev-parse","HEAD"),"sourceTree":git(repo,"rev-parse","HEAD^{tree}"),"parent":FIXTURE_PARENT,"parentTree":FIXTURE_PARENT_TREE,"sourceBase":BASE,"sourceBaseTree":TREE,"stagePaths":99,"stageSHA256":sha(raw),"graphInputs":g,"bundleSHA256":r["test/native-puppy-rgba-diagnostic-entry.js"],"bundleBytes":(stage/"test/native-puppy-rgba-diagnostic-entry.js").stat().st_size,"canonicalArtPaths":83,"canonicalArtBytes":10575045,"canonicalArtManifestSHA256":ART,"esbuild":"0.28.2","artifactInputs":False,"fullWorld":False,"performanceMeasured":False,"physicalDeviceVerified":False,"releaseGatePass":False,"scope":"54 selected, 6 held; private actual puppy RGBA-only diagnostic, strict HW first; no dynamic lab R8, full-world, FPS or release claim","strictRasterQualified":False}
     (out/"provenance.json").write_bytes((json.dumps(provenance,indent=2,sort_keys=True)+"\n").encode());return verify(repo,out)
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__);p.add_argument("repo",type=Path);p.add_argument("out",type=Path);p.add_argument("--verify-only",action="store_true");a=p.parse_args()
