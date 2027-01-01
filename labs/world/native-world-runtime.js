@@ -22,6 +22,18 @@ export function takeCanonicalActorSourceFrame(port,receipt,commands,projection,r
 export function canonicalActorSourceFrameCurrent(port,receipt,row,receiver){
  const r=canonicalSourceFrames.get(receipt);return !!receiver&&canonicalReceivers.get(port)===receiver&&!!r&&r.port===port&&r.consumed&&r.publicRow===row&&r.live();
 }
+// Prepared only by the claimed backend receiver, while its actual canonical
+// frame is still consumed. Commit is pure metadata: no view/owner/GL callback.
+// The sealed identity is counted by the runtime even if the later host floor
+// fails. It is not a browser presentation or rollback guarantee.
+export function prepareCanonicalActorSourceAcceptance(port,receipt,row,receiver,staticFinish,actorFinish){
+ const r=canonicalSourceFrames.get(receipt);
+ require(receiver&&canonicalReceivers.get(port)===receiver&&r&&r.port===port&&r.consumed&&!r.prepared&&!r.accepted&&r.publicRow===row&&staticFinish&&actorFinish,"Foreign/repeated canonical acceptance preparation");
+ const seal=freeze({row,receiver,staticFinish,actorFinish,backendGeneration:row.backendGeneration,revision:row.revision,key:row.key});
+ r.prepared=seal;
+ const valid=()=>canonicalSourceFrames.get(receipt)===r&&r.consumed&&!r.accepted&&r.prepared===seal&&r.port===port&&r.publicRow===row;
+ return freeze({valid,commit(){if(!valid())return false;r.accepted=seal;return true;}});
+}
 function require(ok,why){if(!ok)throw Error(why);}
 function unique(xs,label){require(Array.isArray(xs)&&xs.every(x=>typeof x==="string"&&x)&&new Set(xs).size===xs.length,"Invalid "+label);return xs;}
 function sameSet(a,b){return a.length===b.length&&a.every(x=>b.includes(x));}
@@ -397,11 +409,23 @@ export function createNativeWorldRuntime(options){
    require(crt.length===1&&media.owns(crt[0])&&typed.every(c=>gestures.owns(c)&&c.revision===frame.revision),"Canonical actor source ownership mismatch");
    const receipt=freeze({}),publicRow=freeze({revision:frame.revision,backendGeneration:gen,key:viewAuthority.viewKey(view),geometry:freeze({width:view.width,height:view.height,projection:view.projection}),commands:stream,monitor:groups,crt:crt[0],typed});
    const live=()=>equalView(desiredView(),view)&&!hidden()&&!disposed&&backend===currentBackend&&backendGeneration===gen&&canonicalSourcePort===port&&canonicalEpoch===epoch&&frame===currentFrame&&!uiDirty&&equalView(capturedView,view)&&currentOriginalMonitorRow(room,monitor,currentFrame.revision)&&media.owns(crt[0])&&typed.every(c=>gestures.owns(c));
-   const record={port,commands:stream,view,publicRow,consumed:false,live};canonicalSourceFrames.set(receipt,record);
-   try{require(backend.draw(stream,view.projection,view.rects,receipt)===true&&record.consumed&&live(),"Canonical native GPU submission rejected");}finally{canonicalSourceFrames.delete(receipt);}
+   const record={port,commands:stream,view,publicRow,consumed:false,prepared:null,accepted:null,counted:false,live};canonicalSourceFrames.set(receipt,record);
+   try{
+    let result;
+    try{result=backend.draw(stream,view.projection,view.rects,receipt);}
+    finally{
+     // Count the exact sealed backend commit before any fallible source,
+     // desired-view, host or profiler callback. A failed later publication
+     // must not erase an already accepted backend submission.
+     const seal=record.accepted;
+     if(seal&&record.consumed&&seal===record.prepared&&seal.row===publicRow&&seal.backendGeneration===gen&&seal.revision===currentFrame.revision&&!record.counted){record.counted=true;submitted++;}
+    }
+    require(result===true&&record.counted,"Canonical native GPU submission rejected");
+    require(live(),"Post-accepted canonical host authority expired");
+   }finally{canonicalSourceFrames.delete(receipt);}
   }else require(backend.draw(out.commands,view.projection,view.rects)===true,"Native GPU submission rejected");
   if(viewAuthority&&(pendingView||status==="first-frame"))require(viewAuthority.guardFullDraw(backend,view)===true,"New authoritative full GPU draw guard failed");
-  submitted++;ui?.afterSubmit(frame,{currentPointer:!pendingView&&!viewUiSuspended&&queue.length===0&&!uiDirty});if(viewAuthority&&(pendingView||status==="first-frame"))require(!uiDirty&&backend&&["ready","first-frame"].includes(status),"UI changed authoritative frame during guarded presentation");profiler?.submitted();
+  if(!privateActorFrameSourceOnly)submitted++;ui?.afterSubmit(frame,{currentPointer:!pendingView&&!viewUiSuspended&&queue.length===0&&!uiDirty});if(viewAuthority&&(pendingView||status==="first-frame"))require(!uiDirty&&backend&&["ready","first-frame"].includes(status),"UI changed authoritative frame during guarded presentation");profiler?.submitted();
   if(ui?.privateGuardedHost===true&&(pendingView||status==="first-frame")){const epoch=ui.hostEpoch();require(Number.isSafeInteger(epoch)&&epoch>=0&&viewUiSuspended&&!pendingHostGuard,"Invalid original host guard epoch");pendingHostGuard={token:freeze({}),generation:backendGeneration,revision,key:viewAuthority.viewKey(view),epoch,consumed:false,confirmed:false};}
   return true;
  }

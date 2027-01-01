@@ -1,0 +1,36 @@
+name: Held sealed backend acceptance source
+on:
+  push:
+    branches: [performance/performance/native-sealed-joint-acceptance-source-jan1]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Actual registry runtime and joint frame source witness
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir _joint
+          test "$(git rev-parse HEAD^)" = "bb873500dedc81d57c0a47fe02252d1b139cb1f1"
+          git rev-parse HEAD HEAD^{tree} | tee _joint/source.txt
+          for f in labs/world/{native-world-runtime,gpu-packed-backend,native-private-responsive-atlas,native-static-projected-boot,native-shared-actor-transaction}.js tests/native-{private-responsive-runtime,mounted-responsive-runtime}-source.mjs; do node --check "$f"; done
+          for t in tests/native-shared-actor-transaction-fault-source.mjs tests/native-private-responsive-runtime-source.mjs tests/native-private-responsive-atlas-source.mjs tests/native-mounted-responsive-runtime-source.mjs; do node "$t" | tee "_joint/$(basename "$t").txt"; done
+          CANONICAL_ACTOR_SOURCE=1 node tests/native-private-responsive-runtime-source.mjs | tee _joint/canonical.txt
+          CANONICAL_ACTOR_SOURCE=1 node tests/native-mounted-responsive-runtime-source.mjs | tee _joint/mounted.txt
+          for fault in geometry measurement stale; do CANONICAL_ACTOR_SOURCE=1 CANONICAL_POST_ACCEPT_FAULT="$fault" node tests/native-mounted-responsive-runtime-source.mjs | tee "_joint/post-$fault.txt"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-sealed-joint-acceptance-source
+          path: _joint/
+          if-no-files-found: warn

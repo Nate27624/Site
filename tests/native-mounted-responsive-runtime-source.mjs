@@ -178,9 +178,9 @@ globalThis.setTimeout=(fn,ms)=>{const id=++ownerSerial;ownerPending.set(id,{fn,a
 let mountedPort=null,currentGl=null,liveGuardCalls=0;
 const observed=new Map(),assembly=expanded(true,(id,s,c)=>observed.set(id,{...s,clock:c})),pending=new Map(),errors=[],events=[],models=[],mediaOwners=[],typedOwners=[],registryHandles=[],locks=[],backendMaps=[];
 let time=0,serial=0,registries=0,mounts=0,uiDisposes=0,uiSuspended=false,onLost,lastMedia=null,lastTyped=null,lastDraw=null,uiArgs=null,deferOwner=false,failResume=false,draftVersion=0,queuedOwnerChange=false,draft="unsaved",deferFetch=false,releaseFetch=null,fetches=0,mismatchRecovery=false,terminalOwner=false,readinessTickets=[],uiCompletionFrames=0,uiCompletionCallbacks=0;
-let raw={w:1920,h:1080,dpr:1},desired=()=>measurePrivateBootView(raw),lastAuthority=null;
+let postAcceptedFault=null,postMeasureThrows=false,postAcceptedSnapshot=null,postStaleRejected=false;let raw={w:1920,h:1080,dpr:1},desired=()=>measurePrivateBootView(raw),lastAuthority=null;
 const canvas=new EventTarget();canvas.width=canvas.height=1;
-const viewAuthority=createPrivateResponsiveViewAuthority({measure:()=>({...raw}),applyBacking(v){canvas.width=v.width;canvas.height=v.height;events.push("backing:"+v.width+"x"+v.height);return true;}});
+const viewAuthority=createPrivateResponsiveViewAuthority({measure:()=>{if(postMeasureThrows){postMeasureThrows=false;throw Error("injected post-accepted desired measurement failure");}return {...raw};},applyBacking(v){canvas.width=v.width;canvas.height=v.height;events.push("backing:"+v.width+"x"+v.height);return true;}});
 function registryFactory(o){
  registries++;
  const reg=createNativeAssetRegistry({...o,stageRoot:"http://127.0.0.1/stage/",manifestURL:"frozen-art-manifest.json",mailboxRoot:"http://127.0.0.1/stage/test/mail-glyphs/",privateProjectionBorrow:true,fetchBytes:async u=>{
@@ -198,7 +198,16 @@ const jointMounted=process.env.CANONICAL_ACTOR_SOURCE==="1";let mountedJointFram
    assert.equal(doc.hidden,false);const f=observed.get("player-room").state,me=observed.get("lounge-media").state;
    const gs=cmds.filter(c=>c.kind==="projected-authored-gesture"),crt=cmds.filter(c=>c.kind==="projected-authored-target");assert.deepEqual(crt.map(c=>c.key),["wii-crt"]);assert(persistentScreenSource.owns(crt[0]));assert(gs.every(c=>typedGestureProvider.owns(c)&&c.revision===f.revision));assert.equal(f.revision,observed.get("lounge-media").clock.revision);
    if(lastTyped&&lastTyped.revision!==f.revision)assert(!typedGestureProvider.owns(lastTyped));if(lastMedia&&lastMedia!==crt[0])assert(!persistentScreenSource.owns(lastMedia));
-   assert(gpu.draw(cmds,p,r,receipt));const q=gpu.snapshot();if(jointMounted){assert(q.canonicalSourceOnly.jointActorCommit);assert.equal(q.sharedActorTransaction.frames,q.frames);assert.equal(q.typedGestures.frames,q.frames);assert.equal(q.canonicalSourceOnly.pendingFrames,q.privateResponsiveAtlas.presentations);mountedJointFrames++;}assert.equal(q.uploads,55);assert.equal(q.allocatedPixels,17777160);assert.equal(q.pages,2);assert.equal(q.strokeBatch.bufferBytes,13312);assert(q.analyticSingleSpriteClip.enabled);assert.equal(q.persistentScreens.textureCount,1);assert(q.typedGestures.targetCount<=2);assert.equal(q.projectedTargets,undefined);
+   assert(gpu.draw(cmds,p,r,receipt));const q=gpu.snapshot();if(jointMounted){assert(q.canonicalSourceOnly.jointActorCommit);assert.equal(q.sharedActorTransaction.frames,q.frames);assert.equal(q.typedGestures.frames,q.frames);assert.equal(q.canonicalSourceOnly.pendingFrames,q.privateResponsiveAtlas.presentations);mountedJointFrames++;}
+   if(postAcceptedFault){
+    const mode=postAcceptedFault;postAcceptedFault=null;postAcceptedSnapshot=q;
+    if(mode==="geometry")raw={...raw,w:raw.w+1};
+    else if(mode==="measurement")postMeasureThrows=true;
+    else if(mode==="stale"){
+     const e=emit(stage,"pointermove",{timeStamp:mountedPort.finalPublicationFloor()-1});const receipt=rt.inputIngress.receive(e,"scene");
+     assert.equal(receipt,null);assert.equal(rt.handlePointer(e,receipt),false);postStaleRejected=true;
+    }else assert.fail(mode);
+   }assert.equal(q.uploads,55);assert.equal(q.allocatedPixels,17777160);assert.equal(q.pages,2);assert.equal(q.strokeBatch.bufferBytes,13312);assert(q.analyticSingleSpriteClip.enabled);assert.equal(q.persistentScreens.textureCount,1);assert(q.typedGestures.targetCount<=2);assert.equal(q.projectedTargets,undefined);
    lastMedia=crt[0];lastTyped=gs[0]??lastTyped;lastDraw={revision:f.revision,wii:f.petPose?.wii?.phase??null,media:me.revision,gestures:gs.map(c=>c.gesture),activeKey:q.privateResponsiveAtlas.activeKey};events.push("guarded-draw:"+lastDraw.activeKey);return true;
   }};
  },
@@ -228,6 +237,21 @@ if(jointMounted){
 }
 const button=body.children.find(x=>x.className==="world-cat-action");assert(button);
 const bootLiveCalls=liveGuardCalls;assert(bootLiveCalls>=2);tick(3);assert.equal(liveGuardCalls,bootLiveCalls,"Live guard must not run on ordinary frames");
+const postFault=process.env.CANONICAL_POST_ACCEPT_FAULT;
+if(postFault){
+ assert(jointMounted);click(button);assert(md.open);tick(2);click(elements.get("#write"));storage.fail=true;type(1,"Accepted backend draft");type(2,"Keep me");
+ fields[1].focus();fields[1].setSelectionRange(1,4,"backward");
+ const before=rt.snapshot(),beforeGpu=models[0].snapshot(),beforePub=host().publications,writes=storage.calls.length;
+ postAcceptedFault=postFault;raw={w:390,h:844,dpr:2};rt.invalidateView();
+ await waitFor(()=>rt.snapshot().status==="renderer-held");
+ const after=rt.snapshot();assert(postAcceptedSnapshot);assert.equal(postAcceptedSnapshot.frames,beforeGpu.frames+1);assert.equal(postAcceptedSnapshot.sharedActorTransaction.frames,beforeGpu.sharedActorTransaction.frames+1);
+ assert.equal(after.submitted,before.submitted+1);assert.equal(host().publications,beforePub);assert.equal(after.viewAuthority.ingressBoundary,null);
+ assert.equal(after.viewAuthority.ingressAccepted,before.viewAuthority.ingressAccepted);assert(md.open&&md.inert);assert.equal(fields[1].value,"Accepted backend draft");assert.equal(storage.calls.length,writes);
+ assert(models[0].snapshot().closed&&canvas.width===1&&canvas.height===1);assert.equal(sourceLive,0);assert.equal(projectedLive,0);assert.equal(pending.size,0);
+ if(postFault==="stale")assert(postStaleRejected);else assert.equal(postStaleRejected,false);
+ tick(3);assert.equal(rt.snapshot().submitted,after.submitted);assert.equal(host().publications,beforePub);
+ console.log(JSON.stringify({postFault,sourceOnly:true,acceptedBackend:postAcceptedSnapshot.frames,backendAcceptedCountedExactlyOnce:true,noNewHostFloor:true,staleRejected:postStaleRejected,draftRetained:true,browserQualified:false}));rt.dispose();assert.equal(uiDisposes,1);process.exit(0);
+}
 const fault=process.env.NATIVE_HOST_GUARD_FAULT;
 if(fault){
  click(button);assert(md.open);tick(2);click(elements.get("#write"));storage.fail=true;type(1,"Guarded draft");type(2,"Keep me");fields[1].focus();fields[1].setSelectionRange(1,4,"backward");

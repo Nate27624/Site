@@ -1,7 +1,7 @@
 // Ordered native GPU texture pages & geometry. Original art uploaded once.
 // Explicit projected authored exception is opt-in, two tiny bounded targets;
 // existing/default renderer never allocates or uploads mutable source canvas.
-import {isCanonicalActorSourcePort,claimCanonicalActorSourceReceiver,takeCanonicalActorSourceFrame,canonicalActorSourceFrameCurrent} from "./native-world-runtime.js";
+import {isCanonicalActorSourcePort,claimCanonicalActorSourceReceiver,takeCanonicalActorSourceFrame,canonicalActorSourceFrameCurrent,prepareCanonicalActorSourceAcceptance} from "./native-world-runtime.js";
 import {createPrivateResponsiveAtlasOwner} from "./native-private-responsive-atlas.js";
 import {preparePrivateBootProjection,transformPrivateBootProjection,measurePrivateBootView} from "./native-static-projected-boot.js";
 import {planDenseImmutableTexturePages} from "./gpu-dense-immutable-atlas.js";
@@ -384,9 +384,10 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
     const nextCanonicalCalls=canonicalAcceptedCalls+calls-callsBefore,nextCanonicalBytes=canonicalAcceptedGeometryBytes+geometryBytes-bytesBefore,nextCommands=result.count,nextRuns=result.runs,nextStrips=rects.length,nextPending=canonicalPendingFrames+(finish.needsFullGuard?1:0);
     // The final dirty/static guard already completed; current measured view
     // and all source identities are checked again before pure metadata.
-    if(!canonicalActorSourceFrameCurrent(canonicalActorSourcePort,canonicalReceipt,canonical,canonicalReceiver)||!finish.valid()||!actorFinish.valid())throw Error("Canonical joint full draw authority expired");
+    const accepted=prepareCanonicalActorSourceAcceptance(canonicalActorSourcePort,canonicalReceipt,canonical,canonicalReceiver,finish,actorFinish);
+    if(!canonicalActorSourceFrameCurrent(canonicalActorSourcePort,canonicalReceipt,canonical,canonicalReceiver)||!finish.valid()||!actorFinish.valid()||!accepted.valid())throw Error("Canonical joint full draw authority expired");
     actorFinish.commit();finish.commit();if(bootAccept)bootAccept();
-    canonicalFrames++;canonicalPendingFrames=nextPending;canonicalAcceptedCalls=nextCanonicalCalls;canonicalAcceptedGeometryBytes=nextCanonicalBytes;frames++;lastCommands=nextCommands;lastRuns=nextRuns;lastStrips=nextStrips;genAccepted=true;return true;
+    canonicalFrames++;canonicalPendingFrames=nextPending;canonicalAcceptedCalls=nextCanonicalCalls;canonicalAcceptedGeometryBytes=nextCanonicalBytes;frames++;lastCommands=nextCommands;lastRuns=nextRuns;lastStrips=nextStrips;accepted.commit();genAccepted=true;return true;
    }
    if(targetOwner&&!targetOwner.prepare(targetGroups,{renderLocal:renderTargetLocal,restoreParent:restoreMain}))return false;
    if(actorTransaction){try{if(!actorTransaction.prepare(targetGroups,crtGroups[0],typedGroups,projection))return false;}finally{restoreMain();}}
