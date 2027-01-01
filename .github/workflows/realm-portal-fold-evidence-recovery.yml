@@ -17,14 +17,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          for id in 18427229416 18427229548; do
+            curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" -o "$id.zip"
+          done
           python3 - <<'PY'
-          import hashlib, json, os, urllib.request, zipfile, io
+          import hashlib, json, zipfile, io, pathlib
           pins=[("compact",18427229416,"ddc1a4d9aefd16493f0e1b5d578a43a9fe4ffd3a39265be3f7d0c3ba8ecc15cf"),("desktop",18427229548,"a0d38a00ed9115d02e5b8853e0701e26fa26292b1b89d5d7096fbe69495aef60")]
           result=[]
           for cohort,id,h in pins:
-              url=f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/actions/artifacts/{id}/zip"
-              request=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
-              with urllib.request.urlopen(request,timeout=60) as f:b=f.read(2000000)
+              b=pathlib.Path(f"{id}.zip").read_bytes()
               assert hashlib.sha256(b).hexdigest()==h,"artifact SHA mismatch"
               with zipfile.ZipFile(io.BytesIO(b)) as z:
                   r=json.loads(z.read("report.json"))
