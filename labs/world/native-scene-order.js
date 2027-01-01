@@ -103,6 +103,9 @@ function compilePlan(map,plan,{textureSizes,effects={},hooks={},capabilities=["s
      if(s.kind!=="effect"||!caps.has(NATIVE_SHADOW_CAP)||!s.requires?.includes(NATIVE_SHADOW_CAP)||!s.requires.includes("native-ordered-compound-stencil"))throw Error("Undeclared native sprite shadow at "+s.key);
      validateNativeShadowGroup(c);
     }
+    if(c.kind==="native-cat-dream-source"){
+     const cap="native-cat-dream-controller-witness";if(s.kind!=="effect"||s.id!=="cat-dreams"||s.band!=="sofa"||c.painterBand!=="sofa"||c.key!=="cat-dreams"||c.revision!==state.revision||!caps.has(cap)||!s.requires?.includes(cap)||!Object.isFrozen(c)||!Object.isFrozen(c.state)||emitted.length!==1)throw Error("HOLD exact cat dream source slot");
+    }
     if(c.kind==="projected-authored-gesture"){
      const cap="native-owned-typed-lounge-gesture-source",wii=c.gesture==="wii",cat=c.gesture==="cat",mug=c.gesture==="mug";
      const ok=wii?c.part==="props"&&c.lane===0&&(s.kind==="hook"&&s.id==="avatar"&&c.painterBand===s.band||s.kind==="effect"&&s.id==="beanbag"&&c.painterBand==="beanbag")&&sourceIndex>0&&emitted[sourceIndex-1]?.key==="playerCompact":cat?s.kind==="effect"&&s.id==="cat"&&(c.part==="arm"&&c.lane===0||c.part==="glove-heart"&&c.lane===1):mug?s.kind==="effect"&&s.id==="coffee-table"&&(c.part==="arm"&&c.lane===0||c.part==="glove"&&c.lane===1):false;

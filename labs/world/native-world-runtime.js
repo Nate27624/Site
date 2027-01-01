@@ -1,3 +1,5 @@
+import {CAT_DREAM_CONTROLLER_CAP} from "./native-cat-dream-controller-witness.js";
+import {isCatDreamControllerWitness} from "./native-shared-player-room.js";
 import {compileNativeScene,createNativeScenePlan,nativeSceneRequirements} from "./native-scene-order.js";
 import {createNativeFrameScheduler,createNativeProfiler} from "./native-frame-lifecycle.js";
 import {NATIVE_ASSET_ALIASES,PROVIDER_ASSETS} from "./native-asset-contract.js";
@@ -85,7 +87,8 @@ export function createNativeWorldRuntime(options){
  const {fixture:rawFixture=null,owners:rawOwners,effects:rawEffects,hooks:rawHooks,routes:rawRoutes,pointerOwner,registryFactory,backendFactory,readView,projectPointer,
   doc=globalThis.document,request=fn=>requestAnimationFrame(fn),cancel=id=>cancelAnimationFrame(id),
   now=()=>performance.now(),wallNow=()=>Date.now(),reduced=()=>false,isInputBlocked,uiFactory=null,stepMs=1000/60,maxDelta=50,
-  profile=false,onError=()=>{},debugTrace=false,debugInputQueue=false,maxQueuedInputs=256,independentMonitorClick=false,persistentScreenRaster=false,typedLoungeGestures=false}=options;
+  profile=false,onError=()=>{},debugTrace=false,debugInputQueue=false,maxQueuedInputs=256,independentMonitorClick=false,persistentScreenRaster=false,typedLoungeGestures=false,catDreamSourceComposeOnly=false}=options;
+ require(typeof catDreamSourceComposeOnly==='boolean'&&assembly.capabilities.includes(CAT_DREAM_CONTROLLER_CAP)===catDreamSourceComposeOnly,'HOLD cat dream scope is source-compose only');
  const fixture=rawFixture?freeze({...rawFixture,inputKeys:freeze([...rawFixture.inputKeys]),slotKeys:freeze([...rawFixture.slotKeys]),effects:freeze([...(rawFixture.effects??[])]),hooks:freeze([...(rawFixture.hooks??[])]),routes:freeze([...(rawFixture.routes??[])])}):null;
  const copyDecl=table=>freeze(Object.fromEntries(Object.entries(table).map(([id,b])=>[id,freeze({...b,requires:freeze([...b.requires]),assetKeys:freeze([...b.assetKeys])})])));
  const effectDecl=copyDecl(rawEffects),hookDecl=copyDecl(rawHooks),factories=freeze(Object.fromEntries(Object.entries(rawOwners).map(([id,b])=>[id,freeze({create:b.create})]))),routes=freeze(Object.fromEntries(Object.entries(rawRoutes).map(([id,b])=>[id,freeze({...b,assetKeys:freeze([...b.assetKeys])})])));
@@ -102,6 +105,11 @@ export function createNativeWorldRuntime(options){
  const inputWitness=e=>freeze({serial:e.diagnosticSerial,type:e.type,pointerId:e.pointerId,pointerType:e.pointerType,noRelatedTarget:e.noRelatedTarget});
  const commands=[],trace=[];
  let ui=null,lastView=null,uiDirty=false;
+ let dreamCompose=null,dreamVisibility=0,dreamCompositions=0;
+ function revokeDream(){dreamCompose=null;}
+ function parkDream(){if(catDreamSourceComposeOnly){revokeDream();dreamVisibility++;roomInstances[pointerOwner]?.parkCatDreamWitness?.();}}
+ function resumeDream(){if(catDreamSourceComposeOnly&&frame){roomInstances[pointerOwner].resumeCatDreamWitness({clock:{revision:frame.revision,t:frame.t,reduced:frame.reduced,visible:true}});}}
+ function consumeCatDreamCompose(){if(!catDreamSourceComposeOnly||hidden()||disposed||status!=='ready'||uiDirty||viewDirty||queue.length||!dreamCompose)return null;const row=dreamCompose;revokeDream();return row.frame===frame&&row.view===lastView&&row.backendGeneration===backendGeneration&&row.visibilityGeneration===dreamVisibility&&roomInstances[pointerOwner].ownsCatDreamRoom(frame.rooms[pointerOwner])?row:null;}
  let readyResolve,readyReject;const ready=new Promise((r,j)=>{readyResolve=r;readyReject=j;});
  // Suppress unhandled rejection for a caller that only observes status.
  ready.catch(()=>{});
@@ -201,7 +209,7 @@ export function createNativeWorldRuntime(options){
   }
  }
  function advance(){
-  gate();revision++;const c=clock(),view=currentView(),events=queue;queue=[];viewDirty=false;
+  if(catDreamSourceComposeOnly)revokeDream();gate();revision++;const c=clock(),view=currentView(),events=queue;queue=[];viewDirty=false;
   if(debugInputQueue&&events.length){const drained=[];for(const e of events){gate();const before=hitActions,monitorBefore=independentMonitorActions;processInput(e,c,view);drained.push(freeze({...inputWitness(e),hitActionsBefore:before,hitActionsAfter:hitActions,...(independentMonitorClick?{monitorActionsBefore:monitorBefore,monitorActionsAfter:independentMonitorActions}:{})}));}lastDrained=freeze(drained);lastDrainedRevision=revision;}
   else for(const e of events){gate();processInput(e,c,view);}
   const ctx=context(c,view);
@@ -209,21 +217,29 @@ export function createNativeWorldRuntime(options){
   updateCount++;capture(c,view);
  }
  function draw(){
-  gate();require(frame,"Missing immutable frame");
+  if(catDreamSourceComposeOnly)revokeDream();gate();require(frame,"Missing immutable frame");
   // Modal actions arrive synchronously from original DOM; don't submit a stale
   // frame after an owner transition, wait for the next fixed-state capture.
   if(uiDirty)return false;
   const view=currentView();
   const out=compiled.compose(frame,view,{commands,trace:debugTrace?trace:null});
   require(out&&Array.isArray(out.commands)&&out.commands.length<=assembly.maxCommands,"Invalid native compositor output");
-  gate();require(backend.draw(out.commands,view.projection,view.rects)===true,"Native GPU submission rejected");
+  gate();if(catDreamSourceComposeOnly){
+   const owner=roomInstances[pointerOwner],room=frame.rooms[pointerOwner],w=owner?.catDreamWitness,p=view.projection,max=Math.sqrt(2100000/(1344*862));
+   require(isCatDreamControllerWitness(w)&&owner.ownsCatDreamRoom(room)&&Object.isFrozen(frame)&&Object.isFrozen(view)&&p.length===4&&p.every(Number.isFinite)&&p[0]>0&&p[1]>0&&p[0]<=max+1e-12&&p[1]<=max+1e-12,"HOLD exact source frame/view identity");
+   const dream=room.slots["effect:cat-dreams"].commands[0],cat=room.slots["effect:cat"].commands;const at=out.commands.indexOf(dream);
+   require(w.ownsDescriptor(dream)&&out.commands.filter(c=>c.kind==="native-cat-dream-source").length===1&&at>=cat.length&&cat.every((c,i)=>out.commands[at-cat.length+i]===c),"HOLD compiled cat then dream order");
+   dreamCompose=freeze({frame,view,commands:plainFrozen(out.commands.slice()),descriptor:dream,backendGeneration,visibilityGeneration:dreamVisibility,revision:frame.revision,sourceOnly:true});dreamCompositions++;
+   if(status==="first-frame"){status="ready";readyResolve(api);}return false;
+  }
+  require(backend.draw(out.commands,view.projection,view.rects)===true,"Native GPU submission rejected");
   submitted++;ui?.afterSubmit(frame,{currentPointer:queue.length===0&&!uiDirty});profiler?.submitted();if(status==="first-frame"){status="ready";readyResolve(api);}return true;
  }
  function canAdvance(){try{return (status==="ready"||status==="first-frame")&&!hidden()&&(queue.length>0||viewDirty||uiDirty||Object.values(roomInstances).some(r=>r.wantsFrame(frame)));}catch(e){fail(e);return false;}}
  const scheduler=createNativeFrameScheduler({hidden,request,cancel,advance,draw,canAdvance,service:ms=>{if(["ready","first-frame"].includes(status))ui?.flush(ms);},hasWork:()=>["ready","first-frame"].includes(status)&&!!ui?.needsFrame(),now,stepMs,maxDelta,profile:profile?sample=>profiler?.record(sample):null,onError:fail});
  function releaseAssets(){targetsParked=false;backendGeneration++;try{registry?.dispose?.();}catch{}registry=null;assets=null;backend=null;}
  function clearRuntime(){
-  candidate=monitorCandidate=null;queue=[];queuedGesture=false;viewDirty=false;uiDirty=false;scheduler.park();
+  if(catDreamSourceComposeOnly)revokeDream();candidate=monitorCandidate=null;queue=[];queuedGesture=false;viewDirty=false;uiDirty=false;scheduler.park();
   try{ui?.dispose();}catch{}ui=null;lastView=null;
   for(const room of Object.values(roomInstances)){try{room?.dispose?.();}catch{}}
   releaseAssets();compiled=null;frame=null;map=null;roomInstances={};slotOwners=new Map();
@@ -253,7 +269,7 @@ export function createNativeWorldRuntime(options){
  }
  function contextLost(token){
   if(disposed||token!==backendGeneration||!["ready","first-frame"].includes(status))return;
-  status="context-lost";candidate=monitorCandidate=null;queue=[];queuedGesture=false;scheduler.park();ui?.park();if(persistentScreenRaster)roomInstances["lounge-media"]?.park();releaseAssets();
+  status="context-lost";parkDream();candidate=monitorCandidate=null;queue=[];queuedGesture=false;scheduler.park();ui?.park();if(persistentScreenRaster)roomInstances["lounge-media"]?.park();releaseAssets();
  }
  // An actual trusted context-restored event authorizes fresh verification/upload.
  // Ordinary visibility changes never use this path or recreate room owners.
@@ -270,7 +286,7 @@ export function createNativeWorldRuntime(options){
    require(assets.plan.fullWorld===assembly.fullWorld&&JSON.stringify(assets.textureSizes)===texturePin,"Recovered asset scope or sizes changed");
    // Fresh loader rechecks pinned map and texture bytes. Keep authored room
    // instances and the detached last frame unchanged; never rerun initialize.
-   assets.json("worldMap");const opening=openBackend();if(opening)await opening;require(epoch===bootEpoch,"Visibility invalidated native recovery upload");gate();refreshPersistentScreens();status="first-frame";scheduler.dirty();
+   assets.json("worldMap");const opening=openBackend();if(opening)await opening;require(epoch===bootEpoch,"Visibility invalidated native recovery upload");gate();refreshPersistentScreens();resumeDream();status="first-frame";scheduler.dirty();
   }catch(error){
    if(disposed)return;
    if(epoch!==bootEpoch||hidden()){releaseAssets();status="waiting-recovery";}else fail(error);
@@ -325,7 +341,7 @@ export function createNativeWorldRuntime(options){
  function visibility(){
   profiler?.visibility(hidden());if(disposed||!started)return;
   if(hidden()){
-   queue=[];candidate=monitorCandidate=null;queuedGesture=false;scheduler.park();ui?.park();
+   parkDream();queue=[];candidate=monitorCandidate=null;queuedGesture=false;scheduler.park();ui?.park();
    if(status==="booting"||status==="recovering"){bootEpoch++;registry?.dispose?.();}
    else if((status==="ready"||status==="first-frame")&&!targetsParked){
     // Delete only transient actor targets. Keep immutable source texture
@@ -335,7 +351,7 @@ export function createNativeWorldRuntime(options){
    return;
   }
   targetsParked=false;
-  if(status==="ready"||status==="first-frame"){try{refreshPersistentScreens();scheduler.dirty();}catch(error){fail(error);}return;}
+  if(status==="ready"||status==="first-frame"){try{refreshPersistentScreens();resumeDream();scheduler.dirty();}catch(error){fail(error);}return;}
   if(status==="waiting-visible"||status==="booting")void boot();else if(status==="waiting-recovery")void recover();
  }
  function start(){
@@ -365,8 +381,8 @@ export function createNativeWorldRuntime(options){
   if(type==="pointerdown")queuedGesture=true;else if(type==="click"||cancelLike)queuedGesture=false;
   scheduler.wake();return true;
  }
- function invalidateView(){if(status!=="ready"||hidden())return false;ui?.park();viewDirty=true;scheduler.wake();return true;}
+ function invalidateView(){if(status!=="ready"||hidden())return false;if(catDreamSourceComposeOnly)revokeDream();ui?.park();viewDirty=true;scheduler.wake();return true;}
  function dispose(){if(disposed)return;disposed=true;bootEpoch++;status="disposed";doc.removeEventListener("visibilitychange",visibility);clearRuntime();readyReject(Error("Native runtime disposed"));}
- const api=freeze({start,handlePointer,observeInput:(category,event)=>profiler?.recordInput(category,event)??false,invalidateView,restoreContext,dispose,snapshot:()=>freeze({status,failure,mode:assembly.mode,fullWorld:assembly.fullWorld,releaseQualified:false,revision,updateCount,submitted,hitActions,...(independentMonitorClick?{independentMonitorActions}:{}),rejectedInput,bootCount,recoveryCount,queuedInput:queue.length,...(debugInputQueue?{inputQueueWitness:freeze({validatedSerial:diagnosticSerial,pending:freeze(queue.map(inputWitness)),lastDrained,lastDrainedRevision})}:{}),scheduler:scheduler.snapshot(),profiler:profiler?.snapshot()??null,...(profiler||debugTrace?{assetRegistry:assets?.snapshot?.()??null}:{}),trace:debugTrace?trace.map(r=>({...r})):null})});
+ const api=freeze({start,handlePointer,...(catDreamSourceComposeOnly?{consumeCatDreamCompose}:{}),observeInput:(category,event)=>profiler?.recordInput(category,event)??false,invalidateView,restoreContext,dispose,snapshot:()=>freeze({status,failure,...(catDreamSourceComposeOnly?{sourceDreamCompositions:dreamCompositions}:{}),mode:assembly.mode,fullWorld:assembly.fullWorld,releaseQualified:false,revision,updateCount,submitted,hitActions,...(independentMonitorClick?{independentMonitorActions}:{}),rejectedInput,bootCount,recoveryCount,queuedInput:queue.length,...(debugInputQueue?{inputQueueWitness:freeze({validatedSerial:diagnosticSerial,pending:freeze(queue.map(inputWitness)),lastDrained,lastDrainedRevision})}:{}),scheduler:scheduler.snapshot(),profiler:profiler?.snapshot()??null,...(profiler||debugTrace?{assetRegistry:assets?.snapshot?.()??null}:{}),trace:debugTrace?trace.map(r=>({...r})):null})});
  return api;
 }

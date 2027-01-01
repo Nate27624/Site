@@ -1,0 +1,23 @@
+name: Native cat dream runtime compose source gate
+on:
+  push:
+    branches: [performance/native-cat-dream-runtime-compose-jan1]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          set -eo pipefail
+          node tests/native-cat-dream-runtime-compose-source.mjs
+          node tests/native-cat-dream-controller-witness-source.mjs
+          node tests/native-world-runtime.mjs
