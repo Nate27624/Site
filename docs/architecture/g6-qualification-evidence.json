@@ -80,6 +80,20 @@
       "run": 53167329302,
       "status": "pass",
       "scope": "fresh checkout candidate 100 paths reproduced, legacy root 335 paths equal frozen; legacy root alone omits 1807 other currently public paths"
+    },
+    "historyBack": {
+      "baselineCommit": "7828befd3f7a7a09ef71d52bc876b0c5a534ff2b",
+      "auditRun": 53212935100,
+      "baseline": "Real Linux headful same document restored but world disposed; Windows headless fresh document, not actual cached restoration",
+      "candidateCommit": "607ee5a03b0454346e5adce69d3cf59b968f63d5",
+      "candidateTree": "4eb9d0fb0820eb7d36d478295e0e3e1c5750be8c",
+      "actualRun": 53213312095,
+      "actual": "Two native headful Linux browser cached restores, same cohort and boot generation, trusted input, zero observed parked work, observed first submission 219.7/240.6ms; hosted software proxy, not physical.",
+      "candidateArtifact": {
+        "id": 18431061713,
+        "sha256": "a42e565220de077bb798cd208aba4cdffdf619670d9da2fb4ae2021ca1439e8a"
+      },
+      "decision": "Separate exact candidate pending normal packaging and restored-interaction gate; no promotion or publication."
     }
   },
   "heldExperiments": [
