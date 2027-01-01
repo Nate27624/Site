@@ -1,0 +1,54 @@
+name: Correct compact original cat device-scale capture, no repeated desktop
+on:
+  push:
+    branches: [audit/cat-legacy-dom-compact-device-capture-jan1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  actual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact original and explicit compact capture setup
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = 3e0f6dc70698cb567dea05205c444f3012b84a77
+          test "$(git rev-parse HEAD^^{tree})" = c2ab03ec88a1e78ea429c4b0a77da6c612f88333
+          git worktree add --detach "$RUNNER_TEMP/cat-original" c75cf3221d10c9365889d8c5d1638bd71c513ec4
+          python -m py_compile tools/world_cat_legacy_dom_compact_actual.py
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install --with-deps chromium
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18405576889/zip" -o prior-cat-local.zip
+          echo 'c959b992298cade1b327340ab5bd5b88a92439fef288d1b5fec6a8af55027643  prior-cat-local.zip' | sha256sum -c -
+          python - <<'PY'
+          import json,zipfile,io
+          from PIL import Image
+          with zipfile.ZipFile("prior-cat-local.zip") as z:
+              p=json.loads(z.read("report.json"))
+              assert not p["passed"] and p["cases"][0]["passed"]
+              for c in p["cases"]:
+                  print(json.dumps({k:c[k] for k in ("label","witness","actualPaint","actualPetCallback","literal")},sort_keys=True))
+              for k in ("visible","dream-hidden","restored"):
+                  f="compact-left/"+k+".png";print(f,Image.open(io.BytesIO(z.read(f))).size)
+              print(p["error"])
+          PY
+      - name: Correct actual compact screenshot device size, original source same
+        run: |
+          set -euo pipefail
+          python -u tools/world_cat_legacy_dom_compact_actual.py --original "$RUNNER_TEMP/cat-original" --out _cat-original-compact-context
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-cat-legacy-compact-context
+          path: _cat-original-compact-context/
+          if-no-files-found: warn
