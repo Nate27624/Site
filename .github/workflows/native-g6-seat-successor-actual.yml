@@ -1,4 +1,4 @@
-name: Exact successor normal-equivalent seat and user regression actual
+name: Exact successor narrow real-clock fire witness
 on:
   push:
     branches: [performance/g6-restored-seats-normal-actual-jan1]
@@ -15,7 +15,7 @@ jobs:
           apt-get install -y --no-install-recommends git ca-certificates python3 libwebp7
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -43,12 +43,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {case: desktop, os: windows-latest}
-          - {case: compact, os: windows-latest}
-          - {case: reduced, os: windows-latest}
-          - {case: cat-stress, os: windows-latest}
           - {case: fast, os: ubuntu-latest}
-          - {case: profile, os: ubuntu-latest}
     timeout-minutes: 22
     steps:
       - uses: actions/checkout@v4
@@ -70,7 +65,7 @@ jobs:
           python -m playwright install chromium
           if test '${{ matrix.case }}' = fast; then
             sudo apt-get install -y xvfb
-            xvfb-run -a -s '-screen 0 2700x1550x24' python -u tools/world_native_g6_seat_successor_actual.py actual _tab-cohort-stage _tab-cohort-evidence '${{ matrix.case }}'
+            xvfb-run -a -s '-screen 0 4000x2300x24' python -u tools/world_native_g6_seat_successor_actual.py actual _tab-cohort-stage _tab-cohort-evidence '${{ matrix.case }}'
           else
             python -u tools/world_native_g6_seat_successor_actual.py actual _tab-cohort-stage _tab-cohort-evidence '${{ matrix.case }}'
           fi
