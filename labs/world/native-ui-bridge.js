@@ -131,6 +131,7 @@ export function mountNativeWorldUi({map,masks,heading,clock,reduce,location,move
  if(!mail)throw Error("Native mailbox UI unavailable");
  const button=document.createElement("button");button.type="button";button.className="world-cat-action";
  button.setAttribute("aria-label","Open mailbox");
+ if(coordinator)button.style.visibility="hidden";
  function beginMail(timestamp,mode){
   if(disposed||coordinator&&!coordinator.available()||!arbiter.request("mailbox",authority()))return false;
   try{onOpenRequest("mailbox",Number.isFinite(timestamp)?timestamp:null,mode);stage.dispatchEvent(new Event("open-mailbox"));if(!mail.isOpen())throw Error("Mailbox showModal did not open");return true;}
@@ -139,7 +140,7 @@ export function mountNativeWorldUi({map,masks,heading,clock,reduce,location,move
  button.addEventListener("click",e=>{if(!coordinator||coordinator.mailboxEvent(e))beginMail(e.timeStamp,e.detail?"mouse":"keyboard");});document.body.append(button);
  daily=mountWorldDailyDive({
   heading,frameQueue:{request(fn){if(disposed)return 0;const id=frames.request(fn);wake();return id;},cancel:frames.cancel},location,move:e=>{if(!arbiter.blocked())move(e);},resume:(x,y)=>arbiter.resume(x,y,authority()),
-  geometry,reduce,resolveAsset,observeInput,...ownerOptions,...(coordinator?{admitStageMove:coordinator.stage,admitWorldMove:coordinator.committedMotion}:{}),canOpen:()=>!disposed&&(!coordinator||coordinator.available())&&arbiter.canOpen("dailyDive"),
+  geometry,reduce,resolveAsset,observeInput,...ownerOptions,...(coordinator?{privateGeometryAuthority:true,admitStageMove:coordinator.stage,admitWorldMove:coordinator.committedMotion}:{}),canOpen:()=>!disposed&&(!coordinator||coordinator.available())&&arbiter.canOpen("dailyDive"),
   onOpenRequest:(kind,timestamp,mode)=>{if(!arbiter.request("dailyDive",authority()))throw Error("Daily Dive open ownership race");onOpenRequest(kind,timestamp,mode);},
   onOpen:()=>arbiter.opened("dailyDive",authority()),onClose:()=>arbiter.scheduleReconcile(authority()),onOpenError:()=>arbiter.failed("dailyDive",authority())
  });
@@ -150,7 +151,8 @@ export function mountNativeWorldUi({map,masks,heading,clock,reduce,location,move
   daily.setAvatarPresented(false);daily.resize();const {left,top,unit}=geometry(),[x,y,w,h]=map.boxes.mailbox;
   Object.assign(button.style,{left:left+x*unit+"px",top:top+y*unit+"px",width:w*unit+"px",height:h*unit+"px"});
  }
- resize();
+ if(!coordinator)resize();
+ let buttonLaidOut=false;
  function visibility(){if(document.hidden)daily.setAvatarPresented(false);}
  document.addEventListener('visibilitychange',visibility);
  return {
@@ -160,8 +162,8 @@ export function mountNativeWorldUi({map,masks,heading,clock,reduce,location,move
   hitMailbox:hit,
   action(point,unit,timestamp){if(arbiter.blocked()||!hit(point,unit))return false;return beginMail(timestamp,"scene");},
   snapshot:arbiter.snapshot,flush:ms=>{if(!disposed&&!document.hidden)frames.flush(ms);},
-  closeMailbox:mail.close,mailboxButton:button,dailyMenu:daily.menu,
-  ...(coordinator?{privateViewHost:Object.freeze({canSuspend:coordinator.canSuspend,quiesce:coordinator.quiesce,suspend:coordinator.suspend,layout(key){const {left,top,unit}=geometry(),[x,y,w,h]=map.boxes.mailbox;return coordinator.layout(key,{left:left+x*unit,top:top+y*unit,width:w*unit,height:h*unit});},resume:coordinator.resume,hold:coordinator.hold,noteCommittedMotion:coordinator.noteCommittedMotion,ownerRecoveryAllowed:coordinator.ownerRecoveryAllowed,finalPublicationFloor:coordinator.finalPublicationFloor,snapshot:coordinator.snapshot})}:{}),
+  closeMailbox:()=>{if(!coordinator||coordinator.freshOwnerAllowed())mail.close();},mailboxButton:button,dailyMenu:daily.menu,
+  ...(coordinator?{privateViewHost:Object.freeze({canSuspend:coordinator.canSuspend,quiesce:coordinator.quiesce,suspend:coordinator.suspend,layout(key){const {left,top,unit}=geometry(),[x,y,w,h]=map.boxes.mailbox;const ok=coordinator.layout(key,{left:left+x*unit,top:top+y*unit,width:w*unit,height:h*unit});if(ok&&!buttonLaidOut){button.style.visibility="";buttonLaidOut=true;}return ok;},resume:coordinator.resume,hold:coordinator.hold,noteCommittedMotion:coordinator.noteCommittedMotion,ownerRecoveryAllowed:coordinator.ownerRecoveryAllowed,finalPublicationFloor:coordinator.finalPublicationFloor,snapshot:coordinator.snapshot})}:{}),
   dispose(){if(disposed)return;disposed=true;coordinator?.dispose();document.removeEventListener('visibilitychange',visibility);daily.dispose();mail.dispose();button.remove();}
  };
 }

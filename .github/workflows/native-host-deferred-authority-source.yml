@@ -1,0 +1,20 @@
+name: Private mounted deferred owner authority source
+on:
+  push:
+    branches: [performance/native-host-deferred-authority-source-jan1]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          set -euo pipefail
+          for t in tests/daily-dive-view-suspension-source.mjs tests/mailbox-view-suspension-source.mjs tests/native-ui-view-arbiter-source.mjs tests/native-ui-view-coordinator-contract.mjs tests/native-ui-owner-split-source.mjs tests/native-mounted-host-source.mjs; do node "$t"; done

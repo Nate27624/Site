@@ -11,7 +11,8 @@ export function createNativeUiHostCoordinator({makeArbiter,eventClock=()=>perfor
  const arbiter=makeArbiter({viewSuspension:true,requireHostRelease:true,eventClock:guardedEventClock,authorizeHostPublication:(token,witness,e)=>phase==="sealing"&&token===releaseToken&&witness===publication&&e===epoch&&!!publication});
  const ap=arbiter.viewSuspension;
  const available=()=>!disposed&&!terminal&&phase==="open"&&ap.hostInputAllowed()&&admission.available()===true;
- const ownerPorts={authorizeViewRelease:(token,e)=>ap.ownsCommittedAuthority(token,e),hostInputAllowed:ap.hostInputAllowed,hostInputFloor:ap.hostInputFloor,onViewReadinessChange:notify,onViewTerminalHold:()=>hold("Owner terminal hold")};
+ const freshOwnerAllowed=()=>!disposed&&!terminal&&phase==="open"&&ap.hostInputAllowed();
+ const ownerPorts={hostFreshInputAllowed:freshOwnerAllowed,authorizeViewRelease:(token,e)=>ap.ownsCommittedAuthority(token,e),hostInputAllowed:ap.hostInputAllowed,hostInputFloor:ap.hostInputFloor,onViewReadinessChange:notify,onViewTerminalHold:()=>hold("Owner terminal hold")};
  function attach(d,m,button){need(!mail&&!daily&&d&&m,"owner attachment");daily=d;mail=m;need(mail.attachSceneButton(button),"mail scene button");}
  function hold(reason){
   if(disposed||terminal)return false;terminal=true;phase="held";ticket=null;quiesced=false;publication=releaseToken=null;
@@ -67,5 +68,5 @@ export function createNativeUiHostCoordinator({makeArbiter,eventClock=()=>perfor
  function committedMotion(e,authority){if(!available()||!e||motionSeen.has(e)||authority!==ap.inputAuthority()||!ap.admitInput(authority,e)||admission.acceptedMotion(e)!==true)return false;motionSeen.add(e);return true;}
  function noteCommittedMotion(e){return available()&&daily.noteCommittedWorldMotion(e,ap.inputAuthority())===true;}
  function dispose(){disposed=true;ticket=null;publication=releaseToken=null;}
- return F({arbiter,ownerPorts,attach,available,canSuspend,quiesce,suspend,layout,resume,hold,stage,mailboxEvent,committedMotion,noteCommittedMotion,dispose,ownerRecoveryAllowed:()=>!terminal&&phase==="locked",finalPublicationFloor:()=>phase==="open"&&!terminal?lastFloor:null,snapshot:()=>F({phase,epoch,terminal,layoutCount,publications,finalFloor:phase==="open"?lastFloor:null,arbiter:ap.snapshot(),mail:mail?.snapshot(),daily:daily?.snapshot()})});
+ return F({arbiter,ownerPorts,attach,available,freshOwnerAllowed,canSuspend,quiesce,suspend,layout,resume,hold,stage,mailboxEvent,committedMotion,noteCommittedMotion,dispose,ownerRecoveryAllowed:()=>!terminal&&phase==="locked",finalPublicationFloor:()=>phase==="open"&&!terminal?lastFloor:null,snapshot:()=>F({phase,epoch,terminal,layoutCount,publications,finalFloor:phase==="open"?lastFloor:null,arbiter:ap.snapshot(),mail:mail?.snapshot(),daily:daily?.snapshot()})});
 }

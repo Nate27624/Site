@@ -17,7 +17,7 @@ class MockMutationObserver{
  disconnect(){this.node?.openWatchers.delete(this);this.node=null;this.rows=[];}
 }
 class Node{
- constructor(name,parent=null){this.name=name;this.parentElement=parent;this.children=[];this.handlers=new Map();this.parts=new Map();this.attributes=new Map();this.classList=new Classes();this.dataset={};this.style={sets:0,setProperty(){this.sets++}};this.hidden=false;this.inert=false;this.open=false;this.isConnected=true;this.offsetWidth=100;this.offsetHeight=100;this.offsetLeft=0;this.offsetTop=0;this.hover=false;this.animations=[];this.focusCalls=0;this.value="";this.disabled=false;this.scrollLeft=0;this.scrollTop=0;this.selectionStart=0;this.selectionEnd=0;this.selectionDirection="none";this.closeEvents=[];}
+ constructor(name,parent=null){this.name=name;this.parentElement=parent;this.children=[];this.handlers=new Map();this.parts=new Map();this.attributes=new Map();this.classList=new Classes();this.dataset={};this.geometryWrites=0;const el=this;this.style=new Proxy({sets:0,setProperty(){this.sets++}},{set(target,key,value){if(["left","top","width","height"].includes(key))el.geometryWrites++;target[key]=value;return true;}});this.hidden=false;this.inert=false;this.open=false;this.isConnected=true;this.offsetWidth=100;this.offsetHeight=100;this.offsetLeft=0;this.offsetTop=0;this.hover=false;this.animations=[];this.focusCalls=0;this.value="";this.disabled=false;this.scrollLeft=0;this.scrollTop=0;this.selectionStart=0;this.selectionEnd=0;this.selectionDirection="none";this.closeEvents=[];}
  setSelectionRange(a,b,d){this.selectionStart=a;this.selectionEnd=b;this.selectionDirection=d;}
  get open(){return !!this._open;}
  set open(value){value=!!value;if(value===!!this._open)return;this._open=value;for(const w of this.openWatchers??[])w.rows.push({type:"attributes",attributeName:"open"});}
@@ -70,7 +70,7 @@ class Storage {
  removeItem(k){this.calls.push(["remove",k]);if(this.fail)throw Error("storage failure");this.data.delete(k);}
 }
 
-function fixture(){
+function fixture({reduced=true}={}){
  let now=10,seq=0,clockFault=false,clockCalls=0,geometry={left:0,top:0,unit:1},held=0,requests=[],reports=[],moves=[],receipts=new WeakSet(),accepted=null,guard=null,guardEpoch=null,guardKey=null;
  const pending=new Map(),stale=[],schedule=(fn,delay)=>{const id=++seq;pending.set(id,{id,fn,at:now+delay});return id;},cancel=id=>{if(pending.has(id))stale.push(pending.get(id));pending.delete(id);};
  const tick=ms=>{const until=now+ms;for(;;){const job=[...pending.values()].filter(j=>j.at<=until).sort((a,b)=>a.at-b.at||a.id-b.id)[0];if(!job)break;now=job.at;pending.delete(job.id);job.fn(now);}now=until;};
@@ -84,31 +84,31 @@ function fixture(){
  const divs=[mh,stage,dh];
  Object.assign(doc,{body,head,documentElement:html,hidden:false,getElementById:()=>null,createElement:tag=>tag==="div"&&divs.length?divs.shift():new Node(tag),createElementNS:(_,tag)=>new Node(tag),createDocumentFragment:()=>new Node("fragment")});
  const storage=new Storage();
- globalThis.document=doc;globalThis.window=win;globalThis.localStorage=storage;globalThis.performance={now:()=>now};globalThis.MutationObserver=MockMutationObserver;globalThis.ResizeObserver=undefined;globalThis.innerWidth=960;globalThis.innerHeight=640;globalThis.devicePixelRatio=1;globalThis.matchMedia=()=>({matches:true});
+ globalThis.document=doc;globalThis.window=win;globalThis.localStorage=storage;globalThis.performance={now:()=>now};globalThis.MutationObserver=MockMutationObserver;globalThis.ResizeObserver=undefined;globalThis.innerWidth=960;globalThis.innerHeight=640;globalThis.devicePixelRatio=1;globalThis.matchMedia=()=>({matches:reduced});
  globalThis.advanceMockEvent=()=>{now+=.001;};globalThis.setTimeout=schedule;globalThis.clearTimeout=cancel;globalThis.requestIdleCallback=fn=>schedule(fn,40);globalThis.cancelIdleCallback=cancel;
  const map={boxes:{mailbox:[10,20,30,40]},mailMasks:Object.fromEntries(Object.entries(MAIL_MASKS).map(([k,sha256])=>[k,{sha256,size:[99,99],box:[10,20,30,40]}]))},masks=Object.fromEntries(Object.keys(MAIL_MASKS).map(k=>[k,new Uint8Array(9801)]));
  // This is an explicit mock of the FUTURE runtime raw receipt, not proof of
  // actual runtime integration. Both entry paths share one raw Event set.
  let ui;
  function ingest(e,kind){if(receipts.has(e)||!e.isTrusted||e.timeStamp<=ui.privateViewHost.finalPublicationFloor()||e.timeStamp>now)return false;receipts.add(e);if(kind==="scene"){moves.push(e);accepted=e;}return true;}
- ui=mountNativeWorldUi({map,masks,heading:{angle:0,turning:false,steer(){},step(){},rest(){}},clock:()=>now,reduce:{matches:true},location:()=>({x:1,y:2}),move:()=>{throw Error("stage bypass");},resume:()=>{},geometry:()=>geometry,resolveAsset:x=>x,releaseWorldInput:()=>{},onOpenRequest:(...args)=>requests.push(args),report:e=>reports.push(e),privateViewHost:{eventClock:()=>{clockCalls++;return clockFault?NaN:now;},admission:{available:()=>true,stage:e=>ingest(e,"scene"),mailbox:e=>ingest(e,"mailbox"),acceptedMotion:e=>accepted===e},acceptGuard:(g,e,k)=>{const ok=g!==null&&g===guard&&e===guardEpoch&&k===guardKey;guard=null;return ok;},onHold:()=>held++}});
+ ui=mountNativeWorldUi({map,masks,heading:{angle:0,turning:false,steer(){},step(){},rest(){}},clock:()=>now,reduce:{matches:reduced},location:()=>({x:1,y:2}),move:()=>{throw Error("stage bypass");},resume:()=>{},geometry:()=>geometry,resolveAsset:x=>x,releaseWorldInput:()=>{},onOpenRequest:(...args)=>requests.push(args),report:e=>reports.push(e),privateViewHost:{eventClock:()=>{clockCalls++;return clockFault?NaN:now;},admission:{available:()=>true,stage:e=>ingest(e,"scene"),mailbox:e=>ingest(e,"mailbox"),acceptedMotion:e=>accepted===e},acceptGuard:(g,e,k)=>{const ok=g!==null&&g===guard&&e===guardEpoch&&k===guardKey;guard=null;return ok;},onHold:()=>held++}});
  assert.equal(divs.length,0);
  const port=ui.privateViewHost;
  function begin(key="same"){assert.equal(port.canSuspend(),"ready");assert(port.quiesce());assert(port.suspend());assert(port.layout(key));return port.snapshot().epoch;}
  function finish(key="same"){guard={};guardEpoch=port.snapshot().epoch;guardKey=key;now++;return port.resume(guard);}
  function click(n){emit(n,"pointerdown");emit(n,"pointerup");return emit(n,"click");}
- function type(i,value){const e=emit(fields[i],"beforeinput",{inputType:"insertText"});if(!e.defaultPrevented){fields[i].value=value;emit(fields[i],"input",{isComposing:false});}return e;}
+ function type(i,value,inputType="insertText"){const e=emit(fields[i],"beforeinput",{inputType});if(!e.defaultPrevented){fields[i].value=value;emit(fields[i],"input",{inputType,isComposing:false});}return e;}
  function settle(){for(const x of [md,dd])for(const f of x.closeEvents.splice(0))f();}
  return {ui,port,stage,trigger,tail,game,dd,pane,mh,mr,md,fields,elements,storage,win,requests,reports,moves,begin,finish,click,type,tick,settle,setGeometry:v=>geometry=v,now:()=>now,flush:()=>ui.flush(now),get held(){return held},get clockCalls(){return clockCalls},faultClock:()=>{clockFault=true;}};
 }
 // Boot + warm layout exactly once per owner epoch. Release floor is private
 // and only becomes finite after both original owner seals/publication.
 {
- const f=fixture(),p=f.port;assert(f.ui.blocked());assert.equal(p.finalPublicationFloor(),null);f.begin();assert.equal(p.snapshot().layoutCount,1);assert(p.layout("same"));assert.equal(p.snapshot().layoutCount,1);assert.equal(p.finalPublicationFloor(),null);const calls=f.clockCalls;assert(f.finish());assert.equal(f.clockCalls-calls,2);assert.equal(p.snapshot().publications,1);assert.equal(p.finalPublicationFloor(),f.now());assert(!f.ui.blocked());
+ const f=fixture(),p=f.port;assert.equal(f.stage.geometryWrites,0);assert.equal(f.ui.mailboxButton.geometryWrites,0);assert.equal(f.stage.style.visibility,"hidden");assert.equal(f.ui.mailboxButton.style.visibility,"hidden");assert(f.ui.blocked());assert.equal(p.finalPublicationFloor(),null);f.begin();assert.equal(p.snapshot().layoutCount,1);assert.equal(f.stage.geometryWrites,4);assert.equal(f.ui.mailboxButton.geometryWrites,4);assert.equal(f.stage.style.visibility,"");assert.equal(f.ui.mailboxButton.style.visibility,"");assert(p.layout("same"));assert.equal(p.snapshot().layoutCount,1);assert.equal(f.stage.geometryWrites,4);assert.equal(f.ui.mailboxButton.geometryWrites,4);assert.equal(p.finalPublicationFloor(),null);const calls=f.clockCalls;assert(f.finish());assert.equal(f.clockCalls-calls,2);assert.equal(p.snapshot().publications,1);assert.equal(p.finalPublicationFloor(),f.now());assert(!f.ui.blocked());
  // Actual shadow-stage capture goes through raw admission, not legacy move
  // nor the second committed-motion witness. Duplicate raw object fails.
  const ev=emit(f.stage,"pointermove");assert.equal(f.moves.length,1);for(const h of f.stage.handlers.get("pointermove"))h.f(ev);assert.equal(f.moves.length,1);assert.equal(p.noteCommittedMotion(ev),false);
- f.begin();assert.equal(p.snapshot().layoutCount,2);assert(p.layout("same"));assert.equal(p.snapshot().layoutCount,2);assert(f.finish());assert.equal(p.snapshot().publications,2);assert(p.finalPublicationFloor()>ev.timeStamp);for(const h of f.stage.handlers.get("pointermove"))h.f(ev);assert.equal(f.moves.length,1);
+ emit(f.win,"resize");assert.equal(f.stage.geometryWrites,4);assert.equal(f.ui.mailboxButton.geometryWrites,4);f.begin();assert.equal(p.snapshot().layoutCount,2);assert(p.layout("same"));assert.equal(p.snapshot().layoutCount,2);assert.equal(f.stage.geometryWrites,8);assert.equal(f.ui.mailboxButton.geometryWrites,8);assert(f.finish());assert.equal(p.snapshot().publications,2);assert(p.finalPublicationFloor()>ev.timeStamp);for(const h of f.stage.handlers.get("pointermove"))h.f(ev);assert.equal(f.moves.length,1);
  f.ui.dispose();
 }
 // Real mounted Daily Dive: close the authored game link exactly once,
@@ -127,7 +127,28 @@ function fixture(){
 }
 // Real owner readiness signal after final IME input, no second layout request.
 {
- const f=fixture();f.begin();assert(f.finish());f.click(f.ui.mailboxButton);assert(f.md.open);f.click(f.elements.get("#write"));emit(f.fields[1],"compositionstart");let ready=0;assert.equal(f.port.canSuspend({notifyReady(){ready++;}}),"defer");emit(f.fields[1],"compositionend");await Promise.resolve();assert.equal(ready,0);assert(!f.type(1,"Final IME input").defaultPrevented);await Promise.resolve();await Promise.resolve();assert.equal(ready,1);assert.equal(f.port.canSuspend(),"ready");assert(f.port.quiesce()&&f.port.suspend()&&f.port.layout("same")&&f.finish());assert(f.md.open);f.ui.dispose();
+ const f=fixture();f.begin();assert(f.finish());f.click(f.ui.mailboxButton);assert(f.md.open);f.click(f.elements.get("#write"));emit(f.fields[1],"compositionstart");let ready=0;assert.equal(f.port.canSuspend({notifyReady(){ready++;}}),"defer");emit(f.fields[1],"compositionend");await Promise.resolve();assert.equal(ready,0);assert(f.type(2,"Fresh edit forbidden").defaultPrevented);assert(f.click(f.elements.get("#close")).defaultPrevented);assert(f.click(f.elements.get("#write")).defaultPrevented);assert(!f.type(1,"Final IME input","insertFromComposition").defaultPrevented);await Promise.resolve();await Promise.resolve();assert.equal(ready,1);assert.equal(f.port.canSuspend(),"ready");assert(f.port.quiesce()&&f.port.suspend()&&f.port.layout("same")&&f.finish());assert(f.md.open);f.ui.dispose();
+}
+// Non-reduced real Daily opening/guide/spray must finish via its old
+// original CSS and already requested frame/timer authority. A fresh hover,
+// link click, guide action, or mailbox open during defer cannot add work.
+{
+ const f=fixture({reduced:false});f.begin();assert(f.finish());f.trigger.hover=true;f.click(f.trigger);assert(f.dd.open);let ready=0;
+ assert.equal(f.port.canSuspend({notifyReady(){ready++;}}),"defer");const pending=f.port.snapshot().daily.pending;
+ assert(f.click(f.game).defaultPrevented);assert(emit(f.dd,"pointermove",{clientX:999,clientY:999}).defaultPrevented);assert(f.click(f.trigger).defaultPrevented);assert(f.click(f.ui.mailboxButton).defaultPrevented);
+ assert.equal(f.port.snapshot().daily.pending,pending);assert.equal(f.game.links??0,0);assert(f.dd.open);assert(!f.md.open);
+ emit(f.pane,"animationend",{animationName:"resurface"});for(let i=0;i<120;i++){f.tick(16);if(f.ui.needsFrame())f.flush();}
+ await Promise.resolve();await Promise.resolve();assert.equal(ready,1);assert.equal(f.port.canSuspend(),"ready");assert(f.port.quiesce()&&f.port.suspend()&&f.port.layout("same")&&f.finish());assert(f.dd.open);
+ // The already accepted link is allowed its one real close timer.
+ f.click(f.game);assert.equal(f.game.links,1);ready=0;assert.equal(f.port.canSuspend({notifyReady(){ready++;}}),"defer");assert(f.click(f.game).defaultPrevented);f.tick(0);f.settle();if(f.ui.needsFrame())f.flush();await Promise.resolve();await Promise.resolve();assert.equal(f.game.links,1);assert(!f.dd.open);assert.equal(ready,1);assert.equal(f.port.canSuspend(),"ready");assert(f.port.quiesce()&&f.port.suspend()&&f.port.layout("same")&&f.finish());f.ui.dispose();
+}
+// A generic plain edit after compositionend cannot be authenticated as
+// a previous IME operation. Terminal hold keeps current DOM draft/identity
+// and does not invent a composition, save, or new action.
+{
+ const f=fixture();f.begin();assert(f.finish());f.click(f.ui.mailboxButton);f.click(f.elements.get("#write"));f.type(1,"Before defer");const writes=f.storage.calls.length;
+ emit(f.fields[1],"compositionstart");assert.equal(f.port.canSuspend({notifyReady(){throw Error("unexpected ready");}}),"defer");emit(f.fields[1],"compositionend");
+ assert(f.type(1,"Ambiguous new edit").defaultPrevented);assert.equal(f.port.snapshot().terminal,true);assert.equal(f.fields[1].value,"Before defer");assert.equal(f.storage.calls.length,writes);assert(f.md.open&&f.md.inert&&f.ui.blocked());f.ui.dispose();
 }
 // Missing guard and mismatched layout must leave both original controllers
 // terminal/locked, with no reset, re-open, accepted publication or recovery.

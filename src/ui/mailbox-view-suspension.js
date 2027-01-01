@@ -17,11 +17,11 @@ const mutationEvents=new Set(["beforeinput","input","change","paste","cut","drop
 const activationTarget=e=>{const a=e.composedPath?.()[0]??e.target;return a?.closest?.("button,input,textarea,a")??a;};
 function stop(e){if(e.cancelable!==false)e.preventDefault?.();e.stopImmediatePropagation?.();e.stopPropagation?.();}
 const live=el=>!!el&&el.isConnected!==false&&!el.disabled&&!el.hidden;
-export function createMailboxViewSuspension({host,root,dialog,fields,scrollElements,requireSceneButton,active,onClose,sync,authorizeRelease=null,hostInputAllowed=null,hostInputFloor=null,actionFocusTargets=()=>[],onReadinessChange=null,onTerminalHold=null}){
+export function createMailboxViewSuspension({host,root,dialog,fields,scrollElements,requireSceneButton,active,onClose,sync,authorizeRelease=null,hostInputAllowed=null,hostFreshInputAllowed=null,hostInputFloor=null,actionFocusTargets=()=>[],onReadinessChange=null,onTerminalHold=null}){
  need(host&&root&&dialog&&Array.isArray(fields)&&Array.isArray(scrollElements)&&typeof active==="function"&&typeof onClose==="function"&&typeof sync==="function","owner ports");
  let sceneButton=null,disposed=false,reportedOpen=!!dialog.open,locked=false,failed=false,epoch=-1,quiesced=null,laidOut=false,lockedOpen=false,
   savedInert=null,savedFocus=null,savedScroll=null,lockedIdentity=null,lockedOriginalValues=null,lockedValues=null,acceptedValues=null,acceptedFocus=null,storageDirty=false,storageDeferred=0,storageSyncs=0,storageAttempts=0,blockedEvents=0,closedNotifications=0,
-  composing=false,compositionEnding=false,strictFresh=false,guardAt=-Infinity,pointer=null,key=null,input=null,unexpectedClose=false;
+  composing=false,compositionEnding=false,compositionTarget=null,strictFresh=false,guardAt=-Infinity,pointer=null,key=null,input=null,unexpectedClose=false;
  let holdNotified=false;
  const incarnation=createModalIncarnationWatch(dialog,()=>{unexpectedClose=true;retainLocked();});
  function notifyReadiness(){if(!disposed&&typeof onReadinessChange==="function")onReadinessChange();}
@@ -34,6 +34,8 @@ export function createMailboxViewSuspension({host,root,dialog,fields,scrollEleme
  function sameModal(){if(!incarnation.clean()||!!dialog.open!==lockedOpen){unexpectedClose=true;return retainLocked();}return !failed;}
  function hostAllows(){try{return !hostInputAllowed||hostInputAllowed()===true;}catch{return false;}}
  function allowsActions(){return !disposed&&!locked&&!failed&&hostAllows();}
+ function hostFresh(){try{return !hostFreshInputAllowed||hostFreshInputAllowed()===true;}catch{return false;}}
+ const compositionType=t=>["insertCompositionText","deleteCompositionText","insertFromComposition","deleteByComposition"].includes(t);
  function freshEvent(e){
   if(!strictFresh)return e.isTrusted===true;
   let floor=guardAt;try{if(typeof authorizeRelease==="function"){if(typeof hostInputFloor!=="function")return false;floor=hostInputFloor(epoch);}}catch{return false;}
@@ -81,15 +83,33 @@ export function createMailboxViewSuspension({host,root,dialog,fields,scrollEleme
   // A genuine event which interleaves quiesce and lock invalidates its ticket.
   quiesced=null;
   const t=e.type,a=activationTarget(e),trusted=freshEvent(e);
+  if(!hostFresh()){
+   // Only a composition already accepted on this exact field may finish.
+   // An ambiguous plain insertText after compositionend is not proof of
+   // that continuation. Preserve text and HOLD rather than admit a fresh
+   // edit or invent a native IME sequence.
+   const same=trusted&&compositionTarget!==null&&a===compositionTarget;
+   const continuation=same&&(composing||compositionEnding);
+   if(continuation&&composing&&["keydown","keyup","keypress"].includes(t)&&e.isComposing===true){e.stopImmediatePropagation?.();e.stopPropagation?.();return;}
+   const focusCompletion=trusted&&focusEvents.has(t);
+   const compCompletion=continuation&&composing&&(t==="compositionupdate"||t==="compositionend");
+   const beforeCompletion=continuation&&t==="beforeinput"&&compositionType(e.inputType);
+   const inputCompletion=continuation&&t==="input"&&compositionType(e.inputType)&&input?.epoch===epoch&&input.a===a&&input.composition===true;
+   if(!focusCompletion&&!compCompletion&&!beforeCompletion&&!inputCompletion){
+    pointer=key=null;
+    if(continuation&&compositionEnding&&["beforeinput","input"].includes(t)&&!compositionType(e.inputType)||mutationEvents.has(t)&&mutated(acceptedValues)||e.cancelable===false&&(compositionEvents.has(t)||unsafeUncancelable.has(t)))holdFailed(epoch);
+    blockedEvents++;stop(e);return;
+   }
+  }
   if(onReadinessChange&&(focusEvents.has(t)||t==="compositionend"||t==="input"&&compositionEnding&&!e.isComposing))queueMicrotask(notifyReadiness);
   if(strictFresh&&!trusted){rejectStale(e);return;}
   if(strictFresh&&focusEvents.has(t))acceptedFocus=root.activeElement;
-  if(t==="compositionstart"&&trusted){composing=true;compositionEnding=false;}
+  if(t==="compositionstart"&&trusted){composing=true;compositionEnding=false;compositionTarget=fields.includes(a)?a:null;}
   if(t==="compositionend"&&trusted){composing=false;compositionEnding=true;}
   // Composition may deliver its final input after compositionend. Keep a
   // conservative HOLD until that input is observed. Canceled IME without final input is held.
   if(!strictFresh){
-   if(t==="input"&&trusted&&!e.isComposing&&!composing)compositionEnding=false;
+   if(t==="input"&&trusted&&!e.isComposing&&!composing){compositionEnding=false;compositionTarget=null;}
    return;
   }
   // New trusted pointer/key epochs only; DOM cannot replay an old click or
@@ -109,7 +129,7 @@ export function createMailboxViewSuspension({host,root,dialog,fields,scrollEleme
   }
   if(t==="cancel"){const k=key;key=null;if(!trusted||k?.epoch!==epoch||k.name!=="Escape"){blockedEvents++;stop(e);}return;}
   if(t==="auxclick"||t==="dblclick"||t==="submit"){blockedEvents++;stop(e);return;}
-  if(t==="beforeinput"){input=trusted&&fields.includes(a)?{epoch,a}:null;if(!input){blockedEvents++;stop(e);}return;}
+  if(t==="beforeinput"){input=trusted&&fields.includes(a)?{epoch,a,composition:a===compositionTarget&&compositionType(e.inputType)}:null;if(!input){blockedEvents++;stop(e);}return;}
   if(t==="input"){
    const i=input;input=null;
    if(!trusted||i?.epoch!==epoch||i.a!==a){
@@ -118,7 +138,7 @@ export function createMailboxViewSuspension({host,root,dialog,fields,scrollEleme
     return;
    }
    acceptedValues=fields.map(el=>el.value);
-   if(!e.isComposing&&!composing)compositionEnding=false;
+   if(!e.isComposing&&!composing){compositionEnding=false;compositionTarget=null;}
   }
  }
  function install(el){for(const t of INPUT_EVENTS)el.addEventListener(t,capture,listenOptions);}

@@ -7,7 +7,7 @@ const events=["pointerenter","pointerleave","pointermove","pointerdown","pointer
 const stop=e=>{e.preventDefault?.();e.stopImmediatePropagation?.();e.stopPropagation?.();};
 const actionKeys=new Set(["Enter"," ","Spacebar","Escape"]);
 const target=e=>{const a=e.composedPath?.()[0]??e.target;return a?.closest?.("a,button,.tail")??a;};
-export function createDailyDiveViewSuspension({host,shadow,menu,trigger,tail,queueFrame,cancelFrame,ports,authorizeRelease=null,hostInputAllowed=null,hostInputFloor=null,onReadinessChange=null,onTerminalHold=null}){
+export function createDailyDiveViewSuspension({host,shadow,menu,trigger,tail,queueFrame,cancelFrame,ports,authorizeRelease=null,hostInputAllowed=null,hostFreshInputAllowed=null,hostInputFloor=null,onReadinessChange=null,onTerminalHold=null}){
  let epoch=-1,ticket=null,ticketOpen=false,locked=false,failed=false,disposed=false,laidOut=false,openAtLock=false,
   inertSaved=null,focusSaved=null,fresh=false,strict=false,guardAt=-Infinity,pointer=null,key=null,blocked=0,staleCallbacks=0;
  let holdNotified=false;
@@ -19,6 +19,7 @@ export function createDailyDiveViewSuspension({host,shadow,menu,trigger,tail,que
  const allows=()=>!locked&&!failed&&!disposed;
  const hostAllows=()=>{try{return !hostInputAllowed||hostInputAllowed()===true;}catch{return false;}};
  const allowsInput=()=>allows()&&hostAllows();
+ const hostFresh=()=>{try{return !hostFreshInputAllowed||hostFreshInputAllowed()===true;}catch{return false;}};
  function freshEvent(e){
   if(!strict)return e.isTrusted===true;
   let floor=guardAt;try{if(typeof authorizeRelease==="function"){if(typeof hostInputFloor!=="function")return false;floor=hostInputFloor(epoch);}}catch{return false;}
@@ -50,6 +51,10 @@ export function createDailyDiveViewSuspension({host,shadow,menu,trigger,tail,que
   const t=e.type,a=target(e),trusted=freshEvent(e);
   if((t==="animationend"||t==="transitionend")&&onReadinessChange)queueMicrotask(notifyReadiness);
   if(!allowsInput()){blocked++;stop(e);return;}
+  // During a host defer, let only original already-running authored CSS
+  // completions reach their existing phase checks. New hover/guide/link/
+  // keyboard/focus actions cannot create timers, frames, or open a modal.
+  if(!hostFresh()&&!(e.isTrusted===true&&(t==="animationend"||t==="transitionend"))){clearActivation();blocked++;stop(e);return;}
   ticket=null;
   if(!strict)return;
   if(t==="animationend"||t==="transitionend")return;

@@ -1,7 +1,7 @@
 import {createMailboxViewSuspension} from "./mailbox-view-suspension.js";
 import {renderMailbox} from "./mailbox-view.js";
 import {createMailboxDraftStore,draftFields,draftValues,newDraftId,draftPrefix,legacyDraftKey} from "./mailbox-drafts.js";
-export function initializeMailbox({stage=document.getElementById('layered-stage'),world=false,onOpen=()=>{},onClose=()=>{},viewSuspension=false,authorizeViewRelease=null,hostInputAllowed=null,hostInputFloor=null,onViewReadinessChange=null,onViewTerminalHold=null}={}){
+export function initializeMailbox({stage=document.getElementById('layered-stage'),world=false,onOpen=()=>{},onClose=()=>{},viewSuspension=false,authorizeViewRelease=null,hostInputAllowed=null,hostFreshInputAllowed=null,hostInputFloor=null,onViewReadinessChange=null,onViewTerminalHold=null}={}){
  if(!stage||(!world&&!document.documentElement.classList.contains('layered-home')))return;
  const host=document.createElement('div');document.body.append(host);
  const root=host.attachShadow({mode:'open'});
@@ -12,7 +12,7 @@ export function initializeMailbox({stage=document.getElementById('layered-stage'
  let drafts=[],active=null,folder='inbox';
  // This owner is opt-in only. No renderer/arbiter currently selects it.
  if(typeof viewSuspension!=='boolean')throw new TypeError('Invalid optional mailbox view suspension');
- const viewLock=viewSuspension?createMailboxViewSuspension({host,root,dialog,fields,scrollElements:[dialog,list,...fields],requireSceneButton:world,active:()=>active,onClose,sync,authorizeRelease:authorizeViewRelease,hostInputAllowed,hostInputFloor,onReadinessChange:onViewReadinessChange,onTerminalHold:onViewTerminalHold,actionFocusTargets:()=>[$('#write'),$('#close'),$('#inbox'),$('#drafts'),$('#save')]}):null;
+ const viewLock=viewSuspension?createMailboxViewSuspension({host,root,dialog,fields,scrollElements:[dialog,list,...fields],requireSceneButton:world,active:()=>active,onClose,sync,authorizeRelease:authorizeViewRelease,hostInputAllowed,hostFreshInputAllowed,hostInputFloor,onReadinessChange:onViewReadinessChange,onTerminalHold:onViewTerminalHold,actionFocusTargets:()=>[$('#write'),$('#close'),$('#inbox'),$('#drafts'),$('#save')]}):null;
  const allowed=()=>!viewLock||viewLock.allowsActions();
  function refresh(prepared=null){
   try{

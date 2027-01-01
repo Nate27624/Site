@@ -3,7 +3,7 @@ import {renderDailyDive,DIVE_RECEDING_MS} from "./daily-dive-view.js";
 import {createDailyDiveGuide} from "./daily-dive-guide.js";
 import {createDailyDiveSpray} from "./daily-dive-spray.js";
 import {createDailyDiveViewSuspension} from "./daily-dive-view-suspension.js";
-export function initializeDailyDive({sceneStage=null,resolveAsset,createAvatar,queueFrame=requestSceneFrame,cancelFrame=cancelSceneFrame,onOpen=()=>{},onClose=()=>{},onOpenRequest=()=>{},canOpen=()=>true,onOpenError=()=>{},cacheGuideGeometry=false,observeInput=null,viewSuspension=false,onViewResume=()=>{},authorizeCommittedMotion=null,authorizeViewRelease=null,hostInputAllowed=null,hostInputFloor=null,onViewReadinessChange=null,onViewTerminalHold=null}={}){
+export function initializeDailyDive({sceneStage=null,resolveAsset,createAvatar,queueFrame=requestSceneFrame,cancelFrame=cancelSceneFrame,onOpen=()=>{},onClose=()=>{},onOpenRequest=()=>{},canOpen=()=>true,onOpenError=()=>{},cacheGuideGeometry=false,observeInput=null,viewSuspension=false,privateGeometryAuthority=false,onViewResume=()=>{},authorizeCommittedMotion=null,authorizeViewRelease=null,hostInputAllowed=null,hostFreshInputAllowed=null,hostInputFloor=null,onViewReadinessChange=null,onViewTerminalHold=null}={}){
 if(!sceneStage&&!document.documentElement.classList.contains('layered-home'))return;
 const stage=sceneStage||document.getElementById('layered-stage');
 if(!stage||document.getElementById('daily-deep-dive'))return;
@@ -23,7 +23,7 @@ let enteredMenu=false,lastMenuMouse=null,hoverPoint=null,priorSceneMouse=null,di
 // The dialog itself is fixed; only its child panel is transformed by the
 // splash. Cache its bounds until a viewport/content resize or a new opening.
 let menuBounds=null,triggerBounds=null,closePending=false,closeFrame=0,prewarm=0,acceptedLink=null,freshHoverNeeded=false,openPhaseAt=-Infinity,recedePhaseAt=-Infinity,committedTriggerBounds=null;
-const owner=viewSuspension?createDailyDiveViewSuspension({host,shadow,menu,trigger,tail,queueFrame,cancelFrame,authorizeRelease:authorizeViewRelease,hostInputAllowed,hostInputFloor,onReadinessChange:onViewReadinessChange,onTerminalHold:onViewTerminalHold,ports:{settleAccepted,stable:stableView,suspend:suspendOwned,layout:layoutOwned,resume:resumeOwned}}):null;
+const owner=viewSuspension?createDailyDiveViewSuspension({host,shadow,menu,trigger,tail,queueFrame,cancelFrame,authorizeRelease:authorizeViewRelease,hostInputAllowed,hostFreshInputAllowed,hostInputFloor,onReadinessChange:onViewReadinessChange,onTerminalHold:onViewTerminalHold,ports:{settleAccepted,stable:stableView,suspend:suspendOwned,layout:layoutOwned,resume:resumeOwned}}):null;
 const timer=owner?.timer??setTimeout,clearTimer=owner?.cancel??clearTimeout,frame=owner?.frame??queueFrame,clearFrame=owner?.cancel??cancelFrame;
 const allowed=()=>!owner||owner.allowsInput();
 const menuBox=()=>menuBounds??=(menu.getBoundingClientRect());
@@ -251,7 +251,7 @@ trigger.addEventListener('keydown',event=>{
  trigger.removeAttribute('data-pointer-return');
  if(event.key==='Escape')clearTimer(hoverTimer);
 });
-function reposition(){if(!allowed())return;invalidateBounds();if(menu.open){positionMenu();guide.queue()}}
+function reposition(){if(privateGeometryAuthority||!allowed())return;invalidateBounds();if(menu.open){positionMenu();guide.queue()}}
 function stableView(){return !closePending&&!gameCloseTimer&&!exitTimer&&!fadeTimer&&(!menu.open||menu.classList.contains('settled')&&!menu.classList.contains('receding'))&&spray.stableView()&&guide.stableView();}
 function settleAccepted(){
  if(gameCloseTimer){
