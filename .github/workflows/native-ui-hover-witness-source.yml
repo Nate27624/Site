@@ -1,0 +1,34 @@
+name: Optional closed hover witness and host transaction contract
+on:
+  push:
+    branches: [performance/native-ui-hover-witness-source-jan1]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact owner source and mock host ordering
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir _ui-hover-witness
+          test "$(git rev-parse HEAD^)" = 4a5273d617e82bb47c98b236fa97526b74c54d98
+          test "$(git rev-parse HEAD^^{tree})" = 6cd97fccd0e399ab69386f233f4a2c0a65a36eb7
+          git rev-parse HEAD HEAD^{tree} | tee _ui-hover-witness/source.txt
+          node --check src/ui/daily-deep-dive.js
+          node --check labs/world/native-daily-dive.js
+          for t in tests/mailbox-drafts.mjs tests/native-ui-mailbox-room.mjs tests/mailbox-view-suspension-source.mjs tests/daily-dive-view-suspension-source.mjs tests/native-ui-view-arbiter-source.mjs tests/native-ui-view-coordinator-contract.mjs; do node "$t" | tee "_ui-hover-witness/$(basename "$t").txt"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-ui-hover-witness-source
+          path: _ui-hover-witness/

@@ -28,7 +28,7 @@ export function mountWorldDailyDive({heading,frameQueue,location,move,resume,geo
   sceneStage:stage,resolveAsset,
   createAvatar:()=>createCursorView().querySelector(".pointer-pal"),
   queueFrame:fn=>frameQueue.request(fn),cancelFrame:id=>frameQueue.cancel(id),
-  onOpenRequest,onOpenError,canOpen,cacheGuideGeometry:true,observeInput,viewSuspension,onViewResume(){previousTime=null;},
+  onOpenRequest,onOpenError,canOpen,cacheGuideGeometry:true,observeInput,viewSuspension,authorizeCommittedMotion:admitWorldMove,onViewResume(){previousTime=null;},
   onOpen(){previousTime=null;onOpen();},
   onClose(){previousTime=null;onClose();},
  });

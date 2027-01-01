@@ -58,7 +58,7 @@ function emit(n,type,props={}){
  if(type==="cancel"&&!e.defaultPrevented&&n.open)n.close();
  return e;
 }
-function harness(optional,reduce=true){
+function harness(optional,reduce=true,authorizeCommittedMotion=null){
  let now=0,next=0;const pending=new Map(),stale=[],closes=[],opens=[],resumes=[],requests=[],step=[];
  const schedule=(fn,delay,kind)=>{const id=++next;pending.set(id,{id,fn,at:now+delay,kind});return id;};
  const cancel=id=>{if(pending.has(id))stale.push(pending.get(id));pending.delete(id);};
@@ -74,7 +74,7 @@ function harness(optional,reduce=true){
  Object.assign(doc,{body,documentElement:html,hidden:false,getElementById:()=>null,createElement:tag=>tag==="div"?host:new Node(tag),createElementNS:(_,tag)=>new Node(tag),createDocumentFragment:()=>new Node("fragment")});
  globalThis.document=doc;globalThis.window=win;globalThis.ResizeObserver=undefined;globalThis.MutationObserver=MockMutationObserver;
  stage.playerMenuFacing={location:()=>({x:1,y:2}),resumeMouse:(x,y)=>resumes.push([x,y]),step:t=>{step.push(t);return{heading:-Math.PI/2,turning:false};},steer(){},rest(){}};
- const ui=initializeDailyDive({sceneStage:stage,resolveAsset:x=>x,createAvatar:()=>new Node("avatar"),queueFrame:fn=>schedule(fn,16,"frame"),cancelFrame:cancel,onOpen:()=>opens.push(now),onClose:()=>closes.push(now),onOpenRequest:(...a)=>requests.push(a),onViewResume:()=>step.push("reset"),viewSuspension:optional});
+ const ui=initializeDailyDive({sceneStage:stage,resolveAsset:x=>x,createAvatar:()=>new Node("avatar"),queueFrame:fn=>schedule(fn,16,"frame"),cancelFrame:cancel,onOpen:()=>opens.push(now),onClose:()=>closes.push(now),onOpenRequest:(...a)=>requests.push(a),onViewResume:()=>step.push("reset"),viewSuspension:optional,authorizeCommittedMotion});
  const click=n=>{emit(n,"pointerdown");emit(n,"pointerup");return emit(n,"click");};
  return {ui,p:ui.viewSuspension,trigger,tail,menu,pane,stage,host,shadow,game,spray,win,doc,opens,closes,resumes,requests,step,pending,stale,tick,click,flushClose:()=>{for(const f of menu.closeEvents.splice(0))f()},flushStale:()=>{for(const j of stale.splice(0))j.fn(now);}};
 }
@@ -150,3 +150,36 @@ console.log("PASS Daily Dive source owner: default, stable open/closed epochs, c
  emit(a.game,"pointerdown",direct);emit(a.game,"pointerup",direct);emit(a.game,"pointerleave",direct);assert(!emit(a.game,"click",direct).defaultPrevented);assert.equal(a.game.links,1);a.tick(0);a.flushClose();assert.equal(a.closes.length,1);a.ui.dispose();
 }
 console.log("PASS Daily Dive follow-up: focus exception and modal incarnation, monotonic stale/zero movement rejection, direct pen leave->click and link once");
+
+// Closed hoverBlocked: a genuine exit hidden by inert does not itself
+// authorize replay. Only a post-guard nonzero trusted world move outside the
+// exact committed rect, with the host's current generation capability, can
+// reconcile the blocked trigger. Next fresh entry still waits 125ms.
+{
+ let authority=null;
+ const a=harness(true,true,(_e,t)=>t===authority),p=a.p;
+ a.trigger.hover=true;a.click(a.trigger);
+ a.click(a.game);a.tick(0);a.flushClose();a.tick(16);
+ assert(!a.menu.open);assert.equal(a.opens.length,1);assert.equal(a.closes.length,1);
+ assert(p.quiesceCommitted(1));assert(p.suspendView(1));
+ a.trigger.hover=false;assert(emit(a.trigger,"pointerleave",{clientX:300,clientY:300}).defaultPrevented);
+ assert(p.layoutLocked(1));assert(p.resumeAfterGuard(1));authority=Object.freeze({epoch:1});a.tick(1);
+ const event={type:"pointermove",pointerType:"mouse",buttons:0,isTrusted:true,timeStamp:performance.now(),movementX:3,movementY:1,clientX:300,clientY:300};
+ assert(!p.noteCommittedWorldMotion(event,Object.freeze({epoch:1})));
+ assert(!p.noteCommittedWorldMotion(event,{epoch:0}));
+ assert(!p.noteCommittedWorldMotion({...event,movementX:0,movementY:0},authority));
+ assert(!p.noteCommittedWorldMotion({...event,pointerType:"touch"},authority));assert(!p.noteCommittedWorldMotion({...event,buttons:1},authority));
+ assert(!p.noteCommittedWorldMotion({...event,timeStamp:event.timeStamp-100},authority));
+ assert(!p.noteCommittedWorldMotion({...event,clientX:55,clientY:55},authority));
+ a.trigger.box={left:200,top:200,right:400,bottom:400,width:200,height:200};
+ assert(!p.noteCommittedWorldMotion(event,authority)); // changed uncommitted DOM bounds
+ a.trigger.box=null;
+ a.trigger.hover=true;emit(a.trigger,"pointermove");a.tick(500);assert.equal(a.opens.length,1);
+ a.trigger.hover=false;a.tick(1);
+ assert(p.noteCommittedWorldMotion({...event,timeStamp:performance.now()},authority));
+ assert(!p.noteCommittedWorldMotion({...event,timeStamp:performance.now()},authority));
+ a.tick(500);assert.equal(a.opens.length,1);assert.equal(p.snapshot().pending,0);
+ a.trigger.hover=true;emit(a.trigger,"pointerenter");emit(a.trigger,"pointermove");
+ a.tick(124);assert.equal(a.opens.length,1);a.tick(1);assert.equal(a.opens.length,2);assert(a.menu.open);a.ui.dispose();
+}
+console.log("PASS closed hoverBlocked: committed token, genuine outside move and unchanged rect only; no stale hover/replay; fresh dwell retained");
