@@ -1,0 +1,99 @@
+name: Exact G6 warm history correction
+on:
+  push:
+    branches: [performance/g6-history-return-fix-jan1]
+    paths:
+      - .github/workflows/g6-history-return-fix.yml
+      - tools/qualify-g6-history-return.py
+permissions:
+  contents: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    container: debian:13
+    timeout-minutes: 12
+    steps:
+      - run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates python3 libwebp7
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          ref: 607ee5a03b0454346e5adce69d3cf59b968f63d5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact isolated product and generated loopback observer
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          test "$(git rev-parse HEAD)" = 607ee5a03b0454346e5adce69d3cf59b968f63d5
+          test "$(git rev-parse HEAD^{tree})" = 4eb9d0fb0820eb7d36d478295e0e3e1c5750be8c
+          diff -u <(printf '%s\n' labs/world/native-packed-sky-regression-normal-entry.js labs/world/native-tab-cohort-profile.js) <(git diff --name-only 7828befd3f7a7a09ef71d52bc876b0c5a534ff2b HEAD | sort)
+          node --check labs/world/native-packed-sky-regression-normal-entry.js
+          node --check labs/world/native-tab-cohort-profile.js
+          node tests/native-tab-cohort-profile-source.mjs
+          node tests/native-g6-normal-option-source.mjs
+          npm ci --ignore-scripts
+          python3 -u - <<'PY'
+          import json,pathlib,subprocess,sys
+          root=pathlib.Path.cwd()
+          sys.path.insert(0,str(root/'tools'))
+          ns={'__name__':'pinned_stage_helper'}
+          code=subprocess.check_output(['git','show','d8073315f7fe4d0250125d76098578c3aa042ea2:tools/world_native_g6_seat_successor_actual.py'])
+          exec(compile(code,'pinned-stage-helper','exec'),ns)
+          ns['BASE']='607ee5a03b0454346e5adce69d3cf59b968f63d5'
+          ns['BASE_TREE']='4eb9d0fb0820eb7d36d478295e0e3e1c5750be8c'
+          out=root/'_history-stage';out.mkdir()
+          esbuild=root/'node_modules/.bin/esbuild'
+          assert ns['call'](root,str(esbuild),'--version')=='0.28.2'
+          meta=ns['stage_arm'](root,out/'world',esbuild,True)
+          (out/'provenance.json').write_text(json.dumps({'world':meta,'normalBuildCommit':ns['BASE'],'normalBuildTree':ns['BASE_TREE'],'physicalVerified':False},indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-history-candidate-stage
+          path: _history-stage/
+          if-no-files-found: error
+  actual:
+    needs: stage
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            mode: headful
+          - os: windows-latest
+            mode: headless
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-history-candidate-stage
+          path: _history-stage/
+      - name: Actual two warm history cycles and trusted input
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          if test '${{ matrix.mode }}' = 'headful'; then
+            xvfb-run -a -s '-screen 0 1360x900x24' python -u tools/qualify-g6-history-return.py _history-stage _history-evidence headful
+          else
+            python -u tools/qualify-g6-history-return.py _history-stage _history-evidence headless
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-history-fix-${{ matrix.mode }}
+          path: _history-evidence/
+          if-no-files-found: warn
