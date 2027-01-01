@@ -15,7 +15,7 @@ jobs:
           apt-get install -y --no-install-recommends git ca-certificates python3 libwebp7
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 4
+          fetch-depth: 5
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -43,14 +43,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 4
+          fetch-depth: 5
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - uses: actions/download-artifact@v4
         with:
-          name: private-portal-opening-stage
+          name: private-portal-threshold-stage
           path: _portal-stage/
       - name: Actual ordered threshold and original foreground
         shell: bash
