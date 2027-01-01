@@ -1,0 +1,156 @@
+{
+  "schema": "realm-qualification-evidence-v1",
+  "purpose": "Unpublished evidence catalog. Correctness and hosted proxy measurements do not qualify physical Windows performance. No deployment authorization.",
+  "preferred": {
+    "commit": "7828befd3f7a7a09ef71d52bc876b0c5a534ff2b",
+    "tree": "418bd25e62fb04d57046991e2022e28298cb1d8b",
+    "stageArtifact": 18410012609,
+    "stageManifestSHA256": "5b8b1562b09a961c3d2087d4fec4668b89b40836c528b7838ebeeca83b6ae3c0",
+    "stageArtifactSHA256": "0e031b46ef180a4b6c22a90e7faa48109f9fb2fe088f1e04551cc69175ac49b8",
+    "scope": "Five reported G5 regressions plus original beanbag and greenhouse seating. Hardware-only normal entry; optional profile=1.",
+    "publication": "unpublished",
+    "physicalWindows60FPS": false,
+    "physicalTenTabParking": false,
+    "fullWorld": false
+  },
+  "currentPublic": {
+    "g5": "7fa43a2ebb6924b3ff357df92d234a3cacb09049",
+    "main": "a196220905a3ef50e2411236677afc623d960bd8",
+    "frozen": "947f00598eedf1cfc33cb8e3f32f1b75371b4bcc",
+    "frozenPaths": 2142
+  },
+  "qualification": {
+    "package": {
+      "run": 53160146900,
+      "status": "pass",
+      "scope": "normal hardware guard, exact package and no-deploy additive preservation"
+    },
+    "successorActual": {
+      "run": 53160466482,
+      "status": "partial_then_targeted",
+      "passes": [
+        "desktop original scene interactions",
+        "compact seating",
+        "reduced seating",
+        "cat stress",
+        "real native two-tab profile export"
+      ],
+      "notQualified": [
+        "first normal fast input below original threshold",
+        "real ten-tab native visibility",
+        "physical FPS"
+      ]
+    },
+    "fastActual": {
+      "run": 53160895618,
+      "status": "pass",
+      "scope": "real trusted original speed threshold, normal/reduced, actual flame and expiry; software hosted proxy"
+    },
+    "originalG5Crash": {
+      "run": 53151015403,
+      "status": "reproduced",
+      "scope": "real 4x throttled trusted sofa action; time-only guard fatal"
+    },
+    "catCorrection": {
+      "run": 53152252531,
+      "status": "pass",
+      "scope": "normal, real 4x/8x time overruns nonfatal; true GPU/source guards retained"
+    },
+    "originalSelectedInteractions": {
+      "run": 53159321185,
+      "status": "scoped",
+      "scope": "desk swivel, kitchen pan/fridge/stool, pond feeding, rocket; two missing seats reproduced"
+    },
+    "seatCorrection": {
+      "run": 53159706491,
+      "status": "pass",
+      "scope": "restored actual desktop/compact/reduced original seats, no Wii activation"
+    },
+    "monitorOriginal": {
+      "run": 53157216032,
+      "status": "pass",
+      "scope": "three original screen source/GPU pixel comparisons and trusted behavior; no separate originally authored PC tower callback"
+    },
+    "testHarness": {
+      "run": 53166942442,
+      "status": "pass",
+      "scope": "actual accepted input receipt, context recovery, exact same-prepared raw replay; compositor observational only"
+    },
+    "buildReproduction": {
+      "run": 53167329302,
+      "status": "pass",
+      "scope": "fresh checkout candidate 100 paths reproduced, legacy root 335 paths equal frozen; legacy root alone omits 1807 other currently public paths"
+    }
+  },
+  "heldExperiments": [
+    {
+      "name": "native dual-page batching",
+      "commit": "0fb9bd6a9d63390291a25c0d627d352c5613e880",
+      "run": 53164831602,
+      "correctness": "20 matched raw/compositor byte-identical, actual draw calls ~6.2% lower, counted GL calls ~13.1% lower",
+      "decision": "hold; mixed software timing, physical paired A/B needed"
+    },
+    {
+      "name": "parallel compressed asset verification",
+      "commit": "c92f4a8cfa22666addac459aa8fc4922ed136ab8",
+      "runs": [
+        53160939942,
+        53164832253
+      ],
+      "correctness": "all supported cold/warm boots and failures guarded; matched pixels exact; portal capture metadata gate red",
+      "proxy": "median readiness 4.5–9% faster in hosted test",
+      "decision": "hold; strict metadata and physical timing not qualified"
+    },
+    {
+      "name": "monitor crop transfer",
+      "commit": "87e6efb1c75babffec380325ffc1f655a93076e2",
+      "runs": [
+        53158698022,
+        53159366456,
+        53159895119
+      ],
+      "correctness": "fixed view and sampled resize pixels exact; formal fault guard gate red",
+      "proxy": "392696→87916 nominal bytes per monitor revision",
+      "decision": "hold; fault qualification and physical timing"
+    },
+    {
+      "name": "resting library source cache",
+      "commit": "8e31b1438d019f1e9cd5d771342edb129842f905",
+      "runs": [
+        53164790961,
+        53165611872
+      ],
+      "correctness": "source command equality and allocation reduction, deterministic actual pixel gate not reached",
+      "decision": "hold"
+    },
+    {
+      "name": "portal shared atomic transfer",
+      "commit": "6c825bb184af73181ae6e0fd62c3613f059185d8",
+      "runs": [
+        53167559135,
+        53205939765
+      ],
+      "correctness": "initial actual five queries per sampled frame; fault/pixel qualification pending after diagnostic-only receipt correction",
+      "decision": "hold"
+    }
+  ],
+  "remainingScope": [
+    "full portal passage, threshold and avatar flight",
+    "original cat dreams",
+    "original frog/turtle full-context visual gates",
+    "printer dynamic visible restoration",
+    "reflected monitor glow and separate workshop rack",
+    "physical native ten-tab lifecycle and Windows frame presentation"
+  ],
+  "physicalGate": {
+    "target": "One current renderer and codebase across supported platforms. One visible foreground tab, nine genuinely parked loaded tabs.",
+    "requirements": [
+      "same exact build and profiler fingerprint",
+      "ordinary movement plus original interactions checked without feature removal",
+      "actual frame gap distribution and input/return timing, not average callback count alone",
+      "one optional foreground export after visiting ten same-build tabs; missing/unresponsive peers unknown",
+      "compare real physical Windows and Mac rather than software-host timing as proof"
+    ],
+    "noPromotion": "Existing G5 and homepage preserved; separate test only with user choice."
+  }
+}
