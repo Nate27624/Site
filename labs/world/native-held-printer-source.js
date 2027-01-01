@@ -32,7 +32,7 @@ function createSource({map,maskBytes,leasePort=null,context:g,control,storage}){
  let sourceLease=leasePort;
  let current=null,clock=null,frame=null,descriptor=null,knob=null,paint=null,closed=false,parked=false,revision=-1,emitted=0,ink=0,epoch=0,reviewKey=null;
  const ui=registerWorkshopPrinter({
-  heldOwner:true,jobStorage:storage,jobClock:()=>{need(clock,"source clock absent");return clock.wallMs;},
+  heldOwner:true,heldDetachedStatus:exactFrame,jobStorage:storage,jobClock:()=>{need(clock,"source clock absent");return clock.wallMs;},
   labPart(id,label,host,crop,outline,anim){need(!paint&&id==="lab-core"&&same(host,[975,577,81,105])&&same(crop,[340,69,106,148])&&typeof anim.effect==="function","exact original registration");paint=anim.effect;},
   getContext:()=>g,lookup:id=>{need(id==="layered-lab-core","foreign original control");return control;},
   motion,reduce,requestRepaint:()=>{},halo:(...args)=>paintRadialHalo(g,...args),...worldPaintHelpers(g)

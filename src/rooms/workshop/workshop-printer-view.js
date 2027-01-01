@@ -3,7 +3,7 @@ import {createPrinterJob} from './printer.js';
 // Model artwork and the status UI belong to the printer. The existing job
 // clock/storage contract remains authoritative, and the workshop registers
 // the same source exactly once at its authored location.
-export function registerWorkshopPrinter({labPart,getContext,lookup,motion,reduce,requestRepaint,halo,oval,path,ramp,jobStorage=null,jobClock=null,heldOwner=false}){
+export function registerWorkshopPrinter({labPart,getContext,lookup,motion,reduce,requestRepaint,halo,oval,path,ramp,jobStorage=null,jobClock=null,heldOwner=false,heldDetachedStatus=false}){
  const $=lookup,{sin,PI}=Math,tau=2*PI,paths=new Map();let g;
 // Miniature filament prints in the original chamber's glass aperture.
 function printShape(d,fill,stroke='#1f203d',line=.8){
@@ -126,7 +126,7 @@ printerControl.setAttribute('aria-controls','printer-status');
 const printerStatus=document.createElement('output');
 printerStatus.id='printer-status';printerStatus.hidden=true;
 printerStatus.style.cssText='position:fixed;z-index:1040;pointer-events:none;padding:8px 11px;border:1px solid #88b6ae;border-radius:8px;background:#173142;color:#fff0cb;font:600 12px/1.3 system-ui,sans-serif;box-shadow:0 5px 18px #10152ca0;white-space:nowrap;max-width:calc(100vw - 20px)';
-document.body.append(printerStatus);
+if(!(heldOwner&&heldDetachedStatus))document.body.append(printerStatus);
 let printerStatusTimer;
 function describePrinterFrame({index,progress}){
  const [name,height,width,color]=workshopPrints[index],done=progress===1,steps=height*1.4|0,layer=done?steps:Math.max(1,Math.floor(progress*steps));

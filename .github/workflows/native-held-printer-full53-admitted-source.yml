@@ -1,0 +1,34 @@
+name: Held printer source over exact full53 accepted host frame
+on:
+  push:
+    branches: [audit/native-held-printer-full53-admitted-source]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    container: debian:13
+    timeout-minutes: 10
+    steps:
+      - run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates python3 libwebp7
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          set -eu
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          node --check labs/world/native-world-runtime.js
+          node --check labs/world/native-asset-registry.js
+          node tools/test-native-held-printer-source.mjs
+          python3 -u tools/packed_yuv_sky_probe.py --sky assets/layered/sky.webp --manifest labs/world/art/frozen-c75/full-world-manifest.json --sidecar-output _packed-sky-source.zlib
+          node tests/native-mounted-responsive-runtime-source.mjs
+          export PACKED_SKY_SOURCE_PAYLOAD=_packed-sky-source.zlib
+          node tests/native-mounted-responsive-runtime-source.mjs
+          NATIVE_HELD_PRINTER_DIAGNOSTIC=1 node tests/native-mounted-responsive-runtime-source.mjs
+          NATIVE_HELD_PRINTER_DIAGNOSTIC=1 NATIVE_HELD_PRINTER_FAULT=1 node tests/native-mounted-responsive-runtime-source.mjs

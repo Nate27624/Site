@@ -1,5 +1,6 @@
 import {compileNativeScene,createNativeScenePlan,nativeSceneRequirements} from "./native-scene-order.js";
 import {createNativeFrameScheduler,createNativeProfiler} from "./native-frame-lifecycle.js";
+import {createLeasedHeldPrinterSource} from "./native-held-printer-source.js";
 import {createNativeEventProfiler} from "./native-event-profiler.js";
 import {NATIVE_ASSET_ALIASES,PROVIDER_ASSETS} from "./native-asset-contract.js";
 import {FULL_NATIVE_EFFECTS,FULL_NATIVE_HOOKS,FULL_NATIVE_PLATES,FULL_NATIVE_INPUT_ORDER,NATIVE_ROUTE_ASSETS} from "./native-world-contract.js";
@@ -86,7 +87,7 @@ export function createNativeWorldRuntime(options){
  const {fixture:rawFixture=null,owners:rawOwners,effects:rawEffects,hooks:rawHooks,routes:rawRoutes,pointerOwner,registryFactory,backendFactory,readView,projectPointer,
   doc=globalThis.document,request=fn=>requestAnimationFrame(fn),cancel=id=>cancelAnimationFrame(id),
   now=()=>performance.now(),wallNow=()=>Date.now(),reduced=()=>false,isInputBlocked,uiFactory=null,stepMs=1000/60,maxDelta=50,
-  profile=false,eventProfile=false,onError=()=>{},debugTrace=false,debugInputQueue=false,maxQueuedInputs=256,independentMonitorClick=false,persistentScreenRaster=false,typedLoungeGestures=false,viewAuthority=null}=options;
+  profile=false,eventProfile=false,onError=()=>{},debugTrace=false,debugInputQueue=false,maxQueuedInputs=256,independentMonitorClick=false,persistentScreenRaster=false,typedLoungeGestures=false,viewAuthority=null,privateHeldPrinterDiagnosticPorts=null}=options;
  const fixture=rawFixture?freeze({...rawFixture,inputKeys:freeze([...rawFixture.inputKeys]),slotKeys:freeze([...rawFixture.slotKeys]),effects:freeze([...(rawFixture.effects??[])]),hooks:freeze([...(rawFixture.hooks??[])]),routes:freeze([...(rawFixture.routes??[])])}):null;
  const copyDecl=table=>freeze(Object.fromEntries(Object.entries(table).map(([id,b])=>[id,freeze({...b,requires:freeze([...b.requires]),assetKeys:freeze([...b.assetKeys])})])));
  const effectDecl=copyDecl(rawEffects),hookDecl=copyDecl(rawHooks),factories=freeze(Object.fromEntries(Object.entries(rawOwners).map(([id,b])=>[id,freeze({create:b.create})]))),routes=freeze(Object.fromEntries(Object.entries(rawRoutes).map(([id,b])=>[id,freeze({...b,assetKeys:freeze([...b.assetKeys])})])));
@@ -106,7 +107,13 @@ export function createNativeWorldRuntime(options){
  let ui=null,lastView=null,uiDirty=false;
  let committedView=null,initialPendingView=null,capturedView=null,viewOwner=null,viewSerial=0,viewBlocked=false,viewUiSuspended=false,viewCommitInProgress=false,viewCommittedDirect=false,viewRetirement=Promise.resolve(),viewRetirementError=null;
  let mediaViewInvalidated=false,mediaViewRecaptures=0;
- const explicitBarrier=viewAuthority?.explicitOwnerBarrier===true;let viewInputLocked=false,viewDeferred=false,uiTransition=false,uiReconcilePending=false;
+ const explicitBarrier=viewAuthority?.explicitOwnerBarrier===true;
+ // Explicit source-only diagnostic, never a normal route/renderer capability.
+ // Ports exist only in a test fixture; the real normal53 renderer is untouched.
+ const heldPrinterPorts=privateHeldPrinterDiagnosticPorts===null?null:freeze({context:privateHeldPrinterDiagnosticPorts.context,control:privateHeldPrinterDiagnosticPorts.control,storage:privateHeldPrinterDiagnosticPorts.storage});
+ require(heldPrinterPorts===null||heldPrinterPorts&&heldPrinterPorts.context&&heldPrinterPorts.control&&heldPrinterPorts.control.isConnected===false&&heldPrinterPorts.storage&&explicitBarrier&&persistentScreenRaster&&typedLoungeGestures&&fixture?.slotKeys.length===53&&!fixture.slotKeys.includes("effect:printer")&&fixture.inputKeys.includes("printerHit")&&!fixture.routes.includes("printer"),"Invalid held printer full53 diagnostic scope");
+ let heldPrinterSource=null,heldPrinterBoundAssets=null,heldPrinterAccepted=null,heldPrinterSamples=0;
+let viewInputLocked=false,viewDeferred=false,uiTransition=false,uiReconcilePending=false;
  let pendingHostGuard=null,acceptedHostRaw=null;
  let readinessEpoch=0,readinessTicket=null,readinessAccepted=0,readinessRejected=0,ingressEpoch=0,ingressBoundary=null,ingressLastBoundary=null,ingressLastStamp=null,ingressLastReceived=null,ingressViewKey=null,ingressReceipts=new WeakMap(),ingressEvents=new WeakSet(),ingressSerial=0,ingressLastConsumed=0,ingressAccepted=0,ingressRejected=0;
  let readyResolve,readyReject;const ready=new Promise((r,j)=>{readyResolve=r;readyReject=j;});
@@ -149,7 +156,7 @@ export function createNativeWorldRuntime(options){
    return true;
   }});
  }
- function revokeIngress(){eventProbe?.cancelAll();if(!explicitBarrier)return;pendingHostGuard=acceptedHostRaw=null;ingressBoundary=null;ingressViewKey=null;ingressReceipts=new WeakMap();ingressEvents=new WeakSet();}
+ function revokeIngress(){eventProbe?.cancelAll();heldPrinterAccepted=null;if(!explicitBarrier)return;pendingHostGuard=acceptedHostRaw=null;ingressBoundary=null;ingressViewKey=null;ingressReceipts=new WeakMap();ingressEvents=new WeakSet();}
  function acceptIngressView(v,hostFloor=null,hostKey=null){if(!explicitBarrier)return;const boundary=ui?.privateGuardedHost===true?hostFloor:now(),key=ui?.privateGuardedHost===true?hostKey:viewAuthority.viewKey(v);require(Number.isFinite(boundary)&&(ingressLastBoundary===null||boundary>=ingressLastBoundary),"Missing monotonic ingress boundary");require(typeof key==="string"&&key,"Missing committed ingress key");ingressEpoch++;ingressBoundary=ingressLastBoundary=ingressLastStamp=ingressLastReceived=boundary;ingressViewKey=key;ingressReceipts=new WeakMap();ingressEvents=new WeakSet();ingressLastConsumed=ingressSerial;}
  function baseIngressCurrent(){return explicitBarrier&&status==="ready"&&!hidden()&&!disposed&&!viewInputLocked&&!viewBlocked&&ingressBoundary!==null&&!!committedView&&ingressViewKey===viewAuthority.viewKey(committedView);}
  // Pure published metadata for ordinary UI presentation; actual GL loss
@@ -373,6 +380,7 @@ export function createNativeWorldRuntime(options){
   if(viewAuthority&&(pendingView||status==="first-frame"))require(viewAuthority.guardFullDraw(backend,view)===true,"New authoritative full GPU draw guard failed");
   submitted++;ui?.afterSubmit(frame,{currentPointer:!pendingView&&!viewUiSuspended&&queue.length===0&&!uiDirty});if(viewAuthority&&(pendingView||status==="first-frame"))require(!uiDirty&&backend&&["ready","first-frame"].includes(status),"UI changed authoritative frame during guarded presentation");profiler?.submitted();if(eventTokens&&!pendingView&&status==="ready")eventProbe.submit(eventTokens,frame.revision);
   if(ui?.privateGuardedHost===true&&(pendingView||status==="first-frame")){const epoch=ui.hostEpoch();require(Number.isSafeInteger(epoch)&&epoch>=0&&viewUiSuspended&&!pendingHostGuard,"Invalid original host guard epoch");pendingHostGuard={token:freeze({}),generation:backendGeneration,revision,key:viewAuthority.viewKey(view),epoch,consumed:false,confirmed:false};}
+  if(heldPrinterPorts)heldPrinterAccepted={frame,view,generation:backendGeneration,submitted,used:false};
   return true;
  }
  function completeAuthoritativeView(view){require(viewAuthority&&equalView(view,capturedView),"Accepted frame does not match captured view");committedView=view;initialPendingView=null;if(ui?.privateGuardedHost!==true)acceptIngressView(view);invalidateReadyTicket();}
@@ -387,14 +395,15 @@ export function createNativeWorldRuntime(options){
  }
  function canAdvance(){try{return (status==="ready"||status==="first-frame")&&!hidden()&&(!viewAuthority||ensureView())&&(queue.length>0||viewDirty||uiDirty||Object.values(roomInstances).some(r=>r.wantsFrame(frame)));}catch(e){fail(e);return false;}}
  const scheduler=createNativeFrameScheduler({hidden,request,cancel,advance,draw,canAdvance,service:ms=>{if(["ready","first-frame"].includes(status)&&(!viewAuthority||!viewUiSuspended&&(explicitBarrier&&viewDeferred||ensureView())))ui?.flush(ms);},hasWork:()=>["ready","first-frame"].includes(status)&&(!viewAuthority||!viewBlocked&&!viewUiSuspended&&(!viewInputLocked||explicitBarrier&&viewDeferred))&&!!ui?.needsFrame(),now,stepMs,maxDelta,profile:profile?sample=>profiler?.record(sample):null,onError:fail,onCallback:eventProfile?ts=>eventProbe?.raf(ts):null});
- function releaseAssets(){eventProbe?.cancelAll();retireViewGeneration();targetsParked=false;backendGeneration++;try{registry?.dispose?.();}catch(e){if(explicitBarrier)viewRetirementError=String(e);}registry=null;assets=null;backend=null;}
+ function releaseAssets(){eventProbe?.cancelAll();heldPrinterAccepted=null;retireViewGeneration();targetsParked=false;backendGeneration++;try{registry?.dispose?.();}catch(e){if(explicitBarrier)viewRetirementError=String(e);}registry=null;assets=null;backend=null;}
  function clearRuntime(){
   candidate=monitorCandidate=null;queue=[];queuedGesture=false;viewDirty=false;uiDirty=false;scheduler.park();
   try{ui?.dispose();}catch{}ui=null;lastView=null;committedView=null;initialPendingView=null;capturedView=null;mediaViewInvalidated=false;revokeIngress();invalidateReadyTicket();viewInputLocked=false;viewDeferred=false;uiReconcilePending=false;viewBlocked=false;viewUiSuspended=false;viewCommittedDirect=false;
   for(const room of Object.values(roomInstances)){try{room?.dispose?.();}catch{}}
+  if(heldPrinterSource)try{heldPrinterSource.dispose();}catch{}heldPrinterSource=heldPrinterBoundAssets=null;
   releaseAssets();compiled=null;frame=null;map=null;roomInstances={};slotOwners=new Map();
  }
- function parkMediaView(){if(persistentScreenRaster){roomInstances["lounge-media"]?.park();if(viewAuthority)mediaViewInvalidated=true;}}
+ function parkMediaView(){if(heldPrinterSource)heldPrinterSource.retire();heldPrinterAccepted=null;if(persistentScreenRaster){roomInstances["lounge-media"]?.park();if(viewAuthority)mediaViewInvalidated=true;}}
  function captureViewRevision(view){revision++;const c=clock(),ctx=context(c,view);for(const room of Object.values(roomInstances)){gate();room.advance(ctx);}updateCount++;capture(c,view);if(mediaViewInvalidated){mediaViewInvalidated=false;mediaViewRecaptures++;}}
  function holdViewRenderer(error){
   if(disposed||status==="renderer-held")return;eventProbe?.cancelAll("error");
@@ -444,7 +453,7 @@ export function createNativeWorldRuntime(options){
   booting=true;status="recovering";const epoch=++bootEpoch;recoveryCount++;
   try{
    if(viewAuthority)await awaitViewRetirement();gate();if(viewAuthority)require(epoch===bootEpoch,"Visibility invalidated retired view recovery");registry=registryFactory({hidden,visibilityTarget:doc});require(registry?.load&&registry?.dispose,"Invalid native recovery registry");
-   assets=await registry.load(assetRequest());require(epoch===bootEpoch,"Visibility invalidated native recovery");gate();
+   assets=await registry.load(assetRequest());require(epoch===bootEpoch,"Visibility invalidated native recovery");gate();if(heldPrinterPorts)require(assets.heldPrinterMaskMode==="full53"&&assets.privatePackedSkyRuntime===true,"Missing exact full53 printer recovery lease");
    require(assets.plan.fullWorld===assembly.fullWorld&&JSON.stringify(assets.textureSizes)===texturePin,"Recovered asset scope or sizes changed");
    // Fresh loader rechecks pinned map and texture bytes. Keep authored room
    // instances and the detached last frame unchanged; never rerun initialize.
@@ -461,7 +470,7 @@ export function createNativeWorldRuntime(options){
   booting=true;status="booting";const epoch=++bootEpoch;bootCount++;
   try{
    if(viewAuthority)await awaitViewRetirement();gate();if(viewAuthority)require(epoch===bootEpoch,"Visibility invalidated retired view boot");registry=registryFactory({hidden,visibilityTarget:doc});require(registry?.load&&registry?.dispose,"Invalid native asset registry");
-   assets=await registry.load(assetRequest());require(epoch===bootEpoch,"Visibility invalidated native boot");gate();
+   assets=await registry.load(assetRequest());require(epoch===bootEpoch,"Visibility invalidated native boot");gate();if(heldPrinterPorts)require(assets.heldPrinterMaskMode==="full53"&&assets.privatePackedSkyRuntime===true,"Missing exact full53 printer source lease");
    require(assets.plan.fullWorld===assembly.fullWorld,"Wrong native asset scope");map=assets.json("worldMap");
    const fullPlan=createNativeScenePlan(map),reqs=nativeSceneRequirements(fullPlan);
    require(sameSet(reqs.effects,FULL_NATIVE_EFFECTS)&&sameSet(reqs.hooks,FULL_NATIVE_HOOKS)&&sameSet(reqs.plates,FULL_NATIVE_PLATES),"Frozen world scene inventory mismatch");
@@ -549,8 +558,32 @@ export function createNativeWorldRuntime(options){
   if(ui?.privateGuardedHost===true&&type==="pointermove"){acceptedHostRaw=e;try{ui.noteCommittedRawPointer(e);}catch(error){fail(error);return false;}finally{acceptedHostRaw=null;}}
   scheduler.wake();return true;
  }
+ // Source sampling is explicitly requested AFTER the actual frame and host
+ // floor returned; never an external callback in the publication transaction.
+ function heldPrinterLive(record){
+  if(!heldPrinterPorts||!record||record!==heldPrinterAccepted||record.frame!==frame||record.generation!==backendGeneration||record.submitted!==submitted||!baseIngressCurrent()||ui?.privateGuardedHost!==true||!equalView(record.view,committedView)||uiDirty||!assets||assets.heldPrinterMaskMode!=="full53"||assets.privatePackedSkyRuntime!==true)return false;
+  if(!ensureView()||record!==heldPrinterAccepted||!baseIngressCurrent())return false;
+  return ui.finalPublicationFloor()===ingressBoundary&&privateHostLive(record.view,ingressViewKey);
+ }
+ function sampleHeldPrinterSource(){
+  const record=heldPrinterAccepted;
+  if(!record||record.used)return null;
+  try{
+   if(!heldPrinterLive(record))return null;
+   record.used=true;
+   if(!heldPrinterSource){heldPrinterSource=createLeasedHeldPrinterSource({assets,context:heldPrinterPorts.context,control:heldPrinterPorts.control,storage:heldPrinterPorts.storage});heldPrinterBoundAssets=assets;}
+   else if(heldPrinterBoundAssets!==assets){heldPrinterSource.rebind(assets);heldPrinterBoundAssets=assets;}
+   const f=record.frame,slot=createNativeScenePlan(map)[48];
+   require(slot?.key==="effect:printer"&&slot.band==="table","Unexpected original held printer painter slot");
+   const source=heldPrinterSource.advance(freeze({revision:f.revision,t:f.t,wallMs:f.wallMs,reduced:f.reduced,visible:true})),p=heldPrinterSource.plan(record.view.authority);
+   const paint=p?heldPrinterSource.consume(p):null;
+   require(heldPrinterLive(record),"Held printer source diagnostic lost accepted host/frame authority");
+   heldPrinterSamples++;
+   return freeze({sourceOnly:true,actualGpuWriter:false,actualRouteHeld:true,normal53CommandsUnchanged:true,sourceAdmissionHeldForRenderer:true,slot:freeze({key:slot.key,ordinal:slot.ordinal,band:slot.band}),revision:f.revision,t:f.t,wallMs:f.wallMs,reduced:f.reduced,frameGeneration:record.generation,submitted:record.submitted,viewKey:ingressViewKey,hostFloor:ingressBoundary,source,plan:p?.plan??null,paint,bytes:paint?.bytes??0,maskLease:assets.heldPrinterMaskSnapshot(),sampling:heldPrinterSource.snapshot().sampling});
+  }catch(error){try{heldPrinterSource?.dispose();}catch{}heldPrinterSource=heldPrinterBoundAssets=null;fail(error);return null;}
+ }
  function invalidateView(){if(viewAuthority)return requestDesiredView();if(status!=="ready"||hidden())return false;eventProbe?.cancelAll();ui?.park();viewDirty=true;scheduler.wake();return true;}
  function dispose(){if(disposed)return;disposed=true;bootEpoch++;status="disposed";doc.removeEventListener("visibilitychange",visibility);clearRuntime();readyReject(Error("Native runtime disposed"));}
- const api=freeze({start,handlePointer,...(inputIngress?{inputIngress}:{}),observeInput:(category,event)=>profiler?.recordInput(category,event)??false,invalidateView,restoreContext,dispose,snapshot:()=>freeze({status,failure,mode:assembly.mode,fullWorld:assembly.fullWorld,releaseQualified:false,revision,updateCount,submitted,hitActions,...(independentMonitorClick?{independentMonitorActions}:{}),rejectedInput,bootCount,recoveryCount,queuedInput:queue.length,...(debugInputQueue?{inputQueueWitness:freeze({validatedSerial:diagnosticSerial,pending:freeze(queue.map(inputWitness)),lastDrained,lastDrainedRevision})}:{}),...(viewAuthority?{viewAuthority:freeze({committed:committedView,blocked:viewBlocked,inputLocked:viewInputLocked,deferred:viewDeferred,readinessEpoch,readinessAccepted,readinessRejected,ingressEpoch,ingressBoundary,ingressAccepted,ingressRejected,uiSuspended:viewUiSuspended,serial:viewSerial,rendererHeld:status==="renderer-held",mediaInvalidated:mediaViewInvalidated,mediaRecaptures:mediaViewRecaptures,generation:viewOwner?.snapshot()??null,retirementError:viewRetirementError})}:{}),scheduler:scheduler.snapshot(),profiler:profiler?.snapshot()??null,...(eventProbe?{eventProfile:eventProbe.snapshot()}:{}),...(profiler||debugTrace?{assetRegistry:assets?.snapshot?.()??null}:{}),trace:debugTrace?trace.map(r=>({...r})):null})});
+ const api=freeze({start,handlePointer,...(heldPrinterPorts?{sampleHeldPrinterSource}:{}),...(inputIngress?{inputIngress}:{}),observeInput:(category,event)=>profiler?.recordInput(category,event)??false,invalidateView,restoreContext,dispose,snapshot:()=>freeze({status,failure,mode:assembly.mode,fullWorld:assembly.fullWorld,releaseQualified:false,revision,updateCount,submitted,hitActions,...(heldPrinterPorts?{heldPrinterDiagnostic:freeze({samples:heldPrinterSamples,sourceOnly:true,source:heldPrinterSource?.snapshot()??null})}:{}),...(independentMonitorClick?{independentMonitorActions}:{}),rejectedInput,bootCount,recoveryCount,queuedInput:queue.length,...(debugInputQueue?{inputQueueWitness:freeze({validatedSerial:diagnosticSerial,pending:freeze(queue.map(inputWitness)),lastDrained,lastDrainedRevision})}:{}),...(viewAuthority?{viewAuthority:freeze({committed:committedView,blocked:viewBlocked,inputLocked:viewInputLocked,deferred:viewDeferred,readinessEpoch,readinessAccepted,readinessRejected,ingressEpoch,ingressBoundary,ingressAccepted,ingressRejected,uiSuspended:viewUiSuspended,serial:viewSerial,rendererHeld:status==="renderer-held",mediaInvalidated:mediaViewInvalidated,mediaRecaptures:mediaViewRecaptures,generation:viewOwner?.snapshot()??null,retirementError:viewRetirementError})}:{}),scheduler:scheduler.snapshot(),profiler:profiler?.snapshot()??null,...(eventProbe?{eventProfile:eventProbe.snapshot()}:{}),...(profiler||debugTrace?{assetRegistry:assets?.snapshot?.()??null}:{}),trace:debugTrace?trace.map(r=>({...r})):null})});
  return api;
 }
