@@ -1,0 +1,31 @@
+name: Native cat dream sparse source gate
+on:
+  push:
+    branches: [performance/native-cat-dream-source-jan1]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Literal source support, ownership and original source tests
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir _cat-source
+          git rev-parse HEAD HEAD^{tree} | tee _cat-source/source.txt
+          for f in src/rooms/lounge/cat-sleep.js labs/world/native-cat-dream-source.js; do node --check "$f"; done
+          for t in tests/cat-sleep.mjs tests/native-cat-dream-source.mjs; do node "$t" | tee "_cat-source/$(basename "$t").txt"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-cat-dream-source
+          path: _cat-source

@@ -34,3 +34,24 @@ export function drawCatSleepMarks(g,time,{still=false,petting=false}={}){
  }
  for(let i=0;i<3;i++){const pose=sleepMarkPose(time,i);if(pose)glyph(g,pose,strength);}
 }
+
+// Conservative literal source support for a projected raster prepass. Keep the
+// original painter above untouched; source tests compare every stroke path.
+export function catSleepMarkSupports(time,{still=false,petting=false}={}){
+ const out=[];
+ function box({x,y,size,alpha,angle}){
+  if(alpha<=0)return;const c=Math.cos(angle),s=Math.sin(angle);
+  const points=[[-size*.42,-size*.36],[size*.40,-size*.36],[-size*.36,size*.37],[size*.44,size*.37]].map(([u,v])=>[x+u*c-v*s,y+u*s+v*c]);
+  const r=1.85/2;out.push(Object.freeze([Math.min(...points.map(p=>p[0]))-r,Math.min(...points.map(p=>p[1]))-r,Math.max(...points.map(p=>p[0]))+r,Math.max(...points.map(p=>p[1]))+r]));
+ }
+ if(still){box({x:17,y:23,size:7,alpha:.72,angle:-.08});return Object.freeze(out);}
+ const p=wrap(time,cycle)/.95;
+ if(p>0&&p<1){
+  // Convex hull of both literal quadratic subpaths, plus transformed round
+  // stroke radius. No sampling or approximate curve membership.
+  const x=19+7*p,y=49-3*p,sx=1+p*.6,sy=1+p*.4,r=.65/2;
+  out.push(Object.freeze([x+(-1-r)*sx,y+(-4-r)*sy,x+(5+r)*sx,y+(.8+r)*sy]));
+ }
+ for(let i=0;i<3;i++){const pose=sleepMarkPose(time,i);if(pose)box(pose);}
+ return Object.freeze(out);
+}
