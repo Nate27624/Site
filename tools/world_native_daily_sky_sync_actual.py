@@ -28,9 +28,13 @@ SOFTWARE="""function identity(){
  if(!renderer||!/SwiftShader/i.test(renderer))throw Error("Explicit software witness only");
  window.__CURSOR_GL=gl;
  const counts={queries:0,totalMs:0,maxMs:0,errors:0,draws:0,injected:0},originalError=gl.getError.bind(gl),draw=gl.drawArrays.bind(gl),activate=gl.activeTexture.bind(gl);
- let fault=null,seen=false,restore=0;
+ let fault=null,seen=false,restore=0,currentProgram=null;
+ const skyShaders=new WeakSet(),skyPrograms=new WeakSet(),source=gl.shaderSource.bind(gl),attach=gl.attachShader.bind(gl),use=gl.useProgram.bind(gl);
+ gl.shaderSource=function(shader,code){if(code.includes("uLumaClamp")&&code.includes("uChromaClamp"))skyShaders.add(shader);source(shader,code);};
+ gl.attachShader=function(program,shader){if(skyShaders.has(shader))skyPrograms.add(program);attach(program,shader);};
+ gl.useProgram=function(program){use(program);currentProgram=program;};
  gl.getError=function(){const a=performance.now(),r=originalError(),ms=performance.now()-a;counts.queries++;counts.totalMs+=ms;counts.maxMs=Math.max(counts.maxMs,ms);if(r!==gl.NO_ERROR)counts.errors++;return r;};
- gl.drawArrays=function(mode,first,count){draw(mode,first,count);if(mode===gl.TRIANGLES&&count===3){counts.draws++;if(fault){seen=true;restore=0;if(fault==="draw"){gl.enable(-1);counts.injected++;fault=null;}}}};
+ gl.drawArrays=function(mode,first,count){draw(mode,first,count);if(mode===gl.TRIANGLES&&count===3&&skyPrograms.has(currentProgram)){counts.draws++;if(fault){seen=true;restore=0;if(fault==="draw"){gl.enable(-1);counts.injected++;fault=null;}}}};
  gl.activeTexture=function(unit){activate(unit);if(fault==="restore"&&seen&&++restore===2){gl.enable(-1);counts.injected++;fault=null;}};
  window.__SYNC_COUNTS=()=>({...counts});window.__SYNC_FAULT=mode=>{fault=mode;seen=false;restore=0;};
  witness={physicalCandidate:false,correctnessOnly:true,renderer};
@@ -76,7 +80,7 @@ def stage_arm(repo,out,esbuild,latest):
     (out/"test/cursor.html").write_text(exact_replace(original_html,"./"+entry.name,"./cursor.js"))
     return {"source":git(repo,"rev-parse","HEAD"),"tree":git(repo,"rev-parse","HEAD^{tree}"),"normalEntrySHA":sha(entry.read_bytes()),"normalHtmlSHA":sha(html.read_bytes()),"onlyTestEntryChanges":["explicit software identity","runtime snapshot observer"],"files":inv(out)}
 def stage(root,old,out):
-    need(git(root,"rev-parse","HEAD^")== "1a47d1b7bee13459e9caa74f167031e2df60b157" and git(old,"rev-parse","HEAD")==BASE,"Exact baseline and candidate")
+    need(git(root,"rev-parse","HEAD^")== "726286c3dbd294197102ce7dc4c9f669ec64106c" and git(old,"rev-parse","HEAD")==BASE,"Exact baseline and candidate")
     need(set(git(root,"diff","--name-only",BASE,"HEAD").splitlines())=={"labs/world/gpu-native-packed-sky-main.js","tools/world_native_daily_latency_actual.py",".github/workflows/native-daily-latency-actual.yml","tools/world_native_daily_sky_sync_actual.py",".github/workflows/native-daily-sky-sync-actual.yml"},"Exact one product file")
     esbuild=root/"node_modules/.bin/esbuild";need(call(root,str(esbuild),"--version")=="0.28.2","Pinned esbuild")
     out.mkdir();p={"g5":stage_arm(old,out/"g5",esbuild,True),"latest":stage_arm(root,out/"latest",esbuild,True),"physicalVerified":False}
