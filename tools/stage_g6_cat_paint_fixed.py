@@ -9,7 +9,7 @@ PARENT="61ab355f7895dad22ea1b30275e534fcd7d26e51"
 ENTRY="labs/world/native-packed-sky-normal-entry.js"
 HTML="labs/world/native-packed-sky-normal.html"
 def source(repo):
-    need(git(repo,"rev-parse","HEAD^")==PARENT,"Exact fixed latest source parent")
+    need(git(repo,"rev-parse","HEAD~2")==PARENT,"Exact fixed latest source ancestor");need(git(repo,"rev-parse","HEAD:labs/world/native-typed-gesture-gpu-owner.js")=="dc1ed04acd6f5197909287f4b27411bf32ec089c","Exact fixed owner")
     raw=(repo/ENTRY).read_bytes();need(blob(raw)=="8ff71dafa1565b0a87a932d4b72618ee06c62795","Exact untouched latest normal hardware entry")
     s=raw.decode()
     s=edit(s,'import {prepareDepthOcclusion} from "./depth-occlusion.js";','import {prepareDepthOcclusion} from "./depth-occlusion.js";\nimport {spriteHit} from "./sprite-hit.js";\nif(!["127.0.0.1","localhost"].includes(location.hostname))throw Error("Private P0 fixed correctness fixture only");\n'+OBS+'\nlet p0LossExtension=null;')
