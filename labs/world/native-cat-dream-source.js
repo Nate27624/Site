@@ -90,7 +90,7 @@ export function createCatDreamSourceOwner({map,hidden=()=>false,scratch}){
   need(!closed&&!hidden()&&Object.isFrozen(f)&&f.revision>=revision,"stale final shared frame");
   const c=f.slots?.[KEY]?.commands;need(c?.length===1&&f.slots?.['effect:cat']?.commands?.filter(x=>x.key==='cat').length===1,"exact original cat then dream slot");
   for(const [key,row] of Object.entries(f.slots))if(key!==KEY)need(!row.commands.some(x=>x.kind===KIND),"dream descriptor escaped original sofa slot");
-  const next=c[0],s=stateFor(f);need(Object.isFrozen(next)&&Object.isFrozen(next.state)&&next.kind===KIND&&next.key==="cat-dreams"&&next.painterBand==="sofa"&&next.revision===f.revision&&next.state.t===s.t&&next.state.still===s.still&&next.state.petting===s.petting&&Object.keys(next.state).length===3,"foreign final dream state");
+  const next=c[0],s=stateFor(f);need(Object.isFrozen(next)&&Object.isFrozen(next.state)&&next.kind===KIND&&next.key==="cat-dreams"&&next.painterBand==="sofa"&&next.revision===f.revision&&next.state.t===s.t&&next.state.still===s.still&&next.state.petting===s.petting&&Object.keys(next.state).length===3&&eq(Object.keys(next).sort(),['key','kind','painterBand','revision','state']),"foreign final dream state");
   admitted=next;revision=f.revision;return f;
  }
  const owns=c=>!closed&&!hidden()&&admitted===c&&c?.revision===revision;
@@ -115,7 +115,7 @@ export function createCatDreamSourceOwner({map,hidden=()=>false,scratch}){
  // Pure mock transaction plan. Existing owner must later include these
  // rows in its one dirty guard and commit only after accepted full frame.
  function frame(c,p,{gesturePlan,monitorDirty=false,committedSignature=null}){
-  assertPlan(c,p);const crt=planPersistentCRT(p.projection);need(Object.isFrozen(gesturePlan)&&Object.isFrozen(gesturePlan.entries)&&gesturePlan.entries.length<=2&&typeof monitorDirty==="boolean","explicit typed+CRT plan");
+  assertPlan(c,p);const crt=planPersistentCRT(p.projection);need(Object.isFrozen(gesturePlan)&&Object.isFrozen(gesturePlan.entries)&&gesturePlan.entries.length<=2&&typeof monitorDirty==="boolean"&&(!c.state.still||!monitorDirty),"explicit typed+CRT plan");
   const pixels=gesturePlan.entries.reduce((n,e)=>{need(Object.isFrozen(e)&&e.descriptor?.kind==='projected-authored-gesture'&&Number.isSafeInteger(e.plan?.pixels)&&e.plan.pixels>0&&e.plan.pixels<=PROJECTED_TARGET_LIMITS.maxTargetPixels,"foreign typed plan row");return n+e.plan.pixels;},0);
   need(new Set(gesturePlan.entries.map(e=>e.descriptor.lane)).size===gesturePlan.entries.length&&pixels===gesturePlan.pixels&&pixels+crt.pixels===gesturePlan.combinedPixels&&gesturePlan.combinedBytes===gesturePlan.combinedPixels*4,"exact typed+CRT sum");
   const total=gesturePlan.combinedPixels+p.pixels;need(total<=PROJECTED_TARGET_LIMITS.maxResidentPixels&&total*4<=PROJECTED_TARGET_LIMITS.maxUploadBytesPerFrame,"aggregate existing projected cap");

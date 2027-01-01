@@ -9,7 +9,10 @@ import {planProjectedTarget} from "../labs/world/native-projected-actor-owner.js
 import {planPersistentCRT,CRT_MAX_PROJECTION} from "../labs/world/native-persistent-screen-batch.js";
 import {createProjectedCatSpecs} from "../labs/world/native-projected-cat.js";
 import {createProjectedMugSpecs} from "../labs/world/native-projected-mug.js";
-import {measurePrivateBootView} from "../labs/world/native-static-projected-boot.js";
+// Exact a29d574 normal native-multi-region-entry.js sizing formula (no DOM entry import).
+const entry=fs.readFileSync("labs/world/native-multi-region-entry.js","utf8");
+assert(entry.includes("density=Math.min(devicePixelRatio,Math.sqrt(2100000/Math.max(1,w*h)))")&&entry.includes("unit=Math.min((w-2*Math.min(26,Math.max(8,w*.012)))/1344,h/862)"));
+function measurePrivateBootView({w,h,dpr}){const density=Math.min(dpr,Math.sqrt(2100000/Math.max(1,w*h))),width=Math.max(1,Math.floor(w*density)),height=Math.max(1,Math.floor(h*density)),unit=Math.min((w-2*Math.min(26,Math.max(8,w*.012)))/1344,h/862),left=(w-1344*unit)/2,top=(h-756*unit)/2;return {view:{projection:[width/w*unit,height/h*unit,width/w*left,height/h*top]}};}
 const F=Object.freeze,deep=o=>{if(o&&typeof o==="object"){for(const v of Object.values(o))deep(v);F(o);}return o;};
 const map=deep(JSON.parse(fs.readFileSync("labs/world/art/frozen-c75/world.json","utf8")));
 const near=(a,b)=>assert(Math.abs(a-b)<1e-8,JSON.stringify({a,b}));
