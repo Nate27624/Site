@@ -18,17 +18,17 @@ def wait(page,js,arg=None,timeout=30000):
  need(not page.evaluate("window.__NATIVE_ERROR??null"),str(page.evaluate("window.__NATIVE_ERROR??null")))
 def snap(page,v,label,case):
  page.evaluate("()=>{window.__turtleCapture=__TURTLE.capture().catch(e=>({error:String(e)}));return true;}")
- page.mouse.move(*css(v,[192,555]))
+ page.mouse.move(*css(v,[192+(len(case)%2),555]))
  row=page.evaluate("window.__turtleCapture")
  need("error" not in row,str(row))
- for k in ("local","literal","candidate","background"):
+ for k in ("local","literal","candidate","background","direct"):
   data=bytes(row.pop(k)); (out/(label+"-"+k+".rgba")).write_bytes(data)
-  if k in ("literal","candidate","background"):
+  if k in ("literal","candidate","background","direct"):
    Image.frombytes("RGBA",tuple(row["rect"][2:]),data).save(out/(label+"-"+k+".png"))
  page.screenshot(path=str(out/(label+"-context.png")))
  case[label.split("-",1)[-1]]=row;save()
- need(row["peak"]<=1 and row["alphaPeak"]==0 and row["opaque"]>0,"Exact independent original literal projected source")
- need(row["contextPeak"]<=1 and row["above1"]==0 and row["contextDiff"]>0,"Exact same-frame actual contextual source-over")
+ if not (row["peak"]<=1 and row["alphaPeak"]==0 and row["opaque"]>0): case.setdefault("visualFailures",[]).append(label+": strict local original")
+ if not (row["contextPeak"]<=1 and row["above1"]==0 and row["contextDiff"]>0 and row["directPeak"]<=1 and row["directAbove1"]==0):case.setdefault("visualFailures",[]).append(label+": strict actual contextual original")
  return row
 try:
  with sync_playwright() as pw:
@@ -90,11 +90,11 @@ try:
     trusted=page.evaluate("window.__trusted");case["trusted"]=trusted
     need(len([e for e in trusted if e["type"]=="pointerdown" and e["trust"]])>=(2 if reduced else 4),"Trusted turtle input")
     need(not errors and not foreign,"No page error or foreign request")
-    case["passed"]=True
+    case["passed"]=not case.get("visualFailures");case["error"]="; ".join(case.get("visualFailures",[])) or None
    except Exception as e:case["passed"]=False;case["error"]=str(e);case["traceback"]=traceback.format_exc()
    finally:case["pageErrors"]=errors;case["foreign"]=foreign;save();ctx.close()
   browser.close()
 finally:
  server.shutdown();server.server_close();report["strictLocal"]=len(report["cases"])==2 and all(c.get("passed") for c in report["cases"].values());save()
- print(json.dumps({n:{"passed":c.get("passed"),"error":c.get("error"),"hiddenQualified":c.get("hiddenQualified"),"captures":{k:{f:v.get(f) for f in ("peak","alphaPeak","contextPeak","above1","contextDiff")} for k,v in c.items() if isinstance(v,dict) and "contextPeak" in v}} for n,c in report["cases"].items()}))
+ print(json.dumps({n:{"passed":c.get("passed"),"error":c.get("error"),"hiddenQualified":c.get("hiddenQualified"),"captures":{k:{f:v.get(f) for f in ("peak","alphaPeak","contextPeak","above1","contextDiff","directPeak","directAbove1")} for k,v in c.items() if isinstance(v,dict) and "contextPeak" in v}} for n,c in report["cases"].items()}))
 if not report["strictLocal"]:raise SystemExit(1)
