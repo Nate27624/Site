@@ -153,9 +153,9 @@ const ready=rt.start();await waitFor(()=>rt.snapshot().status==="first-frame");a
 if(frogDiagnostic){
  const proof=rt.consumeFrogDiagnostic();assert(proof&&proof.state==="perched"&&proof.sourceOnly&&!proof.renderedFrog);assert.equal(proof.ingressBoundary,rt.snapshot().viewAuthority.ingressBoundary);assert.equal(rt.consumeFrogDiagnostic(),null);
  for(let i=0;i<8;i++)assert(scene(fresh("pointerdown",[435,594])));assert.equal(scene(fresh("pointerdown",[435,594])),false);assert.equal(rt.snapshot().queuedInput,0);assert.equal(rt.consumeFrogDiagnostic(),null);tick();
- for(const type of ["pointermove","pointerdown","pointerup","click"])assert(scene(fresh(type,[435,594])));assert.equal(rt.consumeFrogDiagnostic(),null);tick();const airborne=rt.consumeFrogDiagnostic();assert(airborne&&airborne.state==="jumping"&&airborne.frogRows[1]>0&&airborne.frogRows[2]===0);
- let splash=null,water=null;for(let i=0;i<90&&!water;i++){tick();const q=rt.consumeFrogDiagnostic();if(!q)continue;if(q.phase!==null&&q.phase>=.7){assert.equal(q.frogRows[1],0);splash=q;}if(q.state==="water"&&q.phase===null)water=q;}
- assert(splash&&water&&water.frogRows[2]===0);
+ for(const type of ["pointermove","pointerdown","pointerup","click"])assert(scene(fresh(type,[435,594])));assert.equal(rt.consumeFrogDiagnostic(),null);tick();const airborne=rt.consumeFrogDiagnostic();assert(airborne&&airborne.state==="jumping"&&airborne.frogRows[1]>0&&airborne.frogRows[2]===0&&airborne.rasterPixels>0&&airborne.combinedPixels<=20000&&airborne.rasterBorrowHeld);
+ let splash=null,water=null;for(let i=0;i<90&&!water;i++){tick();const q=rt.consumeFrogDiagnostic();if(!q)continue;if(q.phase!==null&&q.phase>=.7){assert.equal(q.frogRows[1],0);assert(q.rasterPixels<=1458&&q.combinedPixels<=20000);splash=q;}if(q.state==="water"&&q.phase===null)water=q;}
+ assert(splash&&water&&water.frogRows[2]===0&&water.rasterPixels===0&&water.combinedPixels===null);
 }
 
 

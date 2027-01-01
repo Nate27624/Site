@@ -1,3 +1,4 @@
+import {planFrogProjectedSupport,FROG_PROJECTED_RASTER_MAX} from "./native-frog-projected-raster-source.js";
 import {FROG_SOURCE_CAP,FROG_SOURCE_SLOTS} from "./native-frog-source.js";
 import {ownsNativeFrogRoomFrame} from "./native-pond-assembly.js";
 import {compileScopedNativeScene,compileNativeScene,createNativeScenePlan,nativeSceneRequirements} from "./native-scene-order.js";
@@ -397,8 +398,16 @@ export function createNativeWorldRuntime(options){
   const diagnostic=frogCompiled.compose(frame,committedView,{commands:[]}),all=diagnostic.commands,remove=new Set(rows.flat());
   let previous=-1;for(const slot of frogCompiled.plan.filter(x=>FROG_SOURCE_SLOTS.includes(x.key))){const xs=room.slots[slot.key].commands;if(!xs.length)continue;const at=all.indexOf(xs[0]);require(at>previous&&xs.every((x,i)=>all[at+i]===x),"HOLD frog source ordered identity");previous=at+xs.length-1;}
   require(all.length===primary.normal.length+remove.size&&JSON.stringify(all.filter(x=>!remove.has(x)))===JSON.stringify(primary.normal),"HOLD diagnostic changed normal53 command stream");
+  let rasterPixels=0,rasterParts=0,combinedPixels=null,rasterRect=null;
+  if(a.active){
+   const projection=committedView.projection,typed=roomInstances[pointerOwner]?.typedGestureProvider,media=roomInstances["lounge-media"]?.screenSource,lanes=primary.normal.filter(c=>c.kind==="projected-authored-gesture"),crt=primary.normal.filter(c=>c.kind==="projected-authored-target");
+   require(typed?.plan&&typed?.owns&&crt.length===1&&crt[0].key==="wii-crt"&&media?.owns(crt[0])&&lanes.every(c=>typed.owns(c)),"HOLD actual current CRT/typed source");
+   const base=typed.plan(lanes,projection),raster=planFrogProjectedSupport(a.phase,projection);
+   require(base.combinedBytes===base.combinedPixels*4&&raster.pixels<=FROG_PROJECTED_RASTER_MAX&&base.combinedPixels+raster.pixels<=20000&&base.combinedBytes+raster.bytes<=80000,"HOLD combined frog projected support cap");
+   rasterPixels=raster.pixels;rasterParts=raster.parts.length;combinedPixels=base.combinedPixels+rasterPixels;rasterRect=raster.rect;
+  }
   if(!frogAuthority(primary)){revokeFrog();return;}
-  frogProof=freeze({revision:frame.revision,t:frame.t,reduced:frame.reduced,key:ingressViewKey,generation:backendGeneration,ingressEpoch,ingressBoundary,submission:submitted,phase:a.phase,state:a.state,normalCommands:primary.normal.length,frogRows:freeze(rows.map(xs=>xs.length)),sourceOnly:true,renderedFrog:false});
+  frogProof=freeze({revision:frame.revision,t:frame.t,reduced:frame.reduced,key:ingressViewKey,generation:backendGeneration,ingressEpoch,ingressBoundary,submission:submitted,phase:a.phase,state:a.state,normalCommands:primary.normal.length,frogRows:freeze(rows.map(xs=>xs.length)),rasterPixels,rasterParts,rasterRect,combinedPixels,rasterBorrowHeld:true,sourceOnly:true,renderedFrog:false});
  }
  function consumeFrogDiagnostic(){
   const proof=frogProof,primary=frogPrimary;
