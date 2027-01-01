@@ -92,7 +92,7 @@ def pack_planes(planes):
     return bytes(out)
 
 def rowdelta_sidecar(planes):
-    need(zlib.ZLIB_RUNTIME_VERSION == "1.4", "requires exact zlib runtime 1.4")
+    need(zlib.ZLIB_RUNTIME_VERSION in ("1.3.1","1.4"), "requires known exact zlib runtime 1.3.1 or 1.4")
     encoded = []
     for plane, width in zip(planes, (W, CW, CW)):
         delta = bytearray(plane)

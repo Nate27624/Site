@@ -1,0 +1,63 @@
+name: One private actual packed sky shader correctness
+on:
+  push:
+    branches: [audit/packed-yuv-sky-actual-shader]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    container: debian:13
+    timeout-minutes: 10
+    steps:
+      - name: Provision exact-version checked offline decoder
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates curl python3 libwebp7
+          dpkg-query -W libwebp7 zlib1g python3
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Exact saved artifact staging
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18375947349/zip" -o source.zip
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18383620975/zip" -o evidence.zip
+          python3 -u tools/stage_native_packed_sky_actual.py --source source.zip --evidence evidence.zip --out _packed-sky-stage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-packed-sky-stage
+          path: _packed-sky-stage/
+          if-no-files-found: error
+  actual:
+    needs: stage
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-packed-sky-stage
+          path: _packed-sky-stage/
+      - name: Actual isolated sky software shader correctness
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/world_native_packed_sky_actual.py --stage-package _packed-sky-stage --out _packed-sky-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-packed-sky-actual-evidence
+          path: _packed-sky-evidence/
+          if-no-files-found: warn
