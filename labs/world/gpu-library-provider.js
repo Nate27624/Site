@@ -98,14 +98,48 @@ export function lowerLibraryBatch(batch,box){
  out.push({kind:'clip-pop'});validateScopedCommands(out);
  return {...batch,commands:out,authoredDraws:drawIndex,lowered:true};
 }
+// Resting shelves have one authored atlas sprite and a fixed foreground scope.
+// Cache only exact serialized source receipts, never live shelf/journal frames.
+// Cache is private to the current library owner/map generation and bounded.
+const REST_CACHE_LIMIT=4;
+function exactRestKey(batch,box){
+ if(!LIBRARY_IDS.slice(0,2).includes(batch.id)||batch.status!=="recorded"||batch.clipRect!==null||!Array.isArray(batch.commands)||batch.commands.length!==1||batch.commands[0]?.key!=="shelfAtlas"||!Array.isArray(batch.stateEvents)||!Array.isArray(batch.foregroundExclusions))return null;
+ let valid=true,key;
+ try{key=JSON.stringify([batch.id,box,batch.clipRect,batch.foregroundExclusions,batch.stateEvents,batch.commands],(_,v)=>{
+  if(v===undefined||typeof v==="number"&&(!Number.isFinite(v)||Object.is(v,-0))||v&&typeof v==="object"&&!Array.isArray(v)&&![Object.prototype,null].includes(Object.getPrototypeOf(v)))valid=false;
+  return v;
+ });}catch{return null;}
+ return valid?key:null;
+}
+function freezeRestCommands(v,seen=new WeakSet()){
+ if(!v||typeof v!=="object"||seen.has(v))return 0;seen.add(v);
+ let n=1;for(const x of Object.values(v))n+=freezeRestCommands(x,seen);Object.freeze(v);return n;
+}
+export function createRestingLibraryCommandCache(){
+ const entries=new Map();let hits=0,misses=0,bypasses=0,retainedObjects=0;
+ function lower(batch,box){
+  const key=exactRestKey(batch,box);
+  if(key===null){bypasses++;return lowerLibraryBatch(batch,box);}
+  const cached=entries.get(key);
+  if(cached){hits++;return {...batch,...cached};}
+  misses++;const lowered=lowerLibraryBatch(batch,box);
+  if(entries.size<REST_CACHE_LIMIT){
+   const commands=lowered.commands;retainedObjects+=freezeRestCommands(commands);
+   entries.set(key,Object.freeze({commands,authoredDraws:lowered.authoredDraws,lowered:lowered.lowered}));
+  }
+  return lowered;
+ }
+ return Object.freeze({lower,snapshot:()=>({entries:entries.size,hits,misses,bypasses,retainedObjects,limit:REST_CACHE_LIMIT})});
+}
 export function createLibraryShapeGpuProgram(gl,n,{allowExhaust=false}={}){return createAtlasShapeGpuProgram(gl,n,{allowLinear:true,allowExhaust});}
-export function createGpuLibrarySystem(map,{pathHit,capabilities=LIBRARY_REQUIRES,onlySelectedControllers=false}={}){
+export function createGpuLibrarySystem(map,{pathHit,capabilities=LIBRARY_REQUIRES,onlySelectedControllers=false,cacheRestingLibraryCommands=false}={}){
  // Source-path hit intersection must come from actual analytic path hit
  // evaluator in host; never use bounding boxes. Atlas actor hit also probes
  // other actors if masks supplied; the outer caller must own priority.
  require(typeof pathHit==='function','Exact source library hit evaluator required');
  for(const c of LIBRARY_REQUIRES)require(capabilities.includes(c),'Missing native library capability '+c);
  const sys=createAtlasActorSystem(map,{actorIds:LIBRARY_IDS,onlySelectedControllers,capabilities:['bounded-actor','shelf-foreground-mask',...NATIVE_VECTOR_OPS],makeRecorder:createNativeVectorRecorder,Path:NativePath,pathHit});
+ const restCache=cacheRestingLibraryCommands?createRestingLibraryCommandCache():null;
  let frame=null;
  const providers=Object.fromEntries(LIBRARY_IDS.map(id=>{// Bound counts: 23 books × at most eight commands + 9 bay + 6 row lights + 2 outer scope = 201; journal ≤14.
  const limit=id==='open-journal'?16:208;return [id,{requires:LIBRARY_REQUIRES,maxCommands:limit,emit(state){
@@ -114,5 +148,5 @@ export function createGpuLibrarySystem(map,{pathHit,capabilities=LIBRARY_REQUIRE
   require(p.commands.length<=limit,'Native library command capacity '+id);
   return p.commands.length?p.commands:{commands:[],inactive:p.inactive};
  }}];}));
- return {...sys,providers,advance(...args){const f=sys.advance(...args),batches=f.batches.map(b=>lowerLibraryBatch(b,map.boxes[b.id]));require(eq(batches.map(b=>b.id),LIBRARY_IDS),'Original library painter order');return frame={...f,batches,complete:true};}};
+ return {...sys,providers,...(restCache?{restingCacheSnapshot:restCache.snapshot}:{}),advance(...args){const f=sys.advance(...args),batches=f.batches.map(b=>restCache?restCache.lower(b,map.boxes[b.id]):lowerLibraryBatch(b,map.boxes[b.id]));require(eq(batches.map(b=>b.id),LIBRARY_IDS),'Original library painter order');return frame={...f,batches,complete:true};}};
 }

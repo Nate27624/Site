@@ -1,0 +1,62 @@
+name: Private opt-in resting library command cache actual
+on:
+  push:
+    branches: [performance/g6-resting-library-cache-jan1]
+permissions:
+  contents: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    container: debian:13
+    timeout-minutes: 12
+    steps:
+      - run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates python3 libwebp7
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          set -eu
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          node tests/native-library-rest-cache-source.mjs
+          node tests/native-world-runtime.mjs
+          node tests/native-g6-normal-option-source.mjs
+          npm ci --ignore-scripts
+          python3 -u tools/world_native_library_rest_cache_actual.py stage _arch-stage
+          test -z "$(git diff --name-only)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-library-rest-cache-stage
+          path: _arch-stage/
+          if-no-files-found: error
+  actual:
+    needs: stage
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-library-rest-cache-stage
+          path: _arch-stage/
+      - run: |
+          set -eu
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/world_native_library_rest_cache_actual.py actual _arch-stage _arch-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-library-rest-cache-evidence
+          path: _arch-evidence/
+          if-no-files-found: warn
