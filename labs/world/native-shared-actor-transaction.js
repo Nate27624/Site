@@ -50,8 +50,8 @@ export function createSharedActorTransaction(screen,gesture,{hidden=()=>false,no
 export function createProvisionalActorSourceTransaction(screen,gesture,{hidden=()=>false,now=()=>performance.now()}={}){
  const sp=takePersistentScreenPendingPort(screen),gp=takeTypedGesturePendingPort(gesture);
  need(sp&&gp,"missing actual provisional source owners");
- let busy=false,terminal=false,jointPending=null,frames=0,dirtyBatches=0,cleanFrames=0,acceptedBytes=0,draws=0,history=[],failures=0,fullGuards=0,staticPendingFrames=0,staticOnlyFrames=0;
- function execute(monitor,crt,commands,geometry,draw,staticFinish=null){
+ let busy=false,terminal=false,jointPending=null,frames=0,dirtyBatches=0,cleanFrames=0,acceptedBytes=0,draws=0,history=[],failures=0,fullGuards=0,staticPendingFrames=0,staticOnlyFrames=0,catBudgetFrames=0,catMaxAggregate=0;
+ function execute(monitor,crt,commands,geometry,draw,staticFinish=null,catLease=null){
   if(busy||jointPending){terminal=true;throw Error("HOLD shared actor transaction: reentrant provisional draw");}
   need(!terminal,"terminal provisional source transaction");
   busy=true;let stage="plan",open=false;
@@ -60,8 +60,10 @@ export function createProvisionalActorSourceTransaction(screen,gesture,{hidden=(
    const began=now();
    need(!staticFinish||isPreparedCanonicalStaticFinish(staticFinish)&&staticFinish.valid(),"foreign static pending finish");
    need(Object.isFrozen(geometry)&&geometry.projection?.length===4&&Object.isFrozen(geometry.projection)&&geometry.projection.every(Number.isFinite)&&geometry.projection[0]>0&&geometry.projection[1]>0&&typeof draw==="function","immutable measured geometry/draw required");
-   const s=sp.planPending(monitor,crt,geometry),g=gp.planPending(commands,geometry);
+   const s=sp.planPending(monitor,crt,geometry,catLease),g=gp.planPending(commands,geometry),cat=sp.catBudget(s);
    need(s.crt===crt&&s.plan&&g.combinedPixels===g.pixels+s.plan.pixels&&g.combinedBytes===g.combinedPixels*4&&g.combinedPixels<=lim.maxResidentPixels&&g.combinedBytes<=lim.maxUploadBytesPerFrame,"aggregate projected support mismatch");
+   need(!catLease===!cat&&(!cat||cat.pixels<=1140&&cat.bytes===cat.pixels*4&&g.combinedPixels+cat.pixels<=19669&&(g.combinedPixels+cat.pixels)*4<=lim.maxUploadBytesPerFrame),"Actual pending cat/CRT/typed aggregate cap");
+   const catNextMax=cat?Math.max(catMaxAggregate,g.combinedPixels+cat.pixels):catMaxAggregate;
    const dirty=s.dirty||g.dirty;let transferChecked=false,frameDraws=0;
    if(dirty){stage="GL preflight";screen.guardBatch("before provisional dirty batch");}
    const beforeTransfer=()=>{if(!transferChecked){screen.guardBatch("before provisional transfers",false);transferChecked=true;}};
@@ -92,7 +94,7 @@ export function createProvisionalActorSourceTransaction(screen,gesture,{hidden=(
    // receives a one-shot pending actor witness only for its branded static
    // finish; it revalidates genuine current runtime and geometry, then
    // commits actor/static/boot/backend metadata in one synchronous stack.
-   const publish=()=>{sc.commit();gc.commit();frames++;if(dirty)dirtyBatches++;else cleanFrames++;if(fullGuard)fullGuards++;if(staticFinish?.needsFullGuard){staticPendingFrames++;if(!dirty)staticOnlyFrames++;}acceptedBytes=nextAccepted;draws=nextDraws;history=nextHistory;};
+   const publish=()=>{sc.commit();gc.commit();frames++;if(dirty)dirtyBatches++;else cleanFrames++;if(fullGuard)fullGuards++;if(staticFinish?.needsFullGuard){staticPendingFrames++;if(!dirty)staticOnlyFrames++;}if(cat){catBudgetFrames++;catMaxAggregate=catNextMax;}acceptedBytes=nextAccepted;draws=nextDraws;history=nextHistory;};
    if(staticFinish){
     need(staticFinish.valid(),"stale static finish after guard");
     const state={};jointPending=state;
@@ -106,5 +108,5 @@ export function createProvisionalActorSourceTransaction(screen,gesture,{hidden=(
  }
  function park(){if(busy||jointPending)terminal=true;jointPending=null;try{screen.park();}finally{gesture.park();}}
  function retirePending(){terminal=true;jointPending=null;}
- return F({execute:(m,c,g,v,d)=>execute(m,c,g,v,d),stageJoint:(m,c,g,v,d,finish)=>{need(isPreparedCanonicalStaticFinish(finish),"missing actual static finish witness");return execute(m,c,g,v,d,finish);},park,retirePending,snapshot:()=>F({frames,dirtyBatches,cleanFrames,acceptedBytes,draws,failures,terminal,samples:history.length,fullGuards,staticPendingFrames,staticOnlyFrames,sourceOnly:true,staticGenerationBound:staticPendingFrames>0,qualified:false})});
+ return F({execute:(m,c,g,v,d)=>execute(m,c,g,v,d),stageJoint:(m,c,g,v,d,finish,catLease=null)=>{need(isPreparedCanonicalStaticFinish(finish),"missing actual static finish witness");return execute(m,c,g,v,d,finish,catLease);},park,retirePending,snapshot:()=>F({frames,dirtyBatches,cleanFrames,acceptedBytes,draws,failures,terminal,samples:history.length,fullGuards,staticPendingFrames,staticOnlyFrames,catBudgetFrames,catMaxAggregate,sourceOnly:true,staticGenerationBound:staticPendingFrames>0,qualified:false})});
 }

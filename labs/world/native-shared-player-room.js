@@ -15,6 +15,7 @@ import {createSpriteRecorder,spriteTokens} from "./gpu-command-stream.js";
 import {drawTrimmed} from "./trimmed-atlas.js";
 import {stoolCell} from "./stool-atlas.js";
 import {createNativeScenePlan} from "./native-scene-order.js";
+import {CAT_DREAM_CONTROLLER_CAP} from "./native-cat-dream-controller-witness.js";
 const check=(v,m)=>{if(!v)throw Error(m);};
 const point=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
 const clone=x=>x==null?x:structuredClone(x);
@@ -65,11 +66,33 @@ export function createSharedBandResolver(map){
   return "front";
  };
 }
+// Only this module's actual shared room creates issuer closures. Consumer
+// witness is observational, never a caller-supplied authority or mint.
+const catDreamWitnesses=new WeakSet(),DREAM_KEY="effect:cat-dreams";
+export const isCatDreamControllerWitness=w=>catDreamWitnesses.has(w);
+function createRoomCatDreamWitness(){
+ let closed=false,valid=false,parked=false,revision=-1,emitted=null,latest=null,snapshot=null;
+ function beginAttempt(){check(!closed,"Retired cat dream room");valid=parked=false;emitted=latest=snapshot=null;}
+ function emit(f){check(!closed&&!valid&&!emitted&&Object.isFrozen(f)&&Number.isSafeInteger(f.revision)&&f.revision>revision&&Number.isFinite(f.t)&&typeof f.reduced==="boolean","HOLD cat dream monotonic shared frame");revision=f.revision;
+  const descriptor=Object.freeze({kind:"native-cat-dream-source",key:"cat-dreams",painterBand:"sofa",revision,state:Object.freeze({t:f.t,still:f.reduced,petting:f.petPose?.kind==="petting"})});emitted=Object.freeze({commands:Object.freeze([descriptor])});return emitted;}
+ function verify(f){check(!closed&&Object.isFrozen(f)&&Object.isFrozen(f.slots)&&f.revision===revision&&f.slots[DREAM_KEY]===emitted&&f.t===emitted.commands[0].state.t&&f.reduced===emitted.commands[0].state.still&&(f.petPose?.kind==="petting")===emitted.commands[0].state.petting,"HOLD foreign cat dream frame");}
+ function adopt(f){verify(f);check(!latest,"Duplicate dream revision frame");latest=f;valid=true;return f;}
+ function seal(f){verify(f);check(valid&&latest&&(!snapshot||snapshot===f)&&f.slots['effect:cat']?.commands?.filter(c=>c.key==="cat").length===1,"HOLD exact cat snapshot");snapshot=f;return f;}
+ function canSnapshot(){check(valid&&!closed,"HOLD revoked cat dream frame");}
+ function park(){if(!closed){parked=valid&&!!latest||parked;valid=false;}}
+ function resume(f,c){check(!closed&&parked&&!valid&&latest===f&&c?.visible===true&&c.revision===revision&&c.t===latest.t&&c.reduced===latest.reduced,"HOLD exact same-revision dream resume");parked=false;valid=true;return true;}
+ function fail(){valid=parked=false;emitted=latest=snapshot=null;}
+ function retire(){closed=true;fail();}
+ const consumer=Object.freeze({ownsFrame:f=>valid&&!closed&&!!snapshot&&f===snapshot,ownsDescriptor:c=>valid&&!closed&&!!snapshot&&c===emitted?.commands[0],snapshot:()=>Object.freeze({revision,admitted:valid&&!!snapshot,parked,closed})});catDreamWitnesses.add(consumer);
+ return Object.freeze({beginAttempt,emit,adopt,seal,canSnapshot,park,resume,fail,retire,consumer});
+}
 export function createSharedPlayerRoom({map,assets,capabilities,roomId="player-room",bandForPoint=createSharedBandResolver(map),
- unitFromContext=ctx=>ctx.view.unit,clearKeys=()=>{},libraryPointer=()=>{},wakeWii=()=>{},renderSpecial=null,staticTreeMask=null,typedWiiProps=null}){
+ unitFromContext=ctx=>ctx.view.unit,clearKeys=()=>{},libraryPointer=()=>{},wakeWii=()=>{},renderSpecial=null,staticTreeMask=null,typedWiiProps=null,includeCatDreamWitness=false,catDreamWitness=null}){
  check(map?.cat&&map?.mugs&&map?.desk&&map?.loungeSeats&&map?.playerCompact,"Exact shared c75 world required");
  check(["sprite","shape","avatar-depth"].every(k=>capabilities.includes(k)),"Shared ordinary player capabilities held");
  check(!typedWiiProps||typeof typedWiiProps==="function"&&capabilities.includes("native-owned-typed-lounge-gesture-source"),"Explicit typed Wii source held");
+ check(catDreamWitness===null&&typeof includeCatDreamWitness==="boolean"&&(!includeCatDreamWitness||capabilities.includes(CAT_DREAM_CONTROLLER_CAP)),"Caller cat dream witness not accepted; explicit room opt-in required");
+ const catDream=includeCatDreamWitness?createRoomCatDreamWitness():null;let catSnapshot=null,catScope=null,catAdvancing=false,catAdvanceFailed=false;
  const masks=Object.fromEntries(SHARED_PLAYER_MASKS.map(k=>[k,assets.bytes(k+"Hit")]));
  const targets=createSharedSeatResolver(map,masks),heading=createPlayerHeading(),seat=createLoungeCat(map.boxes.cat),drive=createWorldDrive(map),
   desk=createNativeDeskController(map,{textureSizes:assets.textureSizes,hitMask:masks.desk,capabilities,bandForPoint}),
@@ -151,6 +174,7 @@ export function createSharedPlayerRoom({map,assets,capabilities,roomId="player-r
   const slots={...deskFrame.slots};
   for(const s of owned){
    if(Object.hasOwn(slots,s.key))continue;
+   if(catDream&&s.key==='effect:cat-dreams'){slots[s.key]=catDream.emit(f);continue;}
    if(s.id==="avatar"){
     if(f.menuOpen){slots[s.key]=inactive("original guide owns player");continue;}
     if(f.deskPose){slots[s.key]=deskAvatarEmission(deskFrame,s.band);continue;}
@@ -185,6 +209,13 @@ export function createSharedPlayerRoom({map,assets,capabilities,roomId="player-r
   return {slots,heldSlots,riders,...(locatorPasses?{locatorPasses}:{}),avatarPresented:!f.menuOpen&&f.ordinary&&riders===1};
  }
  function advance(ctx){
+  if(!catDream)return advanceOriginal(ctx);
+  if(catAdvancing){catAdvanceFailed=true;catDream.fail();catSnapshot=catScope=null;throw Error('HOLD reentrant cat dream advance');}
+  catAdvancing=true;catAdvanceFailed=false;
+  try{catDream.beginAttempt();catSnapshot=catScope=null;const result=advanceOriginal(ctx);check(!catAdvanceFailed,'HOLD nested cat dream advance failed');return result;}
+  catch(e){catDream.fail();catSnapshot=catScope=null;throw e;}finally{catAdvancing=false;}
+ }
+ function advanceOriginal(ctx){
   const c=time(ctx),u=unit(ctx);check(c.revision!==lastRevision,"Duplicate shared simulation revision");
   const dt=lastT===null?0:c.t-lastT;
   const menuOpen=overlay==="dailyDive";if(!menuOpen)heading.step(dt,!c.reduced);
@@ -208,15 +239,22 @@ export function createSharedPlayerRoom({map,assets,capabilities,roomId="player-r
    petPose,sipPose,deskPose,deskAngle:deskFrame.angle,deskCoasting:deskFrame.coasting,wii,stools,bagScale,catLayer,bagLayer,ordinary,visiblePlayer,band,drive:d,
    skipDesk,skipBag,depthActive:active.length>0&&treeMask!==false,...(treeMask!==null?{staticTreeMask:treeMask}:{}),depthIds:[...new Set(active.map(a=>a.id))],hand:petGeometry(petPose,map.boxes.cat,c.reduced)});
   lastT=c.t;lastRevision=c.revision;advances++;
-  latest=freeze({...f,...buildSlots(f,deskFrame),advances,revisionActions,wiiWake});
+  const built=buildSlots(f,deskFrame);latest=freeze({...f,...built,advances,revisionActions,wiiWake});
+  if(catDream){const row=built.slots['effect:cat-dreams'];check(row,"missing actual cat dream source slot");latest=catDream.adopt(Object.freeze({...latest,slots:Object.freeze({...latest.slots,'effect:cat-dreams':row})}));catSnapshot=catScope=null;}
   return latest;
  }
- function runtimeSnapshot(scopeKeys){
+ function runtimeSnapshot(scopeKeys){try{
   check(latest&&Array.isArray(scopeKeys),"Explicit shared player slot scope required");
   const slots={};for(const k of scopeKeys){const v=latest.slots[k];check(v&&!v.held,"HOLD shared player slot "+k+": "+v?.held);slots[k]=v;}
-  return freeze({...latest,slots});
+  if(!catDream)return freeze({...latest,slots});
+  catDream.canSnapshot();check(!catAdvancing&&new Set(scopeKeys).size===scopeKeys.length,'HOLD noncanonical cat dream scope');
+  check(owned.filter(s=>scopeKeys.includes(s.key)).map(s=>s.key).join('|')===scopeKeys.join('|'),'HOLD noncanonical cat dream scope');
+  check(scopeKeys.includes('effect:cat-dreams')&&scopeKeys.includes('effect:cat'),"exact witnessed cat scope required");
+  const signature=JSON.stringify(scopeKeys);if(catSnapshot){check(signature===catScope,"different equal-revision cat scope");return catSnapshot;}
+  const copy=freeze({...latest,slots});catSnapshot=catDream.seal(Object.freeze({...copy,slots:Object.freeze({...copy.slots,'effect:cat-dreams':latest.slots['effect:cat-dreams']})}));catScope=signature;return catSnapshot;
+ }catch(e){if(catDream){if(catAdvancing)catAdvanceFailed=true;catDream.fail();catSnapshot=catScope=null;}throw e;}
  }
  function wantsFrame(){return !!latest&&(heading.turning||!!desk.active||!!mug||!!petPose||!!player);}
  return Object.freeze({initialize:advance,advance,pointer,captureBefore,hit,activate,openOverlay,closeOverlay,resumePointer,uiPort,
-  snapshot:()=>latest,runtimeSnapshot,wantsFrame,get state(){return latest;},get overlay(){return overlay;}});
+  snapshot:()=>latest,runtimeSnapshot,wantsFrame,...(catDream?{catDreamWitness:catDream.consumer,parkCatDreamWitness(){if(catAdvancing)catAdvanceFailed=true;catDream.park();},resumeCatDreamWitness(ctx){check(!catAdvancing,'HOLD cat dream advance active');return catDream.resume(latest,ctx?.clock);},dispose(){if(catAdvancing)catAdvanceFailed=true;catDream.retire();catSnapshot=catScope=null;}}:{}),get state(){return latest;},get overlay(){return overlay;}});
 }

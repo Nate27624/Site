@@ -1,0 +1,35 @@
+name: Held actual cat dream canonical scratch source
+on:
+  push:
+    branches: [performance/native-cat-dream-joint-scratch-source-jan1]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Original54 source diagnostic and normal53 actual packed fakeGL
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir _cat-scratch
+          test "$(git rev-parse HEAD^)" = "d13d748cb030b0c9aa6a8f8ea43c4a75115b5e6e"
+          git rev-parse HEAD HEAD^{tree} | tee _cat-scratch/source.txt
+          for f in labs/world/{native-world-runtime,gpu-packed-backend,native-shared-actor-transaction,native-persistent-screen-batch,native-cat-dream-pending-geometry,native-shared-player-room,native-multi-region}.js tests/native-cat-dream-pending-geometry-source.mjs tests/native-private-responsive-runtime-source.mjs; do node --check "$f"; done
+          for t in tests/native-cat-dream-pending-geometry-source.mjs tests/native-cat-dream-controller-witness-source.mjs tests/native-shared-actor-transaction-fault-source.mjs tests/native-private-responsive-runtime-source.mjs; do node "$t" | tee "_cat-scratch/$(basename "$t").txt"; done
+          CANONICAL_ACTOR_SOURCE=1 node tests/native-private-responsive-runtime-source.mjs | tee _cat-scratch/normal-joint.txt
+          CANONICAL_ACTOR_SOURCE=1 CAT_DREAM_SOURCE=1 node tests/native-private-responsive-runtime-source.mjs | tee _cat-scratch/cat-joint-source.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-cat-dream-joint-scratch-source
+          path: _cat-scratch/
+          if-no-files-found: warn
