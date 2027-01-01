@@ -1,6 +1,7 @@
+import {ownsNativeCatDreamRoom} from "./native-multi-region.js";
 import {CAT_DREAM_CONTROLLER_CAP} from "./native-cat-dream-controller-witness.js";
 import {isCatDreamControllerWitness} from "./native-shared-player-room.js";
-import {compileNativeScene,createNativeScenePlan,nativeSceneRequirements} from "./native-scene-order.js";
+import {compileNativeScene,compileScopedNativeScene,createNativeScenePlan,nativeSceneRequirements} from "./native-scene-order.js";
 import {createNativeFrameScheduler,createNativeProfiler} from "./native-frame-lifecycle.js";
 import {NATIVE_ASSET_ALIASES,PROVIDER_ASSETS} from "./native-asset-contract.js";
 import {FULL_NATIVE_EFFECTS,FULL_NATIVE_HOOKS,FULL_NATIVE_PLATES,FULL_NATIVE_INPUT_ORDER,NATIVE_ROUTE_ASSETS} from "./native-world-contract.js";
@@ -89,6 +90,7 @@ export function createNativeWorldRuntime(options){
   now=()=>performance.now(),wallNow=()=>Date.now(),reduced=()=>false,isInputBlocked,uiFactory=null,stepMs=1000/60,maxDelta=50,
   profile=false,onError=()=>{},debugTrace=false,debugInputQueue=false,maxQueuedInputs=256,independentMonitorClick=false,persistentScreenRaster=false,typedLoungeGestures=false,catDreamSourceComposeOnly=false}=options;
  require(typeof catDreamSourceComposeOnly==='boolean'&&assembly.capabilities.includes(CAT_DREAM_CONTROLLER_CAP)===catDreamSourceComposeOnly,'HOLD cat dream scope is source-compose only');
+ if(catDreamSourceComposeOnly)require(rawFixture?.compile===compileScopedNativeScene&&rawFixture.slotKeys.length===54&&rawFixture.slotKeys.includes('effect:cat-dreams'),'HOLD exact actual scoped compiler and 54-slot fixture');
  const fixture=rawFixture?freeze({...rawFixture,inputKeys:freeze([...rawFixture.inputKeys]),slotKeys:freeze([...rawFixture.slotKeys]),effects:freeze([...(rawFixture.effects??[])]),hooks:freeze([...(rawFixture.hooks??[])]),routes:freeze([...(rawFixture.routes??[])])}):null;
  const copyDecl=table=>freeze(Object.fromEntries(Object.entries(table).map(([id,b])=>[id,freeze({...b,requires:freeze([...b.requires]),assetKeys:freeze([...b.assetKeys])})])));
  const effectDecl=copyDecl(rawEffects),hookDecl=copyDecl(rawHooks),factories=freeze(Object.fromEntries(Object.entries(rawOwners).map(([id,b])=>[id,freeze({create:b.create})]))),routes=freeze(Object.fromEntries(Object.entries(rawRoutes).map(([id,b])=>[id,freeze({...b,assetKeys:freeze([...b.assetKeys])})])));
@@ -109,7 +111,7 @@ export function createNativeWorldRuntime(options){
  function revokeDream(){dreamCompose=null;}
  function parkDream(){if(catDreamSourceComposeOnly){revokeDream();dreamVisibility++;roomInstances[pointerOwner]?.parkCatDreamWitness?.();}}
  function resumeDream(){if(catDreamSourceComposeOnly&&frame){roomInstances[pointerOwner].resumeCatDreamWitness({clock:{revision:frame.revision,t:frame.t,reduced:frame.reduced,visible:true}});}}
- function consumeCatDreamCompose(){if(!catDreamSourceComposeOnly||hidden()||disposed||status!=='ready'||uiDirty||viewDirty||queue.length||!dreamCompose)return null;const row=dreamCompose;revokeDream();return row.frame===frame&&row.view===lastView&&row.backendGeneration===backendGeneration&&row.visibilityGeneration===dreamVisibility&&roomInstances[pointerOwner].ownsCatDreamRoom(frame.rooms[pointerOwner])?row:null;}
+ function consumeCatDreamCompose(){if(!catDreamSourceComposeOnly||hidden()||disposed||status!=='ready'||uiDirty||viewDirty||queue.length||!dreamCompose)return null;const row=dreamCompose;revokeDream();return row.frame===frame&&row.view===lastView&&row.backendGeneration===backendGeneration&&row.visibilityGeneration===dreamVisibility&&ownsNativeCatDreamRoom(roomInstances[pointerOwner],frame.rooms[pointerOwner])?row:null;}
  let readyResolve,readyReject;const ready=new Promise((r,j)=>{readyResolve=r;readyReject=j;});
  // Suppress unhandled rejection for a caller that only observes status.
  ready.catch(()=>{});
@@ -226,7 +228,7 @@ export function createNativeWorldRuntime(options){
   require(out&&Array.isArray(out.commands)&&out.commands.length<=assembly.maxCommands,"Invalid native compositor output");
   gate();if(catDreamSourceComposeOnly){
    const owner=roomInstances[pointerOwner],room=frame.rooms[pointerOwner],w=owner?.catDreamWitness,p=view.projection,max=Math.sqrt(2100000/(1344*862));
-   require(isCatDreamControllerWitness(w)&&owner.ownsCatDreamRoom(room)&&Object.isFrozen(frame)&&Object.isFrozen(view)&&p.length===4&&p.every(Number.isFinite)&&p[0]>0&&p[1]>0&&p[0]<=max+1e-12&&p[1]<=max+1e-12,"HOLD exact source frame/view identity");
+   require(isCatDreamControllerWitness(w)&&ownsNativeCatDreamRoom(owner,room)&&Object.isFrozen(frame)&&Object.isFrozen(view)&&p.length===4&&p.every(Number.isFinite)&&p[0]>0&&p[1]>0&&p[0]<=max+1e-12&&p[1]<=max+1e-12,"HOLD exact source frame/view identity");
    const dream=room.slots["effect:cat-dreams"].commands[0],cat=room.slots["effect:cat"].commands;const at=out.commands.indexOf(dream);
    require(w.ownsDescriptor(dream)&&out.commands.filter(c=>c.kind==="native-cat-dream-source").length===1&&at>=cat.length&&cat.every((c,i)=>out.commands[at-cat.length+i]===c),"HOLD compiled cat then dream order");
    dreamCompose=freeze({frame,view,commands:plainFrozen(out.commands.slice()),descriptor:dream,backendGeneration,visibilityGeneration:dreamVisibility,revision:frame.revision,sourceOnly:true});dreamCompositions++;

@@ -124,6 +124,8 @@ export function projectedMugTargets(map,assets,units=[.27,1,1.3]){
   }yes(best,"No exact projected mug source hit "+m.name);out["mug-"+m.name]=freeze(best);
  }return freeze(out);
 }
+const catDreamRoomAuthority=new WeakMap();
+export function ownsNativeCatDreamRoom(owner,room){const proof=catDreamRoomAuthority.get(owner);return !!proof&&proof.owns(room);}
 function scopedPlayer(setup,{includeUi=false,includeProjectedCat=false,includeProjectedMug=false,includeLibrary=false,includeOrdinaryWorldPointer=false,includeStaticTreeLocator=false,includeTypedWii=false,includeCatDreamWitness=false,libraryBridge=null,...bindingPort}={}){
  const {map,assets,slotKeys}=setup,bandForPoint=createSharedBandResolver(map),locator=locatorPort(map,assets,bandForPoint),depth=prepareDepthOcclusion(map.depthOcclusion,mask(assets,"depthBytes"));
  const staticTreeMask=includeStaticTreeLocator?makeStaticTreeMask(depth,locator):null;
@@ -181,7 +183,8 @@ function scopedPlayer(setup,{includeUi=false,includeProjectedCat=false,includePr
  // guard and actual cursor witness: an avatar held at the prior point must
  // never hide the native cursor at a different unsupported pointer.
  const uiPort=freeze({...shared.uiPort,resume(p,ctx){const q=Array.isArray(p)?p:p?.point;if(!motionAllowed({point:q,unit:ctx.view.unit},ctx)){if(includeOrdinaryWorldPointer)shared.pointer({type:"pointerleave"},null,ctx);pointerInScope=false;blocked++;lastHold=q?.slice()??null;return false;}shared.uiPort.resume(p,ctx);pointerInScope=true;return true;},avatarPresented:frame=>pointerInScope&&shared.uiPort.avatarPresented(frame)});
- return {initialize:shared.initialize,advance:shared.advance,pointer,captureBefore:shared.captureBefore,hit,activate,snapshot,wantsFrame,uiPort,...(typed?{typedGestureProvider:typed.port,dispose:includeCatDreamWitness?()=>{typed.dispose();shared.dispose();}:typed.dispose}:{}),...(includeCatDreamWitness?{catDreamWitness:shared.catDreamWitness,ownsCatDreamRoom:r=>r===witnessedRoom&&shared.catDreamWitness.ownsFrame(witnessedSource),parkCatDreamWitness:shared.parkCatDreamWitness,resumeCatDreamWitness:shared.resumeCatDreamWitness}:{})};
+ const result={initialize:shared.initialize,advance:shared.advance,pointer,captureBefore:shared.captureBefore,hit,activate,snapshot,wantsFrame,uiPort,...(typed?{typedGestureProvider:typed.port,dispose:includeCatDreamWitness?()=>{typed.dispose();shared.dispose();}:typed.dispose}:{}),...(includeCatDreamWitness?{catDreamWitness:shared.catDreamWitness,parkCatDreamWitness:shared.parkCatDreamWitness,resumeCatDreamWitness:shared.resumeCatDreamWitness}:{})};
+ if(includeCatDreamWitness)catDreamRoomAuthority.set(result,Object.freeze({owns:r=>r===witnessedRoom&&shared.catDreamWitness.ownsFrame(witnessedSource)}));return result;
 }
 function kitchenRoom({map,assets,slotKeys}){
  const actor=createKitchenActors(map.kitchenActors),tokens=spriteTokens(assets.textureSizes),g=createSpriteRecorder(tokens);
@@ -239,7 +242,7 @@ export function createMultiRegionAssembly(map,{observe=null,includeUi=false,incl
  const libraryBridges=new WeakMap(),mediaBridges=new WeakMap();
  const mediaBridgeFor=setup=>{if(!mediaBridges.has(setup))mediaBridges.set(setup,{});return mediaBridges.get(setup);};
  function bridgeFor(setup){let b=libraryBridges.get(setup);if(!b){b={pointer:null,allowed:null};libraryBridges.set(setup,b);}return b;}
- const owner=(id,make)=>freeze({create(setup){const r=make(setup);return observe?{...r,snapshot(ctx){const s=r.snapshot(ctx);observe(id,structuredClone(s),ctx.clock);return s;}}:r;}});
+ const owner=(id,make)=>freeze({create(setup){const r=make(setup);if(!observe)return r;const wrapped={...r,snapshot(ctx){const s=r.snapshot(ctx);observe(id,structuredClone(s),ctx.clock);return s;}};const proof=catDreamRoomAuthority.get(r);if(proof)catDreamRoomAuthority.set(wrapped,proof);return wrapped;}});
  const mailEffects=includeUi?Object.fromEntries(MAIL_IDS.map(id=>[id,binding("mailbox-ui",id,["sprite","sprite-parent-clip"],{mailbox:3,"mail-door":1,"mail-flag":4,"mail-letter":6}[id])])):{};
  const catEffects=includeProjectedCat?{"cat":binding("player-room","cat",["sprite","shape","sprite-parent-clip","projected-authored-target"],8),"coffee-table":binding("player-room","coffee-table",["sprite"],2),"beanbag":binding("player-room","beanbag",["sprite"],2)}:{};
  const mugEffects=includeProjectedMug?{...(!includeProjectedCat?{"cat":binding("player-room","cat",["sprite","sprite-parent-clip"],2),"beanbag":binding("player-room","beanbag",["sprite"],2)}:{}),"coffee-table":binding("player-room","coffee-table",["sprite","projected-authored-target"],5)}:{};
