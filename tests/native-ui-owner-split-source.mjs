@@ -30,41 +30,48 @@ function event(n,type,props={}){
  return e;
 }
 function fixture(open="dailyDive"){
- let now=1,seq=0;globalThis.performance={now:()=>now};globalThis.MutationObserver=Observer;
+ let now=1,seq=0,publicationToken=null,publicationWitness=null,mailSealed=false,dailySealed=false,guideSucceeded=false;globalThis.performance={now:()=>now};globalThis.MutationObserver=Observer;
  const trace=[],frames=new Map(),stale=[],micro=[];
  const mh=new El("host"),mr=new El("root",mh),md=new El("dialog",mr),field=new El("field",md),button=new El("button"),save=new El("button",md);
  field.value="memory draft";const draft={id:"draft",created:1,body:field.value};field.selectionStart=2;field.selectionEnd=5;field.scrollTop=12;
  const dh=new El("host"),dr=new El("root",dh),dd=new El("dialog",dr),tr=new El("button",dr),tail=new El("tail",dr),link=new El("link",dd);
  let writes=0,closes=0,links=0,reads=0,reset=0,guideFrames=0,syncFail=false,guideThrow=false,layoutMail=0,layoutDive=0;
- const arb=createNativeUiArbiter({clock:()=>now,reduce:{matches:false},releaseWorldInput:()=>{},resumeWorldPointer:()=>trace.push("world-resume"),queueMicro:fn=>micro.push(fn),viewSuspension:true,requireHostRelease:true,eventClock:()=>now});
+ const arb=createNativeUiArbiter({clock:()=>now,reduce:{matches:false},releaseWorldInput:()=>{},resumeWorldPointer:()=>trace.push("world-resume"),queueMicro:fn=>micro.push(fn),viewSuspension:true,requireHostRelease:true,eventClock:()=>now,authorizeHostPublication:(token,witness,epoch)=>token===publicationToken&&witness===publicationWitness&&!!witness&&witness.epoch===epoch&&mailSealed&&dailySealed&&guideSucceeded});
  arb.attach(()=>dd.open,()=>md.open);const ap=arb.viewSuspension;
  const auth=(token,epoch)=>ap.ownsCommittedAuthority(token,epoch);
- const mailbox=createMailboxViewSuspension({host:mh,root:mr,dialog:md,fields:[field],scrollElements:[md,field],requireSceneButton:true,active:()=>draft,onClose:()=>closes++,sync:strict=>{assert(strict);reads++;return !syncFail;},authorizeRelease:auth,hostInputAllowed:ap.hostInputAllowed});
+ const mailbox=createMailboxViewSuspension({host:mh,root:mr,dialog:md,fields:[field],scrollElements:[md,field],requireSceneButton:true,active:()=>draft,onClose:()=>closes++,sync:strict=>{assert(strict);reads++;return !syncFail;},authorizeRelease:auth,hostInputAllowed:ap.hostInputAllowed,hostInputFloor:ap.hostInputFloor});
  const mp=mailbox.port;assert(mp.attachSceneButton(button));
- const daily=createDailyDiveViewSuspension({host:dh,shadow:dr,menu:dd,trigger:tr,tail,queueFrame:fn=>{const id=++seq;frames.set(id,fn);return id;},cancelFrame:id=>{if(frames.has(id))stale.push(frames.get(id));frames.delete(id);},authorizeRelease:auth,hostInputAllowed:ap.hostInputAllowed,
+ const daily=createDailyDiveViewSuspension({host:dh,shadow:dr,menu:dd,trigger:tr,tail,queueFrame:fn=>{const id=++seq;frames.set(id,fn);return id;},cancelFrame:id=>{if(frames.has(id))stale.push(frames.get(id));frames.delete(id);},authorizeRelease:auth,hostInputAllowed:ap.hostInputAllowed,hostInputFloor:ap.hostInputFloor,
   ports:{settleAccepted:()=>true,stable:()=>true,suspend:()=>{},layout:()=>{layoutDive++;},resume:()=>{reset++;if(guideThrow)throw Error("guide resume");if(dd.open)daily.frame(()=>guideFrames++);}}});
  const initial=ap.inputAuthority();
  if(open){assert(arb.request(open,initial));if(open==="mailbox"){md.open=true;mailbox.opened();field.focus();}else{dd.open=true;link.focus();}arb.opened(open,initial);}
  else tr.focus();
  function direct(el,type,props){const e=event(el,type,props);if(!e.defaultPrevented){if(el===save)writes++;if(el===link&&type==="click")links++;}return e;}
- function hold(epoch){ap.holdFailed(epoch);mp.holdFailed(epoch);daily.holdFailed(epoch);return false;}
+ function hold(epoch){publicationToken=publicationWitness=null;mailSealed=dailySealed=guideSucceeded=false;ap.holdFailed(epoch);mp.holdFailed(epoch);daily.holdFailed(epoch);return false;}
  function begin(epoch){
+  publicationToken=publicationWitness=null;mailSealed=dailySealed=guideSucceeded=false;
   assert(mp.quiesceCommitted(epoch));assert(daily.quiesceCommitted(epoch));assert(ap.quiesceCommitted(epoch));assert(mp.canSuspend(epoch));assert(daily.canSuspend(epoch));assert(ap.suspendView(epoch));assert(mp.suspendView(epoch));assert(daily.suspendView(epoch));assert(mp.layoutLocked(epoch,{left:1,top:2,width:3,height:4}));layoutMail++;assert(daily.layoutLocked(epoch));return epoch;
  }
  function blockers(){assert(arb.blocked());assert(!mailbox.allowsActions());assert(!daily.allowsInput());assert(direct(save,"click").defaultPrevented);assert(direct(link,"click").defaultPrevented);assert(direct(field,"beforeinput").defaultPrevented);assert.equal(writes,0);assert.equal(links,0);assert.equal(reset,0);assert.equal(guideFrames,0);}
  function ready(mt,dt){return mp.readyToCommit(mt)&&daily.readyToCommit(dt);}
+ function finishSeals(mt,dt,authority){
+  publicationToken=authority;guideSucceeded=daily.startCommittedGuide(dt);if(!guideSucceeded)return false;
+  mailSealed=mp.sealPrepared(mt);if(!mailSealed)return false;dailySealed=daily.sealPrepared(dt);if(!dailySealed)return false;
+  publicationWitness=Object.freeze({epoch:authority.epoch});return true;
+ }
+ function publish(authority){const ok=ap.publishHostRelease(authority,publicationWitness);if(ok){publicationToken=publicationWitness=null;}return ok;}
  function release(mt,dt,epoch){
   try{
   if(!mp.readyToRelease(mt)||!daily.readyToRelease(dt))return hold(epoch);
   now++;if(!ap.resumeAfterGuard(epoch))return hold(epoch);const authority=ap.inputAuthority();
   if(!mp.releasePrepared(mt,authority)||!daily.releasePrepared(dt,authority))return hold(epoch);
   assert(arb.blocked()&&ap.snapshot().hostHeld);assert(direct(save,"click").defaultPrevented&&direct(link,"click").defaultPrevented);
-  if(!daily.startCommittedGuide(dt)||!mp.sealPrepared(mt)||!daily.sealPrepared(dt))return hold(epoch);
+  if(!finishSeals(mt,dt,authority))return hold(epoch);
   assert(arb.blocked()&&ap.snapshot().hostHeld);assert(direct(save,"click").defaultPrevented&&direct(link,"click").defaultPrevented);
-  assert(!ap.publishHostRelease(Object.freeze({...authority})));if(!ap.publishHostRelease(authority))return hold(epoch);return true;
+  assert(!ap.publishHostRelease(authority));assert(!ap.publishHostRelease(Object.freeze({...authority}),publicationWitness));if(!publish(authority))return hold(epoch);return true;
   }catch{return hold(epoch);}
  }
- return {arb,ap,mp,daily,draft,field,md,dd,mh,dh,tr,link,button,save,direct,hold,begin,ready,release,blockers,initial,frames,stale,trace,deferMailboxStorage:mailbox.deferStorage,setReadFailure:v=>syncFail=v,failGuide:()=>guideThrow=true,
+ return {arb,ap,mp,daily,draft,field,md,dd,mh,dh,tr,link,button,save,direct,hold,begin,ready,release,finishSeals,publish,advanceTime:ms=>{now+=ms;},blockers,initial,frames,stale,trace,deferMailboxStorage:mailbox.deferStorage,setReadFailure:v=>syncFail=v,failGuide:()=>guideThrow=true,
   get writes(){return writes},get links(){return links},get closes(){return closes},get reset(){return reset},get reads(){return reads},get guideFrames(){return guideFrames},get layouts(){return [layoutMail,layoutDive]},
   flush(){for(const fn of frames.values())fn(now);frames.clear();},dispose(){mailbox.dispose();daily.dispose();}};
 }
@@ -146,6 +153,32 @@ console.log("PASS outer host interlock: exact arbiter token during both owner re
 // and cancels pending guide without synthesizing a reopen.
 {
  const f=fixture();f.begin(1);const dt=f.daily.prepareResumeAfterGuard(1),mt=f.mp.prepareResumeAfterGuard(1);assert(f.ready(mt,dt));assert(f.mp.commitPrepared(mt)&&f.daily.commitPrepared(dt));assert(f.mp.readyToRelease(mt)&&f.daily.readyToRelease(dt));assert(f.ap.resumeAfterGuard(1));const auth=f.ap.inputAuthority();
- assert(f.mp.releasePrepared(mt,auth)&&f.daily.releasePrepared(dt,auth));assert(f.daily.startCommittedGuide(dt));assert(f.mp.sealPrepared(mt)&&f.daily.sealPrepared(dt));assert(f.ap.snapshot().hostHeld);
- f.dd.open=false;assert(!f.ap.publishHostRelease(auth));f.hold(1);held(f);assert(!f.dd.open);f.dispose();
+ assert(f.mp.releasePrepared(mt,auth)&&f.daily.releasePrepared(dt,auth));assert(f.finishSeals(mt,dt,auth));assert(f.ap.snapshot().hostHeld);
+ f.dd.open=false;assert(!f.publish(auth));f.hold(1);held(f);assert(!f.dd.open);f.dispose();
 }
+
+// Publication uses a coordinator-only proof and a NEW receipt authority.
+// A trusted event created after release authority minted but before final
+// host publication cannot become a new action merely because delivery is late.
+{
+ const f=fixture(null);f.begin(1);const dt=f.daily.prepareResumeAfterGuard(1),mt=f.mp.prepareResumeAfterGuard(1);assert(f.ready(mt,dt));assert(f.mp.commitPrepared(mt)&&f.daily.commitPrepared(dt));assert(f.mp.readyToRelease(mt)&&f.daily.readyToRelease(dt));assert(f.ap.resumeAfterGuard(1));const release=f.ap.inputAuthority(),minted=release.committedAt;
+ f.advanceTime(1);const queued=performance.now();assert(queued>minted);
+ assert(f.mp.releasePrepared(mt,release)&&f.daily.releasePrepared(dt,release));assert(!f.ap.publishHostRelease(release));assert(!f.ap.publishHostRelease(release,Object.freeze({epoch:1})));
+ assert(f.finishSeals(mt,dt,release));f.advanceTime(1);assert(!f.ap.publishHostRelease(release));assert(f.publish(release));const receipt=f.ap.inputAuthority();assert(receipt!==release);assert(receipt.committedAt>queued);assert.equal(f.ap.hostInputFloor(1),receipt.committedAt);assert(!f.ap.ownsCommittedAuthority(receipt,1));
+ f.advanceTime(1);const move={type:"pointermove",isTrusted:true,timeStamp:performance.now(),movementX:1,movementY:0};
+ assert(!f.ap.admitInput(release,move));assert(!f.ap.admitInput(receipt,{...move,timeStamp:queued}));assert(!f.ap.admitInput(receipt,{...move,timeStamp:receipt.committedAt}));assert(!f.ap.admitInput(receipt,{...move,timeStamp:performance.now()+100}));assert(f.ap.admitInput(receipt,move));
+ assert(f.direct(f.save,"pointerdown",{timeStamp:queued}).defaultPrevented);assert(f.direct(f.save,"keydown",{key:"Enter",timeStamp:queued}).defaultPrevented);assert(f.direct(f.field,"beforeinput",{timeStamp:queued}).defaultPrevented);
+ assert(f.direct(f.link,"pointermove",{movementX:1,movementY:0,timeStamp:queued}).defaultPrevented);assert(f.direct(f.link,"click",{timeStamp:queued}).defaultPrevented);assert(f.direct(f.link,"focus",{timeStamp:queued}).defaultPrevented);
+ // Direct owner fresh actual movement uses the final floor as well.
+ assert(!f.direct(f.link,"pointermove",{movementX:1,movementY:0,timeStamp:performance.now()}).defaultPrevented);
+ assert.equal(f.writes,0);assert.equal(f.links,0);f.dispose();
+}
+// Terminal hold BEFORE any arbiter suspend, including an original modal
+// already mounted and a retained draft. No new authority or old resume.
+{
+ const f=fixture("mailbox");const old=f.initial;f.hold(1);held(f);assert(f.md.open);assert(!f.ap.resumeAfterGuard(1));assert(!f.arb.request("dailyDive",old));assert(!f.arb.resume(4,5,old));assert.equal(f.ap.inputAuthority(),null);assert.equal(f.field.value,"memory draft");assert(f.direct(f.save,"click").defaultPrevented);f.dispose();
+}
+{
+ const f=fixture();assert(f.mp.quiesceCommitted(2));assert(f.daily.quiesceCommitted(2));assert(f.ap.quiesceCommitted(2));f.hold(2);held(f);assert(f.dd.open);assert(!f.ap.suspendView(2));assert(!f.ap.resumeAfterGuard(2));assert.equal(f.reset,0);f.dispose();
+}
+console.log("PASS final host publication floor and private proof: interlock-born trusted event rejected by both owners/scene, new receipt token, pre-suspend fatal hold");

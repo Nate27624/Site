@@ -1,0 +1,33 @@
+name: Optional UI final publication input floor source
+on:
+  push:
+    branches: [performance/native-ui-final-publication-floor-source-jan1]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact optional owner final publication source floor contracts
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir _ui-final-floor
+          test "$(git rev-parse HEAD^)" = f9de061528bd44fca976ff7e9c5e7eed9eda05a8
+          test "$(git rev-parse HEAD^^{tree})" = ba07eba305acc39caba031d84d62f92695d3f8da
+          git rev-parse HEAD HEAD^{tree} | tee _ui-final-floor/source.txt
+          for f in src/ui/{mailbox,mailbox-view-suspension,daily-deep-dive,daily-dive-view-suspension}.js labs/world/{native-daily-dive,native-ui-bridge}.js; do node --check "$f"; done
+          for t in tests/mailbox-drafts.mjs tests/native-ui-mailbox-room.mjs tests/mailbox-view-suspension-source.mjs tests/daily-dive-view-suspension-source.mjs tests/native-ui-view-arbiter-source.mjs tests/native-ui-view-coordinator-contract.mjs tests/native-ui-owner-split-source.mjs; do node "$t" | tee "_ui-final-floor/$(basename "$t").txt"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-ui-final-publication-floor-source
+          path: _ui-final-floor/

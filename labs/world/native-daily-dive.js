@@ -2,7 +2,7 @@
 // artwork is the guide while the dialog is open, not another hidden scene.
 import {initializeDailyDive} from "../../src/ui/daily-deep-dive.js";
 import {createCursorView} from "../../src/player/presentation/cursor-view.js";
-export function mountWorldDailyDive({heading,frameQueue,location,move,resume,geometry,onOpen,onClose,onOpenRequest,onOpenError,canOpen,reduce,resolveAsset,observeInput=null,viewSuspension=false,admitWorldMove=null,authorizeViewRelease=null,hostInputAllowed=null}){
+export function mountWorldDailyDive({heading,frameQueue,location,move,resume,geometry,onOpen,onClose,onOpenRequest,onOpenError,canOpen,reduce,resolveAsset,observeInput=null,viewSuspension=false,admitWorldMove=null,authorizeViewRelease=null,hostInputAllowed=null,hostInputFloor=null}){
  const stage=document.createElement("div");
  stage.id="world-ui-stage";
  stage.style.cssText="position:absolute;pointer-events:none;z-index:2";
@@ -28,7 +28,7 @@ export function mountWorldDailyDive({heading,frameQueue,location,move,resume,geo
   sceneStage:stage,resolveAsset,
   createAvatar:()=>createCursorView().querySelector(".pointer-pal"),
   queueFrame:fn=>frameQueue.request(fn),cancelFrame:id=>frameQueue.cancel(id),
-  onOpenRequest,onOpenError,canOpen,cacheGuideGeometry:true,observeInput,viewSuspension,authorizeCommittedMotion:admitWorldMove,authorizeViewRelease,hostInputAllowed,onViewResume(){previousTime=null;},
+  onOpenRequest,onOpenError,canOpen,cacheGuideGeometry:true,observeInput,viewSuspension,authorizeCommittedMotion:admitWorldMove,authorizeViewRelease,hostInputAllowed,hostInputFloor,onViewResume(){previousTime=null;},
   onOpen(){previousTime=null;onOpen();},
   onClose(){previousTime=null;onClose();},
  });

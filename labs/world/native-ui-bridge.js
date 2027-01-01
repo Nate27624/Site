@@ -5,7 +5,7 @@ import {mountWorldDailyDive} from "./native-daily-dive.js";
 import {initializeMailbox} from "../../src/ui/mailbox.js";
 import {createNativeMailboxHit} from "./native-mailbox-provider.js";
 
-export function createNativeUiArbiter({clock,reduce,releaseWorldInput,resumeWorldPointer,report=()=>{},queueMicro=queueMicrotask,viewSuspension=false,requireHostRelease=false,eventClock=()=>performance.now()}){
+export function createNativeUiArbiter({clock,reduce,releaseWorldInput,resumeWorldPointer,report=()=>{},queueMicro=queueMicrotask,viewSuspension=false,requireHostRelease=false,authorizeHostPublication=null,eventClock=()=>performance.now()}){
  let readDive=()=>false,readMail=()=>false,owner=null,pending=null,mailOpenedAt=null,motionAt=null,attached=false,queued=false;
  // Optional source host contract only. No current bridge selects it.
  let viewEpoch=-1,viewTicket=null,viewLocked=false,viewFailed=false,lockedOwner=null,hostHeld=false,serial=0,guardAt=-Infinity,inputAuthority=Object.freeze({epoch:-1,committedAt:-Infinity});
@@ -78,7 +78,13 @@ export function createNativeUiArbiter({clock,reduce,releaseWorldInput,resumeWorl
   viewEpoch=next;viewTicket=null;viewLocked=true;hostHeld=!!requireHostRelease;lockedOwner=owner;serial++;queued=false;inputAuthority=null;return true;
  }
  function failLocked(next){if(viewSuspension&&viewLocked&&next===viewEpoch){viewFailed=true;hostHeld=!!requireHostRelease;serial++;queued=false;inputAuthority=null;return true;}return false;}
- function holdFailed(next){if(!viewSuspension||next!==viewEpoch||viewEpoch<0)return false;viewLocked=true;viewFailed=true;hostHeld=!!requireHostRelease;lockedOwner=owner;serial++;queued=false;inputAuthority=null;return true;}
+ function holdFailed(next){
+  if(!viewSuspension||!Number.isSafeInteger(next)||next<0||next<viewEpoch)return false;
+  // A fatal preflight/quiesce failure can precede any actual suspension.
+  // Lock the current old owner without minting authority or replaying any
+  // pending accepted resume/close. Hold a later generation terminally too.
+  viewEpoch=next;viewTicket=null;viewLocked=true;viewFailed=true;hostHeld=!!requireHostRelease;lockedOwner=owner;serial++;queued=false;pending=null;resumePoint=null;inputAuthority=null;return true;
+ }
  function resumeAfterGuard(next){
   if(!viewSuspension||!viewLocked||viewFailed||next!==viewEpoch||owner!==lockedOwner||actual()!==lockedOwner||pending||resumePoint){if(viewLocked&&next===viewEpoch)viewFailed=true;return false;}
   guardAt=eventClock();if(!Number.isFinite(guardAt)){viewFailed=true;return false;}
@@ -93,11 +99,17 @@ export function createNativeUiArbiter({clock,reduce,releaseWorldInput,resumeWorl
   if(e.type==="pointermove")return Number.isFinite(e.movementX)&&Number.isFinite(e.movementY)&&!!(e.movementX||e.movementY);
   return ["pointerdown","pointerup","click","auxclick","keydown","keyup","beforeinput"].includes(e.type);
  }
- function publishHostRelease(token){
-  if(!viewSuspension||!requireHostRelease||!hostHeld||!allowed()||token!==inputAuthority||!token||token.epoch!==viewEpoch||pending||resumePoint||actual()!==owner||owner!==lockedOwner)return false;
-  hostHeld=false;return true;
+ function publishHostRelease(token,witness){
+  if(!viewSuspension||!requireHostRelease||!hostHeld||!allowed()||token!==inputAuthority||!token||token.epoch!==viewEpoch||pending||resumePoint||actual()!==owner||owner!==lockedOwner||typeof authorizeHostPublication!=="function"||!witness||typeof witness!=="object")return false;
+  // Only the private coordinator can attest both seals and successful
+  // guide start. Raw committed release authority alone is insufficient.
+  let at;try{if(authorizeHostPublication(token,witness,viewEpoch)!==true)return false;at=eventClock();}catch{return false;}
+  if(!Number.isFinite(at)||at<guardAt||!hostHeld||!allowed()||token!==inputAuthority||pending||resumePoint||actual()!==owner||owner!==lockedOwner)return false;
+  // Events born during the interlock must not cross final publication.
+  // Replace the release-only token by a fresh receipt authority and floor.
+  guardAt=at;inputAuthority=Object.freeze({epoch:viewEpoch,committedAt:at});hostHeld=false;return true;
  }
- const viewPort=viewSuspension?Object.freeze({quiesceCommitted,suspendView,resumeAfterGuard,failLocked,holdFailed,publishHostRelease,hostInputAllowed:hostAllows,inputAuthority:()=>allowed()?inputAuthority:null,ownsCommittedAuthority:(token,epoch)=>allowed()&&!!token&&token===inputAuthority&&epoch===viewEpoch&&epoch>=0,admitInput,snapshot:()=>Object.freeze({epoch:viewEpoch,locked:viewLocked,failed:viewFailed,hostHeld,owner,pending,queued,hasResume:!!resumePoint})}):null;
+ const viewPort=viewSuspension?Object.freeze({quiesceCommitted,suspendView,resumeAfterGuard,failLocked,holdFailed,publishHostRelease,hostInputAllowed:hostAllows,hostInputFloor:epoch=>hostAllows()&&epoch===viewEpoch&&epoch>=0?guardAt:null,inputAuthority:()=>allowed()?inputAuthority:null,ownsCommittedAuthority:(token,epoch)=>allowed()&&(!requireHostRelease||hostHeld)&&!!token&&token===inputAuthority&&epoch===viewEpoch&&epoch>=0,admitInput,snapshot:()=>Object.freeze({epoch:viewEpoch,locked:viewLocked,failed:viewFailed,hostHeld,owner,pending,queued,hasResume:!!resumePoint})}):null;
  return {attach,request,opened,failed,canOpen,resume,scheduleReconcile,snapshot,blocked:()=>!hostAllows()||!!actual()||!!pending,...(viewPort?{viewSuspension:viewPort}:{})};
 }
 
