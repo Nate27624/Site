@@ -1,0 +1,65 @@
+name: One private genuine Wii outcome and alpha attribution
+on:
+  push:
+    branches: [audit/packed-yuv-sky-wii-outcome-alpha-fixed-trigger]
+permissions:
+  contents: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    container: debian:13
+    timeout-minutes: 10
+    steps:
+      - run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates curl python3 libwebp7
+          dpkg-query -W libwebp7 zlib1g python3
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          set -eu
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          node --input-type=module --check < labs/world/native-wii-outcome-alpha-entry.js
+          python3 -c "import ast,pathlib;ast.parse(pathlib.Path('tools/world_native_wii_outcome_alpha.py').read_text())"
+          npm ci --ignore-scripts
+          python3 -u tools/stage_native_wii_outcome_alpha.py . _outcome-stage
+          python3 -u tools/stage_native_wii_outcome_alpha.py . _outcome-stage --verify-only
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-wii-outcome-stage
+          path: _outcome-stage/
+          if-no-files-found: error
+  actual:
+    needs: stage
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-wii-outcome-stage
+          path: _outcome-stage/
+      - name: One compact actual genuine Wii outcome and alpha attribution
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/world_native_wii_outcome_alpha.py --stage-package _outcome-stage --out _outcome-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-wii-outcome-evidence
+          path: _outcome-evidence/
+          if-no-files-found: warn
