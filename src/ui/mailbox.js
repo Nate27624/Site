@@ -133,9 +133,9 @@ export function initializeMailbox({stage=document.getElementById('layered-stage'
  $('#write').onclick=()=>{refresh();write()};$('#inbox').onclick=()=>show(null);
  $('#drafts').onclick=()=>{refresh();drafts.length?show(drafts[0]):write()};
  function closeMailbox(mode,inputTime=null){if(eventProfile)eventProfile.begin('mailbox','close',inputTime,mode);const at=eventProfile?.stamp();dialog.close();eventProfile?.phase('mailbox','close-modal',at);}
- $('#close').onclick=e=>closeMailbox('mouse',e?.timeStamp);
+ $('#close').onclick=e=>closeMailbox(e?.detail?'mouse':'keyboard',e?.isTrusted===true?e.timeStamp:null);
  dialog.addEventListener('click',e=>{if(e.target===dialog){
-  const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeMailbox('backdrop',e.timeStamp);
+  const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeMailbox('backdrop',e.isTrusted===true?e.timeStamp:null);
  }});
  function openMailbox(){
   if(dialog.open)return;
@@ -147,8 +147,8 @@ export function initializeMailbox({stage=document.getElementById('layered-stage'
   const modalAt=eventProfile?.stamp();dialog.showModal();eventProfile?.phase('mailbox','show-modal',modalAt);onOpen();
  }
  stage.addEventListener('open-mailbox',openMailbox);
- const cancelProfile=e=>eventProfile?.begin('mailbox','close',e.timeStamp,'escape');
- const closeListener=eventProfile?e=>{if(eventProfile.action('mailbox')!=='close')eventProfile.begin('mailbox','close',e.timeStamp,'native');onClose(e);}:onClose;
+ const cancelProfile=e=>eventProfile?.begin('mailbox','close',e.isTrusted===true?e.timeStamp:null,'escape');
+ const closeListener=eventProfile?e=>{if(eventProfile.action('mailbox')!=='close')eventProfile.begin('mailbox','close',null,'native');onClose(e);}:onClose;
  if(eventProfile)dialog.addEventListener('cancel',cancelProfile);
  dialog.addEventListener('close',closeListener);
  return {isOpen:()=>dialog.open,close:()=>{if(dialog.open)closeMailbox('api')},dispose(){window.removeEventListener('storage',storage);stage.removeEventListener('open-mailbox',openMailbox);dialog.removeEventListener('close',closeListener);if(eventProfile)dialog.removeEventListener('cancel',cancelProfile);eventProfile?.abort('mailbox','canceled');if(dialog.open)dialog.close();host.remove();}};

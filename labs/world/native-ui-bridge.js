@@ -60,13 +60,13 @@ export function mountNativeWorldUi({map,masks,heading,clock,reduce,location,move
  if(!mail)throw Error("Native mailbox UI unavailable");
  const button=document.createElement("button");button.type="button";button.className="world-cat-action";
  button.setAttribute("aria-label","Open mailbox");
- function beginMail(timestamp,mode,receipt){
+ function beginMail(timestamp,mode,receipt,trusted=true){
   if(disposed||!arbiter.request("mailbox"))return false;
-  if(eventProfile)eventProfile.begin("mailbox","open",timestamp,mode,receipt);
+  if(eventProfile)eventProfile.begin("mailbox","open",trusted?timestamp:null,mode,receipt);
   try{onOpenRequest("mailbox",Number.isFinite(timestamp)?timestamp:null,mode);stage.dispatchEvent(new Event("open-mailbox"));if(!mail.isOpen())throw Error("Mailbox showModal did not open");return true;}
   catch(error){eventProfile?.abort("mailbox");arbiter.failed("mailbox");throw error;}
  }
- button.addEventListener("click",e=>{beginMail(e.timeStamp,e.detail?"mouse":"keyboard");});document.body.append(button);
+ button.addEventListener("click",e=>{beginMail(e.timeStamp,e.detail?"mouse":"keyboard",undefined,e.isTrusted===true);});document.body.append(button);
  daily=mountWorldDailyDive({
   heading,frameQueue:{request(fn){if(disposed)return 0;const id=frames.request(fn);wake();return id;},cancel:frames.cancel},location,move:e=>{if(!arbiter.blocked())move(e);},resume:arbiter.resume,
   geometry,reduce,resolveAsset,observeInput,eventProfile,canOpen:()=>!disposed&&arbiter.canOpen("dailyDive"),

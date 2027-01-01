@@ -345,7 +345,7 @@ export function createNativeWorldRuntime(options){
  }
  function start(){
   require(!disposed,"Native runtime disposed");
-  if(started)return ready;started=true;if(profile)profiler=createNativeProfiler({now,initiallyHidden:hidden()});if(eventProfile)eventProbe=createNativeEventProfiler({now,hidden});doc.addEventListener("visibilitychange",visibility);
+  if(started)return ready;started=true;if(profile)profiler=createNativeProfiler({now,initiallyHidden:hidden()});if(eventProfile)eventProbe=createNativeEventProfiler({now,hidden,revision:()=>revision});doc.addEventListener("visibilitychange",visibility);
   status="waiting-visible";if(!hidden())void boot();return ready;
  }
  function handlePointer(e){

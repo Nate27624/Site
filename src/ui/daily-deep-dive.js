@@ -62,7 +62,7 @@ menu.addEventListener('pointermove',event=>{
  const near=nearMenu(x,y,box,animating);
  guide.move(event);
  if(near){cancelHoverExit();return}
- if(animating)closeMenu('pointer-exit',event.timeStamp);
+ if(animating)closeMenu('pointer-exit',event.isTrusted===true?event.timeStamp:null);
  else scheduleHoverExit(event);
 });
 menu.addEventListener('pointerdown',event=>{observeInput?.("daily-guide",event);event.stopPropagation();guide.move(event)});
@@ -83,13 +83,13 @@ menu.addEventListener('keydown',event=>{
 });
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const spray=createDailyDiveSpray({sceneSpray,reduce});
-let hoverTimer=0,gameCloseTimer=0,exitTimer=0,fadeTimer=0,hoverBlocked=false,profileHover=false;
+let hoverTimer=0,gameCloseTimer=0,exitTimer=0,fadeTimer=0,hoverBlocked=false,profileHover=false,exitProfile=null;
 function setReceding(active){
  menu.classList.toggle('receding',active);
  trigger.toggleAttribute('data-receding',active);
 }
 function clearHoverExitTimers(){
- clearTimeout(exitTimer);clearTimeout(fadeTimer);exitTimer=0;fadeTimer=0;
+ clearTimeout(exitTimer);clearTimeout(fadeTimer);exitTimer=0;fadeTimer=0;exitProfile=null;
 }
 function cancelHoverExit(){
  if(!exitTimer&&!fadeTimer&&!menu.classList.contains('receding'))return;
@@ -97,7 +97,7 @@ function cancelHoverExit(){
 }
 function scheduleHoverExit(event){
  if(exitTimer||fadeTimer)return;
- const inputTime=eventProfile?event?.timeStamp:null,receipt=eventProfile?.stamp();
+ const inputTime=eventProfile&&event?.isTrusted===true?event.timeStamp:null,receipt=eventProfile?.stamp();if(eventProfile)exitProfile={inputTime,receipt};
  exitTimer=setTimeout(()=>{
   exitTimer=0;
   if(!menu.open)return;
@@ -131,7 +131,7 @@ function handoffMouse(){
  onClose();
 }
 function closeMenu(reason,inputTime=null,receipt=null){
- if(eventProfile&&reason!=='open-error')eventProfile.begin('dailyDive','close',inputTime,reason,receipt);
+ if(eventProfile&&reason!=='open-error'){const ingress=reason==='pointer-exit'?exitProfile:null;eventProfile.begin('dailyDive','close',inputTime??ingress?.inputTime,reason,receipt??ingress?.receipt);}
  const cleanupAt=eventProfile?.stamp();
  const p=lastMenuMouse;
  hoverBlocked=!!p&&contains(triggerBox(),p.x,p.y);
@@ -147,7 +147,7 @@ function closeMenu(reason,inputTime=null,receipt=null){
 }
 function open(origin,request={}){
  if(disposed||menu.open||!canOpen())return;
- if(eventProfile){if(request.mode!=='hover'||!profileHover||!eventProfile.active('dailyDive'))eventProfile.begin('dailyDive','open',request.timestamp??null,request.mode??'unknown');profileHover=false;}
+ if(eventProfile){if(request.mode!=='hover'||!profileHover||!eventProfile.active('dailyDive'))eventProfile.begin('dailyDive','open',request.trusted===true?request.timestamp??null:null,request.mode??'unknown');profileHover=false;}
  try{
  onOpenRequest('dailyDive',request.timestamp??null,request.mode??'unknown');
  priorSceneMouse=document.documentElement.classList.contains('realm-mouse')
@@ -186,13 +186,13 @@ trigger.addEventListener('pointerenter',event=>{
  if(event.pointerType!=='mouse'||hoverBlocked)return;
  clearTimeout(hoverTimer);
  hoverPoint={x:event.clientX,y:event.clientY};
- if(eventProfile){eventProfile.begin('dailyDive','open',event.timeStamp,'hover');profileHover=true;}
+ if(eventProfile){eventProfile.begin('dailyDive','open',event.isTrusted===true?event.timeStamp:null,'hover');profileHover=true;}
  // The intentional 125ms hover dwell is also an opportunity to prepare
  // hidden SVG art off the actual opening task. It is never shown early.
  if(typeof requestIdleCallback==='function')requestIdleCallback(()=>{if(!disposed&&hoverPoint&&!menu.open){const at=eventProfile?.stamp();guide.prepare();eventProfile?.phase('dailyDive','guide-prewarm',at);}},{timeout:100});
  // Ignore a mouse passing over the waterfall on its way to another room.
- const timestamp=event.timeStamp;
- hoverTimer=setTimeout(()=>{if(hoverPoint&&trigger.matches(':hover'))open(hoverPoint,{timestamp,mode:'hover'})},125);
+ const timestamp=event.timeStamp,trusted=eventProfile?event.isTrusted===true:false;
+ hoverTimer=setTimeout(()=>{if(hoverPoint&&trigger.matches(':hover'))open(hoverPoint,{timestamp,mode:'hover',trusted})},125);
 });
 trigger.addEventListener('pointermove',event=>{
  observeInput?.("daily-trigger",event);
@@ -208,7 +208,7 @@ function clickWater(event){
  observeInput?.("daily-trigger",event);
  event.stopPropagation();
  const mouse=event.pointerType==='mouse'||(!event.pointerType&&event.detail>0);
- open(mouse?{x:event.clientX,y:event.clientY}:null,{timestamp:event.timeStamp,mode:mouse?'mouse':event.pointerType==='touch'?'touch':'keyboard'});
+ open(mouse?{x:event.clientX,y:event.clientY}:null,{timestamp:event.timeStamp,trusted:eventProfile?event.isTrusted===true:false,mode:mouse?'mouse':event.pointerType==='touch'?'touch':'keyboard'});
 }
 trigger.addEventListener('click',clickWater);
 shadow.querySelector('.tail').addEventListener('click',clickWater);
@@ -219,15 +219,15 @@ menu.addEventListener('click',event=>{
  if(event.target.closest('a.game[href]')){
   // Let the browser follow the link while the anchor is still visible.
   clearTimeout(gameCloseTimer);
-  const inputTime=eventProfile?event.timeStamp:null,receipt=eventProfile?.stamp();
+  const inputTime=eventProfile&&event.isTrusted===true?event.timeStamp:null,receipt=eventProfile?.stamp();
   gameCloseTimer=setTimeout(()=>{if(menu.open)closeMenu('game-link',inputTime,receipt)},0);
   return;
  }
  if(event.target!==menu)return;
  const r=menuBox();
- if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)closeMenu('backdrop',event.timeStamp);
+ if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)closeMenu('backdrop',event.isTrusted===true?event.timeStamp:null);
 });
-menu.addEventListener('cancel',event=>{event.preventDefault();closeMenu('escape',event.timeStamp)});
+menu.addEventListener('cancel',event=>{event.preventDefault();closeMenu('escape',event.isTrusted===true?event.timeStamp:null)});
 menu.addEventListener('close',()=>{
  if(disposed||menu.open)return;
  const cleanupAt=eventProfile?.stamp();
