@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -21,8 +21,9 @@ jobs:
         run: |
           set -eo pipefail
           mkdir _combined
-          test "$(git rev-parse HEAD^)" = 2769f88fdfecba400a7bd4884dfd0a3d7d2a1e38
-          test "$(git rev-parse HEAD^^{tree})" = c99010d7623ec22a1de51d5fa2c7d83e10933d17
+          test "$(git rev-parse HEAD^)" = e0157cb8203007061398dedb7a0ecd89cf6b4987
+          test "$(git rev-parse HEAD^^)" = 2769f88fdfecba400a7bd4884dfd0a3d7d2a1e38
+          test "$(git rev-parse HEAD^^^{tree})" = c99010d7623ec22a1de51d5fa2c7d83e10933d17
           git rev-parse HEAD HEAD^{tree} | tee _combined/source.txt
           for f in labs/world/{gpu-native-stroke-batch,gpu-native-stencil-scopes,gpu-packed-backend,gpu-scoped-command-pass,native-typed-gesture-gpu-owner,native-shared-actor-transaction}.js tests/native-{ordered-stroke-batch-contract,ordered-stroke-batch-coherent-source,typed-wii-transaction-runtime-source,shared-actor-transaction-fault-source}.mjs; do node --check "$f"; done
           for t in tests/native-world-runtime.mjs labs/world/native-input-delivery.test.mjs tests/native-pond-assembly-source.mjs tests/native-dense-immutable-atlas-source.mjs tests/native-static-tree-locator-source.mjs tests/native-library-mark-support-source.mjs tests/native-ordered-stroke-batch-contract.mjs tests/native-ordered-stroke-batch-coherent-source.mjs tests/native-shared-actor-transaction-fault-source.mjs tests/native-typed-wii-transaction-runtime-source.mjs tests/native-persistent-screen-runtime-source.mjs tests/native-persistent-screen-batch-source.mjs tests/native-monitor-raster-pilot-source.mjs; do node "$t" | tee "_combined/$(basename "$t").txt"; done
