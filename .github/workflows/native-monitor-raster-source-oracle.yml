@@ -1,0 +1,36 @@
+name: Isolated original monitor source coverage oracle
+on:
+  push:
+    branches: ["performance/native-monitor-raster-source-oracle-jan1"]
+permissions:
+  contents: read
+jobs:
+  source-oracle:
+    runs-on: windows-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact committed source art and three captured phase descriptors
+        shell: bash
+        run: |
+          set -eo pipefail
+          test "$(git rev-parse HEAD^)" = 2b888fe3a3bfc8ce0897fd6db2bf895caaf22b71
+          test "$(git rev-parse HEAD:labs/world/monitor-motion.js)" = "$(git rev-parse HEAD^:labs/world/monitor-motion.js)"
+          mkdir -p _monitor-source-oracle-stage/test
+          cp tests/monitor-raster-source-oracle.{html,js} labs/world/monitor-motion.js _monitor-source-oracle-stage/test/
+          python -c "import json,pathlib,hashlib,shutil; r=next(x for x in json.loads(pathlib.Path('labs/world/art/frozen-c75/full-world-manifest.json').read_bytes())['files'] if x['destination']=='test/desk-monitors.webp'); p=pathlib.Path(r['source']); assert hashlib.sha256(p.read_bytes()).hexdigest()==r['sha256']=='37bb7fcfc6e94d6186592321972b5a2440eab5ae8fb34829a6590c00b2ecea82'; shutil.copyfile(p,'_monitor-source-oracle-stage/test/desk-monitors.webp')"
+          python -u tools/world_monitor_raster_source_oracle.py _monitor-source-oracle-stage _monitor-source-oracle-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-monitor-raster-source-oracle
+          path: _monitor-source-oracle-evidence/
