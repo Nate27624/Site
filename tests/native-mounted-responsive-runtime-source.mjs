@@ -237,13 +237,14 @@ if(process.env.NATIVE_MOUNTED_PROFILE_CASE){
  trigger.hover=true;click(trigger);assert(dd.open);tick(3);expect("dailyDive","open",["show-modal","position-menu","guide-open","splash-launch","compose","gpu-submit"]);checkpoint("daily-open");
  click(game);runOwnerTimers();settleClose();await Promise.resolve();tick(3);assert(!dd.open);expect("dailyDive","close",["close-cleanup","close-modal","compose","gpu-submit"]);checkpoint("daily-link-close");
  function rawScene(type,x,y){time+=.001;return {type,isTrusted:true,isPrimary:true,pointerType:"mouse",pointerId:1,button:0,buttons:type==="pointerdown"?1:0,clientX:x,clientY:y,timeStamp:time,relatedTarget:null};}
+ raw={w:390,h:844,dpr:2};rt.invalidateView();await settled();verifyFloor();
  const x=590.5,y=292.5;
  let e=rawScene("pointermove",x,y);assert(rt.handlePointer(e,rt.inputIngress.receive(e,"scene")));assert(!rt.handlePointer(e,rt.inputIngress.receive(e,"scene")));tick(2);
  const hits=rt.snapshot().hitActions;
  for(const type of ["pointerdown","pointerup","click"]){e=rawScene(type,x,y);assert(rt.handlePointer(e,rt.inputIngress.receive(e,"scene")));}
  tick(3);assert.equal(rt.snapshot().hitActions,hits+1);expect("journal","toggle",["action","library-advance","library-snapshot","compose","gpu-submit"]);checkpoint("journal-toggle");
  // A new accepted action canceled by actual view lock/park has no stale submit.
- click(button);assert(md.open);raw={w:390,h:844,dpr:2};rt.invalidateView();await settled();verifyFloor();tick(2);if(profileMode){const q=prof();assert.equal(q.pending.length,0);const dropped=q.samples.at(-1);assert.equal(dropped.kind,"mailbox");assert.equal(dropped.outcome,"canceled");assert(!JSON.stringify(q).includes("private-test-contents"));}
+ click(button);assert(md.open);raw={w:1920,h:1080,dpr:1};rt.invalidateView();await settled();verifyFloor();tick(2);if(profileMode){const q=prof();assert.equal(q.pending.length,0);const dropped=q.samples.at(-1);assert.equal(dropped.kind,"mailbox");assert.equal(dropped.outcome,"canceled");assert(!JSON.stringify(q).includes("private-test-contents"));}
  checkpoint("resize-canceled");
  console.log("PROFILE_PARITY "+JSON.stringify(samples));console.log(JSON.stringify({sourceOnly:true,eventProfile:profileMode,samples:rows().map(x=>({kind:x.kind,action:x.action,outcome:x.outcome})),fullSlots:53,releaseQualified:false}));rt.dispose();assert.equal(uiDisposes,1);process.exit(0);
 }
