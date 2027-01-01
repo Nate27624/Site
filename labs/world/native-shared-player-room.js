@@ -33,7 +33,7 @@ export const SHARED_PLAYER_MASKS=Object.freeze(["desk","cat","coffee-table","sof
 const visibleOrigin=b=>b.deskPose?.point??b.sipPose?.point??b.petPose?.point??b.player;
 // Exact source lounge-seats.js priority and geometry, no DOM button
 // creation and no controller call during hit. Same mask owner used for act.
-export function createSharedSeatResolver(map,masks){
+export function createSharedSeatResolver(map,masks,{includeOriginalSeatActions=false}={}){
  function hit(id,p,u){
   const m=id==="cat"?{size:map.catSprite.size,box:map.boxes.cat}:map.mediaMasks[id];
   return spriteHit(masks[id],m.size,m.box,p,u);
@@ -47,7 +47,7 @@ export function createSharedSeatResolver(map,masks){
   mug(p,u){return mugs.find(m=>inside(m.box,p)&&hit("coffee-table",p,u))??null;},
   seat(p,u){
    for(const s of map.stools??[]){const place={...s.seat,kitchenStool:s.i};if(inside(place.area,p)&&hit("stool-"+s.i,p,u))return {id:"stool-"+s.i,place,before:true};}
-   if(map.gardenSeat&&inside(seats[3].area,p)&&hit("reading-chair",p,u))return {id:"greenhouse",place:seats[3],before:true};
+   if(map.gardenSeat&&inside(seats[3].area,p)&&(includeOriginalSeatActions||hit("reading-chair",p,u)))return {id:"greenhouse",place:seats[3],before:true};
    if(hit("lounge-wii-console",p,u))return {id:"wii"};
    if(inside(beanbagSeat.area,p)&&hit("lounge-beanbag",p,u))return {id:"beanbag",place:beanbagSeat,before:false};
    if(hit("sofa",p,u)&&!hit("coffee-table",p,u)&&!hit("lounge-books",p,u))return {id:"sofa",place:cushionAt(...p),before:false};
@@ -68,12 +68,12 @@ export function createSharedBandResolver(map){
  };
 }
 export function createSharedPlayerRoom({map,assets,capabilities,roomId="player-room",bandForPoint=createSharedBandResolver(map),
- unitFromContext=ctx=>ctx.view.unit,clearKeys=()=>{},libraryPointer=()=>{},wakeWii=()=>{},renderSpecial=null,staticTreeMask=null,typedWiiProps=null,includePlayerExhaust=false,includeLabPuppy=false,continuousCustomPointer=false}){
+ unitFromContext=ctx=>ctx.view.unit,clearKeys=()=>{},libraryPointer=()=>{},wakeWii=()=>{},renderSpecial=null,staticTreeMask=null,typedWiiProps=null,includePlayerExhaust=false,includeLabPuppy=false,continuousCustomPointer=false,includeOriginalSeatActions=false}){
  check(map?.cat&&map?.mugs&&map?.desk&&map?.loungeSeats&&map?.playerCompact,"Exact shared c75 world required");
  check(["sprite","shape","avatar-depth"].every(k=>capabilities.includes(k)),"Shared ordinary player capabilities held");
  check(!typedWiiProps||typeof typedWiiProps==="function"&&capabilities.includes("native-owned-typed-lounge-gesture-source"),"Explicit typed Wii source held");
  const masks=Object.fromEntries(SHARED_PLAYER_MASKS.map(k=>[k,assets.bytes(k+"Hit")]));
- const targets=createSharedSeatResolver(map,masks),heading=createPlayerHeading(),seat=createLoungeCat(map.boxes.cat),drive=createWorldDrive(map),
+ const targets=createSharedSeatResolver(map,masks,{includeOriginalSeatActions}),heading=createPlayerHeading(),seat=createLoungeCat(map.boxes.cat),drive=createWorldDrive(map),
   desk=createNativeDeskController(map,{textureSizes:assets.textureSizes,hitMask:masks.desk,capabilities,bandForPoint}),
   depth=prepareDepthOcclusion(map.depthOcclusion,assets.bytes("depthBytes"));
  const tokens=spriteTokens(assets.textureSizes),sprites={...tokens},floor={polygons:drive.surfaces.map(([,p])=>p)};

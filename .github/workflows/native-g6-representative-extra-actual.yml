@@ -1,7 +1,7 @@
-name: Exact G6 representative original interactions actual
+name: Private opt-in G6 original plain seat restoration actual
 on:
   push:
-    branches: [performance/g6-representative-original-qa-jan1]
+    branches: [performance/g6-original-seat-actions-jan1]
 permissions:
   contents: read
   actions: read
@@ -11,12 +11,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        viewport: [desktop, compact]
+        viewport: [desktop, compact, reduced]
     timeout-minutes: 22
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -30,10 +30,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = d29cb2bd1bccc08e48d3c46f6fbc9430a9327e0b
+          test "$(git rev-parse HEAD^)" = 6ca8d2ae9ac52562d2705d926eb871a862bb4ee3
+          test "$(git rev-parse HEAD^^)" = d29cb2bd1bccc08e48d3c46f6fbc9430a9327e0b
           test "$(git rev-parse HEAD:labs/world/native-packed-sky-regression-normal-entry.js)" = 4304b8898a55f3245829e241a75b715146f3564b
-          test "$(git diff --name-only HEAD^ HEAD | wc -l | tr -d ' ')" = 3
+          test "$(git diff --name-only HEAD^ HEAD | wc -l | tr -d ' ')" = 5
           npm ci --ignore-scripts
+          node tests/native-world-runtime.mjs
+          node tests/native-g6-normal-option-source.mjs
           curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18406899883/zip" -o source.zip
           python -c "import hashlib,pathlib,zipfile; p=pathlib.Path('source.zip');assert hashlib.sha256(p.read_bytes()).hexdigest()=='772f746a502cbb5a0fa9c06f709151902ccf9c0fbc9217a80503a9c677b83b7e';z=zipfile.ZipFile(p);assert all(not pathlib.PurePosixPath(n).is_absolute() and '..' not in pathlib.PurePosixPath(n).parts for n in z.namelist());z.extractall('_extra-stage')"
           python -c "import pathlib,hashlib; p=pathlib.Path('_extra-stage'); b=(p/'stage.sha256').read_bytes(); assert hashlib.sha256(b).hexdigest()=='8b46f66a254acb33bf6ae6a2f7dcc3aa18b5721612c02ad1b65206dbecf7d2ba'; rows={l.split('  ',1)[1]:l.split('  ',1)[0] for l in b.decode().splitlines()}; assert len(rows)==100 and rows=={f.relative_to(p).as_posix():hashlib.sha256(f.read_bytes()).hexdigest() for f in (p/'stage').rglob('*') if f.is_file()}"
@@ -47,6 +50,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: private-g6-representative-${{ matrix.viewport }}-evidence
+          name: private-g6-original-seats-${{ matrix.viewport }}-evidence
           path: _extra-evidence/
           if-no-files-found: warn

@@ -1,6 +1,6 @@
 """Actual representative G6 interactions on exact normal-equivalent loopback diagnostic.
 No physical performance claim. Missing original seats are explicit defects."""
-import sys,pathlib,functools,http.server,threading,json,base64,traceback,hashlib,io,math
+import os,sys,pathlib,functools,http.server,threading,json,base64,traceback,hashlib,io,math
 from PIL import Image,ImageChops
 from playwright.sync_api import sync_playwright
 from urllib.parse import urlsplit
@@ -14,7 +14,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 class Server(http.server.ThreadingHTTPServer):daemon_threads=True
 server=Server(("127.0.0.1",0),functools.partial(Handler,directory=str(stage)));threading.Thread(target=server.serve_forever,daemon=True).start()
 origin=f"http://127.0.0.1:{server.server_port}"
-report={"commit":"d29cb2bd1bccc08e48d3c46f6fbc9430a9327e0b","cohort":cohort,"physicalDeviceVerified":False,"performanceMeasured":False,"releaseQualified":False,"cases":{}}
+report={"base":"d29cb2bd1bccc08e48d3c46f6fbc9430a9327e0b","candidate":os.environ.get("GITHUB_SHA"),"optInOriginalSeats":True,"cohort":cohort,"physicalDeviceVerified":False,"performanceMeasured":False,"releaseQualified":False,"cases":{}}
 def save():(out/"report.json").write_text(json.dumps(report,indent=2))
 def crop_diff(a,b):
  x=Image.open(io.BytesIO(a)).convert("RGB");y=Image.open(io.BytesIO(b)).convert("RGB");need(x.size==y.size,"Crop geometry changed")
@@ -23,11 +23,12 @@ def raw(s):return base64.b64decode(s.split(",",1)[1])
 try:
  with sync_playwright() as pw:
   browser=pw.chromium.launch(headless=True,args=["--use-angle=swiftshader","--enable-unsafe-swiftshader"])
-  vp={"width":1280,"height":800} if cohort=="desktop" else {"width":420,"height":720}
+  vp={"width":1280,"height":800} if cohort=="desktop" else ({"width":420,"height":720} if cohort=="compact" else {"width":960,"height":640})
+  reduced=cohort=="reduced"
   # One page per case isolates action state and preserves independent RED evidence.
-  cases=["desk","stool","pan","fridge","beanbag","greenhouse","pond","rocket"] if cohort=="desktop" else ["desk","stool","beanbag","greenhouse","pond","rocket"]
+  cases=["beanbag","greenhouse"]
   for case in cases:
-   ctx=browser.new_context(viewport=vp,device_scale_factor=1,reduced_motion="no-preference")
+   ctx=browser.new_context(viewport=vp,device_scale_factor=1,reduced_motion="reduce" if reduced else "no-preference")
    ctx.route("**/*",lambda r:r.continue_() if urlsplit(r.request.url).hostname in ("127.0.0.1","localhost") else r.abort())
    p=ctx.new_page();err=[];p.on("pageerror",lambda e:err.append(str(e)))
    p.add_init_script("window.__extraTrusted=[];for(const t of ['pointermove','pointerdown','pointerup','click'])document.addEventListener(t,e=>{if(window.__extraTrusted.length<1000)window.__extraTrusted.push({type:t,trusted:e.isTrusted,x:e.clientX,y:e.clientY});},true)")
@@ -67,14 +68,19 @@ try:
      need({"landing","seated","departing"}<=states and len(press)>=3,"Exact stool pressure/landing/depart "+str((states,press)))
      row["phaseKinds"]=sorted(states);row["pressureIndices"]=sorted(press)
     elif case in ("beanbag","greenhouse"):
-     move(t["leave"]);move(t[case]);q=check();hits=q["runtime"]["hitActions"];wake=q["rooms"]["player-room"]["wiiWake"];rev=q["rooms"]["player-room"]["revision"];p.mouse.down();p.mouse.up()
-     wait("ps?.revision>=arg+30",rev);active=capture("after-original-seat-click",box);q=check();ps=q["rooms"]["player-room"];tr=p.evaluate("__EXTRA.finish()")
-     row["hitDelta"]=q["runtime"]["hitActions"]-hits;row["wiiWakeDelta"]=ps["wiiWake"]-wake;row["clickedActual"]=ps["player"];row["seatPose"]=ps["petPose"]
-     need(math.dist(ps["player"],t[case])<4,"No actual target pointer")
-     if not ps.get("petPose") and row["hitDelta"]==0 and row["wiiWakeDelta"]==0:
-      row["result"]="ORIGINAL_INTERACTION_MISSING";row["pixelDiff"]=crop_diff(before,active)
+     move(t["leave"]);move(t[case]);q=check();hits=q["runtime"]["hitActions"];wake=q["rooms"]["player-room"]["wiiWake"];before=capture("ordinary-at-target",box);p.evaluate("__EXTRA.start()");p.mouse.down();p.mouse.up()
+     wait("ps?.petPose?.seatKind===arg && ps.petPose.kind==='seated'",case);active=capture("seated",box);q=check();ps=q["rooms"]["player-room"]
+     need(ps["riders"]==1 and ps["wii"] is None and ps["wiiWake"]==wake and q["runtime"]["hitActions"]==hits+1,"Original seat must not load Wii/duplicate avatar")
+     row["hitDelta"]=q["runtime"]["hitActions"]-hits;row["wiiWakeDelta"]=ps["wiiWake"]-wake;row["seatPose"]=ps["petPose"]
+     expected=[328,467.6] if case=="beanbag" else [1137,224];need(math.dist(ps["petPose"]["point"],expected)<.2,"Original exact seat anchor "+str(ps["petPose"]["point"]))
+     move(t["leave"]);wait("!ps?.petPose && ps?.ordinary===true && ps.bagScale.every(x=>Math.abs(x-1)<1e-5)");capture("departed",box)
+     tr=p.evaluate("__EXTRA.finish()");states={z["petPose"]["kind"] for z in tr if z.get("petPose") and z["petPose"].get("seatKind")==case}
+     row["phaseKinds"]=sorted(states);row["bagScales"]=sorted({tuple(z["bagScale"]) for z in tr if z.get("bagScale")})
+     need(all(z.get("riders")==1 for z in tr if z.get("petPose")) and all(z.get("wiiWake")==wake and z.get("wii") is None for z in tr),"No extra rider or Wii ownership during original seat")
+     if reduced:need(states=={"seated"},"Reduced seat must be direct/still")
      else:
-      row["result"]="UNEXPECTED_SEAT_OR_ACTION_REQUIRES_REVIEW";raise AssertionError("Unanticipated original seat route behavior")
+      need({"landing","seated","departing"}<=states,"Original continuous landing and departure "+str(states))
+      if case=="beanbag":need(len(row["bagScales"])>=3 and any(abs(a-1)>.01 or abs(b-1)>.01 for a,b in row["bagScales"]),"Original beanbag pressure/release")
     elif case=="pan":
      q=check();n=q["rooms"]["kitchen"]["events"];click(t["pan"]);wait("k?.events===arg+1 && Math.abs(k.kitchen.angles[0])>2",n);active=capture("swing",box)
      wait("k?.kitchen?.angles[0]===0");capture("rest",box)
@@ -103,6 +109,6 @@ try:
     row["errors"]=err;save();ctx.close()
   browser.close()
 finally:server.shutdown();server.server_close()
-report["strictSelected"]=all(x["result"]=="PASS" for k,x in report["cases"].items() if k not in ("beanbag","greenhouse"));report["missingOriginalSeats"]=[k for k,x in report["cases"].items() if x["result"]=="ORIGINAL_INTERACTION_MISSING"];save()
-print(json.dumps({"cases":{k:{x:v.get(x) for x in ("result","target","pixelDiff","error","phaseKinds","spinMax","pressureIndices","distinctCells","angleBounds","feeds","bites","distinctCommandPhases","hitDelta","wiiWakeDelta","clickedActual")} for k,v in report["cases"].items()},"strictSelected":report["strictSelected"],"missingOriginalSeats":report["missingOriginalSeats"]},indent=2))
-if not report["strictSelected"] or set(report["missingOriginalSeats"])!={"beanbag","greenhouse"}:raise SystemExit(1)
+report["strictSelected"]=all(x["result"]=="PASS" for x in report["cases"].values());report["missingOriginalSeats"]=[];save()
+print(json.dumps({"cases":{k:{x:v.get(x) for x in ("result","target","pixelDiff","error","phaseKinds","spinMax","pressureIndices","distinctCells","angleBounds","feeds","bites","distinctCommandPhases","hitDelta","wiiWakeDelta","clickedActual","bagScales")} for k,v in report["cases"].items()},"strictSelected":report["strictSelected"],"missingOriginalSeats":report["missingOriginalSeats"]},indent=2))
+if not report["strictSelected"]:raise SystemExit(1)
