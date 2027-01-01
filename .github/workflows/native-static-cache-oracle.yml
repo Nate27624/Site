@@ -1,0 +1,80 @@
+name: Exact production static viewport cache oracle
+on:
+  push:
+    branches: [performance/native-static-cache-oracle-jan1]
+    paths:
+      - '.github/workflows/native-static-cache-oracle.yml'
+      - 'labs/world/native-static-cache-oracle-entry.js'
+      - 'labs/world/native-static-cache-oracle.html'
+      - 'tools/stage_native_static_cache_oracle.py'
+      - 'tools/world_native_static_cache_oracle.py'
+permissions:
+  contents: read
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/performance/native-static-cache-oracle-jan1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact checkout-only art and immutable renderer graph
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          python -u tools/stage_native_static_cache_oracle.py . _static-cache-stage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-static-cache-oracle-stage-${{ github.run_attempt }}
+          path: _static-cache-stage/
+          if-no-files-found: error
+  browser:
+    needs: stage
+    if: github.ref == 'refs/heads/performance/native-static-cache-oracle-jan1'
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-static-cache-oracle-stage-${{ github.run_attempt }}
+          path: _static-cache-stage/
+      - name: Verify exact fresh stage, then one four-arm mobile comparator
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import pathlib,hashlib,json,subprocess
+          root=pathlib.Path("_static-cache-stage");sha=lambda b:hashlib.sha256(b).hexdigest()
+          p=json.loads((root/"provenance.json").read_bytes());raw=(root/"stage.sha256").read_bytes()
+          assert p["sourceCommit"]==subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+          assert p["parent"]=="60c831f17fd7e6cb19495b095d6c29d1521b68df" and p["artifactInputs"] is False and p["stagePaths"]==86 and p["stageSHA256"]==sha(raw)
+          expected={l.split("  ",1)[1]:l.split("  ",1)[0] for l in raw.decode().splitlines()}
+          observed={q.relative_to(root).as_posix():sha(q.read_bytes()) for q in (root/"stage").rglob("*") if q.is_file() and not q.is_symlink()}
+          assert len(expected)==86 and expected==observed
+          assert expected["stage/test/native-static-cache-oracle-entry.js"]==p["bundleSHA256"]
+          PY
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/world_native_static_cache_oracle.py --stage _static-cache-stage/stage --out _static-cache-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-static-cache-oracle-evidence-${{ github.run_attempt }}
+          path: _static-cache-evidence/
+          if-no-files-found: warn
