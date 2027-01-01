@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 4
+          fetch-depth: 5
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -30,8 +30,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = bdab1699126003cff628aedeb8a99565ebaf6581
-          test "$(git rev-parse HEAD^^^)" = 7828befd3f7a7a09ef71d52bc876b0c5a534ff2b
+          test "$(git rev-parse HEAD^)" = ceb9274f8915b4276960e4e33b2c9da62f94129a
+          test "$(git rev-parse HEAD^^^^)" = 7828befd3f7a7a09ef71d52bc876b0c5a534ff2b
           test "$(git rev-parse HEAD:labs/world/native-packed-sky-regression-normal-entry.js)" = 1e8a45b67593c12bbe1e6d6e261cb9d400d42576
           test "$(git diff --name-only HEAD^ HEAD | wc -l | tr -d ' ')" = 2
           npm ci --ignore-scripts

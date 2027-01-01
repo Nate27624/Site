@@ -18,7 +18,9 @@ origin=f"http://127.0.0.1:{server.server_port}";report={"base":"7828befd3f7a7a09
 def save():(out/"report.json").write_text(json.dumps(report,indent=2))
 def diff(a,b):
  x=Image.open(io.BytesIO(a)).convert("RGBA");y=Image.open(io.BytesIO(b)).convert("RGBA");need(x.size==y.size,"Compositor size mismatch")
- d=ImageChops.difference(x,y);return {"size":x.size,"peak":max(v for e in d.getextrema() for v in e),"changed":sum(1 for p in d.getdata() if max(p)>0)}
+ for sample in (x,y):
+  lower=sample.crop((0,sample.height//3,sample.width,sample.height)).convert("RGB");need(len(set(lower.getdata()))>100,"Blank compositor cannot qualify")
+ d=ImageChops.difference(x,y);return {"size":x.size,"nonblank":True,"peak":max(v for e in d.getextrema() for v in e),"changed":sum(1 for p in d.getdata() if max(p)>0)}
 try:
  with sync_playwright() as pw:
   b=pw.chromium.launch(headless=True,args=["--use-angle=swiftshader","--enable-unsafe-swiftshader"])
@@ -61,7 +63,7 @@ try:
    click([327.5,465.5]);wait("ps?.petPose?.seatKind==='beanbag'&&ps.petPose.kind==='seated'");compare("beanbag")
    move([560,340]);wait("!ps?.petPose")
    click([470,382]);wait("ps?.petPose?.kind==='petting'");compare("typed-cat")
-   move([560,340]);wait("!ps?.petPose")
+   move([355,304]);wait("!ps?.petPose") # exact c75 outside sofa direct-cat retain area
    click([986.5,428.5]);wait("ps?.deskPose?.kind==='swivel'");compare("desk-swivel")
    move([560,340]);wait("!ps?.deskPose")
    click([239.5,583.5]);compare("pond")
