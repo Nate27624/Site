@@ -1,0 +1,72 @@
+name: Actual Daily Dive hover and animation latency on exact G5 and normal
+on:
+  push:
+    branches: [performance/native-daily-latency-jan1]
+permissions:
+  contents: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    container: debian:13
+    timeout-minutes: 12
+    steps:
+      - run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates python3 libwebp7
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 7fa43a2ebb6924b3ff357df92d234a3cacb09049
+          path: _exact-g5
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact original and fixed source, generated loopback software fixture only
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/_exact-g5"
+          for f in labs/world/native-multi-region.js labs/world/native-shared-player-room.js labs/world/native-ui-runtime-port.js labs/world/native-ui-bridge.js labs/world/native-daily-dive.js labs/world/native-packed-sky-normal-entry.js; do node --check "$f"; done
+          python3 -c "import ast,pathlib;ast.parse(pathlib.Path('tools/world_native_daily_latency_actual.py').read_text())"
+          npm ci --ignore-scripts
+          python3 -u tools/world_native_daily_latency_actual.py stage _exact-g5 _daily-stage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-daily-stage
+          path: _daily-stage/
+          if-no-files-found: error
+  actual:
+    needs: stage
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-daily-stage
+          path: _daily-stage/
+      - name: Trusted Chromium hover and CSS animation trace (software proxy)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/world_native_daily_latency_actual.py actual _daily-stage _daily-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-daily-actual-evidence
+          path: _daily-evidence/
+          if-no-files-found: warn
