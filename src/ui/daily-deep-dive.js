@@ -2,7 +2,8 @@ import {requestSceneFrame,cancelSceneFrame} from '../engine/animation/frame-disp
 import {renderDailyDive,DIVE_RECEDING_MS} from "./daily-dive-view.js";
 import {createDailyDiveGuide} from "./daily-dive-guide.js";
 import {createDailyDiveSpray} from "./daily-dive-spray.js";
-export function initializeDailyDive({sceneStage=null,resolveAsset,createAvatar,queueFrame=requestSceneFrame,cancelFrame=cancelSceneFrame,onOpen=()=>{},onClose=()=>{},onOpenRequest=()=>{},canOpen=()=>true,onOpenError=()=>{},cacheGuideGeometry=false,observeInput=null}={}){
+import {createDailyDiveViewSuspension} from "./daily-dive-view-suspension.js";
+export function initializeDailyDive({sceneStage=null,resolveAsset,createAvatar,queueFrame=requestSceneFrame,cancelFrame=cancelSceneFrame,onOpen=()=>{},onClose=()=>{},onOpenRequest=()=>{},canOpen=()=>true,onOpenError=()=>{},cacheGuideGeometry=false,observeInput=null,viewSuspension=false,onViewResume=()=>{},authorizeCommittedMotion=null,authorizeViewRelease=null,hostInputAllowed=null,hostInputFloor=null,onViewReadinessChange=null,onViewTerminalHold=null}={}){
 if(!sceneStage&&!document.documentElement.classList.contains('layered-home'))return;
 const stage=sceneStage||document.getElementById('layered-stage');
 if(!stage||document.getElementById('daily-deep-dive'))return;
@@ -14,20 +15,23 @@ stage.append(host);
 const shadow=host.attachShadow({mode:'open'});
 renderDailyDive(shadow,resolveAsset);
 
-const trigger=shadow.querySelector('.trigger'),menu=shadow.querySelector('dialog');
+const trigger=shadow.querySelector('.trigger'),menu=shadow.querySelector('dialog'),tail=shadow.querySelector('.tail');
 // Bring the real player sprite above the modal backdrop, not a second cursor.
 const choices=Array.from(menu.querySelectorAll('.game'));
 const tray=menu.querySelector('nav'),pane=menu.querySelector('.dive-panel'),sceneSpray=menu.querySelector('.scene-spray');
 let enteredMenu=false,lastMenuMouse=null,hoverPoint=null,priorSceneMouse=null,disposed=false;
 // The dialog itself is fixed; only its child panel is transformed by the
 // splash. Cache its bounds until a viewport/content resize or a new opening.
-let menuBounds=null,triggerBounds=null;
+let menuBounds=null,triggerBounds=null,closePending=false,closeFrame=0,prewarm=0,acceptedLink=null,freshHoverNeeded=false,openPhaseAt=-Infinity,recedePhaseAt=-Infinity,committedTriggerBounds=null;
+const owner=viewSuspension?createDailyDiveViewSuspension({host,shadow,menu,trigger,tail,queueFrame,cancelFrame,authorizeRelease:authorizeViewRelease,hostInputAllowed,hostInputFloor,onReadinessChange:onViewReadinessChange,onTerminalHold:onViewTerminalHold,ports:{settleAccepted,stable:stableView,suspend:suspendOwned,layout:layoutOwned,resume:resumeOwned}}):null;
+const timer=owner?.timer??setTimeout,clearTimer=owner?.cancel??clearTimeout,frame=owner?.frame??queueFrame,clearFrame=owner?.cancel??cancelFrame;
+const allowed=()=>!owner||owner.allowsInput();
 const menuBox=()=>menuBounds??=(menu.getBoundingClientRect());
 const triggerBox=()=>triggerBounds??=(trigger.getBoundingClientRect());
-function invalidateBounds(){menuBounds=triggerBounds=null}
+function invalidateBounds(){if(allowed())menuBounds=triggerBounds=null}
 const boundsObserver=typeof ResizeObserver==='function'?new ResizeObserver(invalidateBounds):null;
 boundsObserver?.observe(menu);boundsObserver?.observe(trigger);
-const guide=createDailyDiveGuide({stage,menu,choices,tray,createAvatar,queueFrame,cancelFrame,cacheGeometry:cacheGuideGeometry,onMenuMouse:point=>{lastMenuMouse=point;}});
+const guide=createDailyDiveGuide({stage,menu,choices,tray,createAvatar,queueFrame,cancelFrame,cacheGeometry:cacheGuideGeometry,viewOwner:owner,onMenuMouse:point=>{lastMenuMouse=point;}});
 // A clear exit still interrupts the opening splash. After it settles,
 // give the pointer a chance to return before the water recedes.
 const splashSlop=38,edgeSlop=8,exitGrace=240,exitFade=DIVE_RECEDING_MS;
@@ -67,7 +71,7 @@ menu.addEventListener('pointermove',event=>{
 });
 menu.addEventListener('pointerdown',event=>{observeInput?.("daily-guide",event);event.stopPropagation();guide.move(event)});
 menu.addEventListener('animationend',event=>{
- if(event.target!==pane||event.animationName!=='resurface')return;
+ if(event.target!==pane||event.animationName!=='resurface'||owner&&(!menu.open||menu.classList.contains('settled')||event.timeStamp<openPhaseAt))return;
  menu.classList.add('settled');
  if(lastMenuMouse){
   const {x,y}=lastMenuMouse;
@@ -82,14 +86,15 @@ menu.addEventListener('keydown',event=>{
  guide.navigateChoice(event,shadow.activeElement);
 });
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-const spray=createDailyDiveSpray({sceneSpray,reduce});
+const spray=createDailyDiveSpray({sceneSpray,reduce,viewOwner:owner});
 let hoverTimer=0,gameCloseTimer=0,exitTimer=0,fadeTimer=0,hoverBlocked=false;
 function setReceding(active){
+ if(owner&&active)recedePhaseAt=performance.now();
  menu.classList.toggle('receding',active);
  trigger.toggleAttribute('data-receding',active);
 }
 function clearHoverExitTimers(){
- clearTimeout(exitTimer);clearTimeout(fadeTimer);exitTimer=0;fadeTimer=0;
+ clearTimer(exitTimer);clearTimer(fadeTimer);exitTimer=0;fadeTimer=0;
 }
 function cancelHoverExit(){
  if(!exitTimer&&!fadeTimer&&!menu.classList.contains('receding'))return;
@@ -97,16 +102,16 @@ function cancelHoverExit(){
 }
 function scheduleHoverExit(){
  if(exitTimer||fadeTimer)return;
- exitTimer=setTimeout(()=>{
+ exitTimer=timer(()=>{
   exitTimer=0;
   if(!menu.open)return;
   if(reduce.matches){closeMenu('pointer-exit');return}
   setReceding(true);
-  fadeTimer=setTimeout(()=>closeMenu('pointer-exit'),exitFade+34);
+  fadeTimer=timer(()=>closeMenu('pointer-exit'),exitFade+34);
  },exitGrace);
 }
 pane.addEventListener('transitionend',event=>{
- if(event.target===pane&&event.propertyName==='opacity'&&menu.classList.contains('receding'))closeMenu('pointer-exit');
+ if(event.target===pane&&event.propertyName==='opacity'&&menu.classList.contains('receding')&&(!owner||event.timeStamp>=recedePhaseAt))closeMenu('pointer-exit');
 });
 function positionMenu(){
  invalidateBounds();guide.invalidateGeometry?.();
@@ -130,9 +135,11 @@ function handoffMouse(){
  onClose();
 }
 function closeMenu(reason){
+ if(owner&&(!allowed()||!menu.open))return;
+ if(owner)closePending=true;
  const p=lastMenuMouse;
  hoverBlocked=!!p&&contains(triggerBox(),p.x,p.y);
- clearHoverExitTimers();clearTimeout(gameCloseTimer);spray.clear();handoffMouse();
+ clearHoverExitTimers();clearTimer(gameCloseTimer);if(owner){gameCloseTimer=0;acceptedLink=null;}spray.clear();handoffMouse();
  // A pointer-driven modal dismissal can restore DOM focus with :focus-visible
  // still set from keyboard navigation. Do not let that trigger a second rise.
  const pointerClose=reason==='pointer-exit'||reason==='backdrop'||(reason==='game-link'&&guide.input()==='mouse');
@@ -142,13 +149,14 @@ function closeMenu(reason){
  trigger.setAttribute('aria-expanded','false');menu.close(reason);
 }
 function open(origin,request={}){
- if(disposed||menu.open||!canOpen())return;
+ if(disposed||!allowed()||menu.open||!canOpen())return;
+ if(owner&&closePending)settleClose();
  try{
  onOpenRequest('dailyDive',request.timestamp??null,request.mode??'unknown');
  priorSceneMouse=document.documentElement.classList.contains('realm-mouse')
   ?stage.playerMenuFacing?.location():null;
  cancelHoverExit();lastMenuMouse=origin||null;
- clearTimeout(hoverTimer);clearTimeout(gameCloseTimer);
+ clearTimer(hoverTimer);clearTimer(gameCloseTimer);if(owner){hoverTimer=gameCloseTimer=0;acceptedLink=null;owner.cancel(prewarm);prewarm=0;}
  hoverBlocked=true;enteredMenu=false;guide.hide();
  trigger.removeAttribute('data-pointer-return');
  trigger.setAttribute('aria-expanded','true');
@@ -160,6 +168,7 @@ function open(origin,request={}){
  guide.open(origin);
  spray.launch(source);
  // The crest, backdrop and spray all begin with this one style change.
+ if(owner)openPhaseAt=performance.now();
  menu.classList.add('splash-live');
  if(reduce.matches)menu.classList.add('settled');
  // Suppress the scene sprite in the modal; suppress the native pointer
@@ -174,26 +183,33 @@ function open(origin,request={}){
   throw error;
  }
 }
-trigger.addEventListener('pointerenter',event=>{
- observeInput?.("daily-trigger",event);
- trigger.removeAttribute('data-pointer-return');
- if(event.pointerType!=='mouse'||hoverBlocked)return;
- clearTimeout(hoverTimer);
+function startHover(event){
+ if(event.pointerType!=='mouse'||hoverBlocked||!allowed())return;
+ clearTimer(hoverTimer);
  hoverPoint={x:event.clientX,y:event.clientY};
  // The intentional 125ms hover dwell is also an opportunity to prepare
  // hidden SVG art off the actual opening task. It is never shown early.
- if(typeof requestIdleCallback==='function')requestIdleCallback(()=>{if(!disposed&&hoverPoint&&!menu.open)guide.prepare()},{timeout:100});
+ if(owner){owner.cancel(prewarm);prewarm=owner.idle(()=>{prewarm=0;if(!disposed&&hoverPoint&&!menu.open)guide.prepare()},{timeout:100});}
+ else if(typeof requestIdleCallback==='function')requestIdleCallback(()=>{if(!disposed&&hoverPoint&&!menu.open)guide.prepare()},{timeout:100});
  // Ignore a mouse passing over the waterfall on its way to another room.
  const timestamp=event.timeStamp;
- hoverTimer=setTimeout(()=>{if(hoverPoint&&trigger.matches(':hover'))open(hoverPoint,{timestamp,mode:'hover'})},125);
+ hoverTimer=timer(()=>{if(owner)hoverTimer=0;if(hoverPoint&&trigger.matches(':hover'))open(hoverPoint,{timestamp,mode:'hover'})},125);
+}
+trigger.addEventListener('pointerenter',event=>{
+ observeInput?.("daily-trigger",event);trigger.removeAttribute('data-pointer-return');
+ if(owner&&(!owner.freshMotion()||freshHoverNeeded))return;
+ startHover(event);
 });
 trigger.addEventListener('pointermove',event=>{
  observeInput?.("daily-trigger",event);
- if(event.pointerType==='mouse')hoverPoint={x:event.clientX,y:event.clientY};
+ if(event.pointerType==='mouse'){
+  hoverPoint={x:event.clientX,y:event.clientY};
+  if(owner&&freshHoverNeeded&&owner.freshMotion()&&event.isTrusted){freshHoverNeeded=false;if(trigger.matches(':hover')&&!menu.open)startHover(event);}
+ }
 });
 trigger.addEventListener('pointerleave',event=>{
  observeInput?.("daily-trigger",event);
- clearTimeout(hoverTimer);hoverPoint=null;
+ clearTimer(hoverTimer);hoverPoint=null;if(owner){hoverTimer=0;owner.cancel(prewarm);prewarm=0;}
  if(!menu.open)hoverBlocked=false;
 });
 function clickWater(event){
@@ -203,15 +219,15 @@ function clickWater(event){
  open(mouse?{x:event.clientX,y:event.clientY}:null,{timestamp:event.timeStamp,mode:mouse?'mouse':event.pointerType==='touch'?'touch':'keyboard'});
 }
 trigger.addEventListener('click',clickWater);
-shadow.querySelector('.tail').addEventListener('click',clickWater);
+tail.addEventListener('click',clickWater);
 menu.addEventListener('click',event=>{
  observeInput?.("daily-guide",event);
  event.stopPropagation();
  if(event.defaultPrevented)return;
  if(event.target.closest('a.game[href]')){
   // Let the browser follow the link while the anchor is still visible.
-  clearTimeout(gameCloseTimer);
-  gameCloseTimer=setTimeout(()=>{if(menu.open)closeMenu('game-link')},0);
+  clearTimer(gameCloseTimer);if(owner)acceptedLink=event;
+  gameCloseTimer=timer(()=>{if(owner){gameCloseTimer=0;acceptedLink=null;}if(menu.open)closeMenu('game-link')},0);
   return;
  }
  if(event.target!==menu)return;
@@ -219,27 +235,69 @@ menu.addEventListener('click',event=>{
  if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)closeMenu('backdrop');
 });
 menu.addEventListener('cancel',event=>{event.preventDefault();closeMenu('escape')});
-menu.addEventListener('close',()=>{
+function settleClose(){
  if(disposed||menu.open)return;
+ if(owner){if(owner.unexpectedClose()||!allowed())return;if(!closePending&&!stage.hasAttribute('data-daily-dive-open'))return;closePending=false;}
  trigger.setAttribute('aria-expanded','false');cancelHoverExit();trigger.focus({preventScroll:true});
  menu.classList.remove('splash-live');spray.clear();enteredMenu=false;if(stage.hasAttribute('data-daily-dive-open'))handoffMouse();guide.hide();lastMenuMouse=null;
  // Escape leaves the pointer where it was. Wait for a genuine exit before opening again.
- queueFrame(()=>{if(!menu.open&&!trigger.matches(':hover'))hoverBlocked=false});
-});
+ if(owner)clearFrame(closeFrame);
+ closeFrame=frame(()=>{if(owner)closeFrame=0;if(!menu.open&&!trigger.matches(':hover'))hoverBlocked=false});owner?.notifyReadiness();
+}
+menu.addEventListener('close',settleClose);
 trigger.addEventListener('blur',()=>trigger.removeAttribute('data-pointer-return'));
 trigger.addEventListener('keydown',event=>{
  observeInput?.("daily-trigger",event);
  trigger.removeAttribute('data-pointer-return');
- if(event.key==='Escape')clearTimeout(hoverTimer);
+ if(event.key==='Escape')clearTimer(hoverTimer);
 });
-function reposition(){invalidateBounds();if(menu.open){positionMenu();guide.queue()}}
+function reposition(){if(!allowed())return;invalidateBounds();if(menu.open){positionMenu();guide.queue()}}
+function stableView(){return !closePending&&!gameCloseTimer&&!exitTimer&&!fadeTimer&&(!menu.open||menu.classList.contains('settled')&&!menu.classList.contains('receding'))&&spray.stableView()&&guide.stableView();}
+function settleAccepted(){
+ if(gameCloseTimer){
+  // A synchronous owner request from inside the actual link dispatch must
+  // not close the anchor before its browser default action has had a chance.
+  if(acceptedLink?.eventPhase>0)return false;
+  clearTimer(gameCloseTimer);gameCloseTimer=0;acceptedLink=null;if(menu.open)closeMenu('game-link');
+ }
+ if(!menu.open&&(closePending||stage.hasAttribute('data-daily-dive-open')))settleClose();
+ if(closeFrame){clearFrame(closeFrame);closeFrame=0;if(!menu.open&&!trigger.matches(':hover'))hoverBlocked=false;}
+ return !closePending;
+}
+function suspendOwned(){
+ clearTimer(hoverTimer);hoverTimer=0;owner.cancel(prewarm);prewarm=0;hoverPoint=null;clearFrame(closeFrame);closeFrame=0;
+ freshHoverNeeded=true;guide.suspendView();menuBounds=triggerBounds=null;
+}
+function layoutOwned(){
+ menuBounds=triggerBounds=null;guide.invalidateGeometry?.();if(menu.open)positionMenu();
+ const {left,top,right,bottom}=triggerBox();
+ if(![left,top,right,bottom].every(Number.isFinite)||right<=left||bottom<=top)throw Error('Invalid committed Daily Dive trigger bounds');
+ committedTriggerBounds=Object.freeze({left,top,right,bottom});
+}
+// A layout-generated leave (or one suppressed while inert) cannot reset
+// hoverBlocked. A separately authorized genuine movement OUTSIDE the exact
+// committed trigger bounds is evidence of exit. It never starts hover or
+// replays a pointer event. Fresh later entry/movement starts original dwell.
+function noteCommittedWorldMotion(event,authority){
+ if(!owner||!hoverBlocked||menu.open||!committedTriggerBounds||!authority||authority.epoch!==owner.snapshot().epoch||!owner.freshWorldMotion(event)||event.pointerType!=='mouse'||event.buttons!==0||typeof authorizeCommittedMotion!=='function')return false;
+ const {clientX:x,clientY:y}=event;if(!Number.isFinite(x)||!Number.isFinite(y))return false;
+ // A resize between guard and event could have changed real DOM geometry.
+ // Only read on the exceptional blocked trigger path, not every frame.
+ const actual=trigger.getBoundingClientRect();const b=committedTriggerBounds;
+ if(!['left','top','right','bottom'].every(k=>actual[k]===b[k])||contains(b,x,y)||!authorizeCommittedMotion(event,authority))return false;
+ hoverBlocked=false;hoverPoint=null;freshHoverNeeded=true;return true;
+}
+function resumeOwned(){
+ onViewResume();guide.resumeView();
+}
 window.addEventListener('resize',reposition,{passive:true});
-function visibility(){if(document.hidden&&menu.open){guide.cancelIdle();guide.queue()}}
+function visibility(){if(allowed()&&document.hidden&&menu.open){guide.cancelIdle();guide.queue()}}
 document.addEventListener('visibilitychange',visibility);
 function dispose(){
- if(disposed)return;disposed=true;clearTimeout(hoverTimer);clearTimeout(gameCloseTimer);clearHoverExitTimers();hoverPoint=null;
+ if(disposed)return;disposed=true;clearTimer(hoverTimer);clearTimer(gameCloseTimer);clearHoverExitTimers();hoverPoint=null;if(owner){owner.cancel(prewarm);clearFrame(closeFrame);owner.dispose();}
  spray.clear();guide.dispose();boundsObserver?.disconnect();window.removeEventListener('resize',reposition);document.removeEventListener('visibilitychange',visibility);
  if(menu.open)menu.close('dispose');document.documentElement.removeAttribute('data-daily-dive-open');stage.removeAttribute('data-daily-dive-open');host.remove();
 }
-return {host,shadow,trigger,menu,reposition,dispose};
+const viewPort=owner?Object.freeze({allows:owner.allowsInput,freshWorldMotion:owner.freshWorldMotion,noteCommittedWorldMotion,readyForQuiesce:owner.readyForQuiesce,quiesceCommitted:owner.quiesceCommitted,canSuspend:owner.canSuspend,suspendView:owner.suspendView,layoutLocked:owner.layoutLocked,prepareResumeAfterGuard:owner.prepareResumeAfterGuard,readyToCommit:owner.readyToCommit,commitPrepared:owner.commitPrepared,readyToRelease:owner.readyToRelease,releasePrepared:owner.releasePrepared,startCommittedGuide:owner.startCommittedGuide,sealPrepared:owner.sealPrepared,resumeAfterGuard:owner.resumeAfterGuard,failLocked:owner.failLocked,holdFailed:owner.holdFailed,snapshot:owner.snapshot}):null;
+return {host,shadow,trigger,menu,reposition,dispose,...(viewPort?{viewSuspension:viewPort}: {})};
 }

@@ -1,9 +1,10 @@
 // Temporary scene-wide droplets share one ballistic splash and a single
 // cleanup timer. The menu can cancel the entire splash safely on dismissal.
-export function createDailyDiveSpray({sceneSpray,reduce}){
+export function createDailyDiveSpray({sceneSpray,reduce,viewOwner=null}){
 let sprayEnd=0;
+const timer=viewOwner?.timer??setTimeout,clearTimer=viewOwner?.cancel??clearTimeout;
 function clearSceneSpray(){
- clearTimeout(sprayEnd);sprayEnd=0;
+ clearTimer(sprayEnd);sprayEnd=0;
  if(sceneSpray.firstChild)sceneSpray.replaceChildren();
 }
 function splashAcrossScene({x:ox,y:oy}){
@@ -44,7 +45,7 @@ function splashAcrossScene({x:ox,y:oy}){
   }
  }
  sceneSpray.append(pieces);
- sprayEnd=setTimeout(clearSceneSpray,1870);
+ sprayEnd=timer(clearSceneSpray,1870);
 }
-return {clear:clearSceneSpray,launch:splashAcrossScene};
+return {stableView:()=>!sprayEnd&&!sceneSpray.firstChild,clear:clearSceneSpray,launch:splashAcrossScene};
 }

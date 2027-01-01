@@ -3,8 +3,9 @@ import {requestSceneFrame,cancelSceneFrame} from '../engine/animation/frame-disp
 // The menu guide owns the original pointer clone, arm rig, reach depth and
 // invitation timer. Modal open/close and scene pointer handoff stay in the
 // menu controller, so neither controller needs to mutate the other's state.
-export function createDailyDiveGuide({stage,menu,choices,tray,onMenuMouse,createAvatar,queueFrame=requestSceneFrame,cancelFrame=cancelSceneFrame,cacheGeometry=false}){
-const geometry=cacheGeometry?createGuideGeometryCache({menu,choices,tray}):null;
+export function createDailyDiveGuide({stage,menu,choices,tray,onMenuMouse,createAvatar,queueFrame=requestSceneFrame,cancelFrame=cancelSceneFrame,cacheGeometry=false,viewOwner=null}){
+const geometry=cacheGeometry?createGuideGeometryCache({menu,choices,tray,canRead:()=>!viewOwner||viewOwner.allows()}):null;
+const timer=viewOwner?.timer??setTimeout,clearTimer=viewOwner?.cancel??clearTimeout,frame=viewOwner?.frame??queueFrame,clearFrame=viewOwner?.cancel??cancelFrame;
 const guide=document.createElement('span');
 guide.className='dive-guide';guide.hidden=true;guide.setAttribute('aria-hidden','true');
 let facing=stage.playerMenuFacing,guideMountObserver=null;
@@ -17,7 +18,7 @@ function ensureGuide(){
  // finish loading after this menu, so never cache a failed lookup.
  const playerSVG=createAvatar?.()||document.querySelector('#layered-player .pointer-pal');
  if(!playerSVG)return false;
- guideMountObserver?.disconnect();guideMountObserver=null;
+ if(guideMountObserver){guideMountObserver.disconnect();guideMountObserver=null;viewOwner?.notifyReadiness?.();}
  const svgNS='http://www.w3.org/2000/svg';
  avatar=playerSVG.cloneNode(true);
  avatar.classList.add('menu-bot');avatar.removeAttribute('style');
@@ -77,21 +78,21 @@ function ensureGuide(){
 function waitForGuide(){
  if(guideMountObserver||ensureGuide())return;
  guideMountObserver=new MutationObserver(()=>{
-  if(menu.open&&ensureGuide())queueGuide();
+  if((!viewOwner||viewOwner.allows())&&menu.open&&ensureGuide())queueGuide();
  });
  guideMountObserver.observe(document.body,{childList:true,subtree:true});
 }
 let pointed=null,guideInput='',guideFrame=0,lastPointer=null,idleTimer=0,idleOrigin=null,headingOrigin=null;
 const idleDelay=820;
 function cancelIdle(){
- clearTimeout(idleTimer);idleTimer=0;idleOrigin=null;guide.removeAttribute('data-idle');
+ clearTimer(idleTimer);idleTimer=0;idleOrigin=null;guide.removeAttribute('data-idle');
 }
 function trackIdle(choice,x,y,pressed){
  if(guideInput!=='mouse'||!choice||pressed){cancelIdle();return}
  // Tiny sensor jitter should not keep postponing an invitation.
  if(idleOrigin?.choice===choice&&Math.hypot(x-idleOrigin.x,y-idleOrigin.y)<2)return;
  cancelIdle();idleOrigin={choice,x,y};
- idleTimer=setTimeout(()=>{
+ idleTimer=timer(()=>{
   idleTimer=0;
   if(!menu.open||guideInput!=='mouse'||pointed!==choice||guide.hidden||document.hidden)return;
   facing?.rest();guide.dataset.idle='';queueGuide();
@@ -106,7 +107,7 @@ function highlight(choice){
 }
 function hideGuide(){
  geometry?.invalidate();
- cancelIdle();cancelFrame(guideFrame);guideFrame=0;
+ cancelIdle();clearFrame(guideFrame);guideFrame=0;
  guideInput='';lastPointer=null;headingOrigin=null;
  guide.hidden=true;guide.removeAttribute('data-side');layerReach('',false);
  guideMountObserver?.disconnect();guideMountObserver=null;
@@ -172,7 +173,7 @@ function aimAtTile(choice,x,y,menuBox,scaleX,scaleY,r){
 }
 function drawGuide(now){
  guideFrame=0;
- if(!menu.open)return;
+ if(!menu.open||viewOwner&&!viewOwner.allows())return;
  if(!ensureGuide()){waitForGuide();return}
  let box,scaleX,scaleY,targetBox,keyboardPoint=null;
  if(geometry){
@@ -210,7 +211,7 @@ function drawGuide(now){
  placeGuide(localX,localY,aimAtTile(pointed,localX,localY,box,scaleX,scaleY,targetBox));
 }
 function queueGuide(){
- if(!guideFrame)guideFrame=queueFrame(drawGuide);
+ if((!viewOwner||viewOwner.allows())&&!guideFrame)guideFrame=frame(drawGuide);
 }
 function moveGuide(event){
  if(!menu.open)return;
@@ -246,7 +247,13 @@ function navigateChoice(event,activeElement){
  cancelIdle();guideInput='keyboard';lastPointer=null;highlight(choices[target]);
  choices[target].focus();queueGuide();
 }
-return {dispose(){hideGuide();geometry?.dispose();},open:openGuide,prepare:ensureGuide,hide:hideGuide,move:moveGuide,queue:queueGuide,invalidateGeometry:()=>geometry?.invalidate(),
+function suspendView(){
+ guideMountObserver?.disconnect();guideMountObserver=null;
+ clearFrame(guideFrame);guideFrame=0;clearTimer(idleTimer);idleTimer=0;idleOrigin=null;headingOrigin=null;
+ geometry?.invalidate();
+}
+function resumeView(){geometry?.invalidate();if(menu.open&&avatar)queueGuide();}
+return {stableView:()=>!guideMountObserver,suspendView,resumeView,dispose(){hideGuide();geometry?.dispose();},open:openGuide,prepare:ensureGuide,hide:hideGuide,move:moveGuide,queue:queueGuide,invalidateGeometry:()=>geometry?.invalidate(),
  cancelIdle,focusChoice,navigateChoice,input:()=>guideInput,
  resumeMouse:(point)=>(stage.playerMenuFacing||facing)?.resumeMouse(point.x,point.y)};
 }

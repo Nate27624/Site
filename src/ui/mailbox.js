@@ -1,6 +1,7 @@
+import {createMailboxViewSuspension} from "./mailbox-view-suspension.js";
 import {renderMailbox} from "./mailbox-view.js";
 import {createMailboxDraftStore,draftFields,draftValues,newDraftId,draftPrefix,legacyDraftKey} from "./mailbox-drafts.js";
-export function initializeMailbox({stage=document.getElementById('layered-stage'),world=false,onOpen=()=>{},onClose=()=>{}}={}){
+export function initializeMailbox({stage=document.getElementById('layered-stage'),world=false,onOpen=()=>{},onClose=()=>{},viewSuspension=false,authorizeViewRelease=null,hostInputAllowed=null,hostInputFloor=null,onViewReadinessChange=null,onViewTerminalHold=null}={}){
  if(!stage||(!world&&!document.documentElement.classList.contains('layered-home')))return;
  const host=document.createElement('div');document.body.append(host);
  const root=host.attachShadow({mode:'open'});
@@ -9,14 +10,18 @@ export function initializeMailbox({stage=document.getElementById('layered-stage'
  const fields=Array.from(root.querySelectorAll('input,textarea')),store=createMailboxDraftStore();
  const memory=new Map(); // Only drafts with unsaved changes after storage failure.
  let drafts=[],active=null,folder='inbox';
- function refresh(){
+ // This owner is opt-in only. No renderer/arbiter currently selects it.
+ if(typeof viewSuspension!=='boolean')throw new TypeError('Invalid optional mailbox view suspension');
+ const viewLock=viewSuspension?createMailboxViewSuspension({host,root,dialog,fields,scrollElements:[dialog,list,...fields],requireSceneButton:world,active:()=>active,onClose,sync,authorizeRelease:authorizeViewRelease,hostInputAllowed,hostInputFloor,onReadinessChange:onViewReadinessChange,onTerminalHold:onViewTerminalHold,actionFocusTargets:()=>[$('#write'),$('#close'),$('#inbox'),$('#drafts'),$('#save')]}):null;
+ const allowed=()=>!viewLock||viewLock.allowsActions();
+ function refresh(prepared=null){
   try{
    // Old deployed tabs cannot honor these identities or tombstones. Do not
    // automatically import, rewrite, or erase their array on a shared origin.
-   $('#legacy-notice').hidden=!store.legacyPresent();
-   const stored=store.list();
+   $('#legacy-notice').hidden=!(prepared?prepared.legacy:store.legacyPresent());
+   const stored=prepared?prepared.stored:store.list();
    for(const [id,d] of memory){
-    if(store.isDeleted(id)||(d.persisted&&!store.read(id)))memory.delete(id);
+    if(prepared?prepared.drop.has(id):store.isDeleted(id)||(d.persisted&&!store.read(id)))memory.delete(id);
    }
    drafts=stored.filter(d=>!memory.has(d.id));
   }catch{return false}
@@ -34,13 +39,13 @@ export function initializeMailbox({stage=document.getElementById('layered-stage'
    b.querySelector('b').textContent=d.title||'Untitled letter';
    b.querySelector('small').textContent=folder==='inbox'?d.to:'To '+(d.to||'…');
    b.setAttribute('aria-current',String(folder==='inbox'||active?.id===d.id));
-   b.onclick=()=>show(folder==='inbox'?null:d);list.append(b);
+   b.onclick=()=>{if(allowed())show(folder==='inbox'?null:d)};list.append(b);
   }
   if(!letters.length){const p=document.createElement('p');p.textContent='No saved drafts yet.';list.append(p)}
  }
  function currentFields(){return Object.fromEntries(draftFields.map((name,i)=>[name,fields[i].value]))}
  function display(values){
-  fields.forEach((f,i)=>{const value=values[draftFields[i]];if(f.value!==value)f.value=value});
+  fields.forEach((f,i)=>{const value=values[draftFields[i]];if(f.value!==value)f.value=value});viewLock?.updatedFields();
  }
  function setEditing(enabled){fields.forEach(f=>f.disabled=!enabled);$('#save').disabled=!enabled}
  function forgetDeleted(){
@@ -68,7 +73,7 @@ export function initializeMailbox({stage=document.getElementById('layered-stage'
   renderList();
  }
  function save(){
-  if(!active)return;
+  if(!allowed()||!active)return;
   if(active.deleted){display(draftValues());return}
   const values=currentFields(),changes=Object.fromEntries(draftFields.filter(field=>values[field]!==active.base[field]).map(field=>[field,values[field]]));
   Object.assign(active,values);
@@ -95,12 +100,21 @@ export function initializeMailbox({stage=document.getElementById('layered-stage'
   }
   renderList();
  }
- function sync(){
-  if(!refresh())return;
+ function sync(strict=false){
+  // During the guarded suspension only, complete every storage read before
+  // changing memory, active identity, list or field DOM. A late read failure
+  // cannot partially discard a memory-only draft or consume the notification.
+  let prepared=null;
+  if(strict){try{
+   prepared={legacy:store.legacyPresent(),stored:store.list(),drop:new Set(),remote:null,deleted:false};
+   for(const [id,d] of memory)if(store.isDeleted(id)||(d.persisted&&!store.read(id)))prepared.drop.add(id);
+   if(active&&!active.deleted){prepared.remote=store.read(active.id);prepared.deleted=store.isDeleted(active.id)||(active.persisted&&!prepared.remote);}
+  }catch{return false;}}
+  if(!refresh(prepared))return false;
   if(active&&!active.deleted){
    try{
-    const remote=store.read(active.id);
-    if(store.isDeleted(active.id)||(active.persisted&&!remote)){
+    const remote=prepared?prepared.remote:store.read(active.id);
+    if(prepared?prepared.deleted:store.isDeleted(active.id)||(active.persisted&&!remote)){
      forgetDeleted();
     }else if(remote){
      active.persisted=true;
@@ -115,33 +129,34 @@ export function initializeMailbox({stage=document.getElementById('layered-stage'
      Object.assign(active,local);display(local);
      if(memory.has(active.id))memory.set(active.id,{...active});
     }
-   }catch{}
+   }catch{if(strict)return false;}
   }
-  renderList();
+  renderList();return true;
  }
  function write(){show(fresh());fields[0].focus()}
  function storage(e){
   const relevant=e.key===null||e.key===legacyDraftKey||e.key?.startsWith(draftPrefix);
   const cleared=e.key===null||e.key?.startsWith(draftPrefix)&&e.key.endsWith('.deleted');
-  if(relevant&&(dialog.open||cleared&&(active||memory.size)))sync();
+  if(relevant&&(dialog.open||cleared&&(active||memory.size))){if(!viewLock?.deferStorage())sync();}
  }
  window.addEventListener('storage',storage);
  $('#compose').addEventListener('input',save);$('#save').onclick=save;
- $('#write').onclick=()=>{refresh();write()};$('#inbox').onclick=()=>show(null);
- $('#drafts').onclick=()=>{refresh();drafts.length?show(drafts[0]):write()};
- $('#close').onclick=()=>dialog.close();
- dialog.addEventListener('click',e=>{if(e.target===dialog){
+ $('#write').onclick=()=>{if(!allowed())return;refresh();write()};$('#inbox').onclick=()=>{if(allowed())show(null)};
+ $('#drafts').onclick=()=>{if(!allowed())return;refresh();drafts.length?show(drafts[0]):write()};
+ $('#close').onclick=()=>{if(allowed())dialog.close()};
+ dialog.addEventListener('click',e=>{if(allowed()&&e.target===dialog){
   const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
  }});
  function openMailbox(){
-  if(dialog.open)return;
+  if(!allowed()||dialog.open||viewLock&&!viewLock.beforeOpen())return;
   // Inbox only renders a single built-in letter. Do not enumerate every
   // localStorage key on the opening input task. Drafts/Write/Sync refresh
   // from persistent storage immediately before they consume it.
   try{$('#legacy-notice').hidden=!store.legacyPresent()}catch{}
-  show(null);dialog.showModal();onOpen();
+  show(null);dialog.showModal();viewLock?.opened();onOpen();
  }
  stage.addEventListener('open-mailbox',openMailbox);
- dialog.addEventListener('close',onClose);
- return {isOpen:()=>dialog.open,close:()=>{if(dialog.open)dialog.close()},dispose(){window.removeEventListener('storage',storage);stage.removeEventListener('open-mailbox',openMailbox);dialog.removeEventListener('close',onClose);if(dialog.open)dialog.close();host.remove();}};
+ const closeListener=viewLock?viewLock.closed:onClose;
+ dialog.addEventListener('close',closeListener);
+ return {isOpen:()=>dialog.open,close:()=>{if(allowed()&&dialog.open)dialog.close()},...(viewLock?{viewSuspension:viewLock.port}:{}),dispose(){window.removeEventListener('storage',storage);stage.removeEventListener('open-mailbox',openMailbox);dialog.removeEventListener('close',closeListener);viewLock?.dispose();if(dialog.open)dialog.close();host.remove();}};
 }
