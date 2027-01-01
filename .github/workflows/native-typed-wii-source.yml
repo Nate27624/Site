@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 4
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -21,8 +21,9 @@ jobs:
         run: |
           set -eo pipefail
           mkdir _typed
-          test "$(git rev-parse HEAD^)" = "e62d7b452d721bd22bf70c18ad7905e010f6ccfc"
-          test "$(git rev-parse HEAD^^)" = "70e3be265f47c6ded011c8f04d256bf1e0f0c940"
+          test "$(git rev-parse HEAD^)" = "6b9093ab6fa616e5041e00ae039ff82538d0eaac"
+          test "$(git rev-parse HEAD^^)" = "e62d7b452d721bd22bf70c18ad7905e010f6ccfc"
+          test "$(git rev-parse HEAD^^^)" = "70e3be265f47c6ded011c8f04d256bf1e0f0c940"
           test "$(git rev-parse HEAD:labs/world/native-persistent-screen-batch.js)" = "$(git rev-parse HEAD^:labs/world/native-persistent-screen-batch.js)"
           git rev-parse HEAD HEAD^{tree} | tee _typed/source.txt
           for f in labs/world/{native-typed-wii-props-source,native-typed-lounge-gesture,native-shared-lounge-painter,native-shared-player-room,native-multi-region,native-scene-order,native-persistent-tv-room,native-world-runtime,gpu-packed-backend}.js tests/native-typed-wii-source.mjs; do node --check "$f"; done
