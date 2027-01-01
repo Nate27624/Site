@@ -106,7 +106,7 @@ export function createNativeWorldRuntime(options){
  let committedView=null,initialPendingView=null,capturedView=null,viewOwner=null,viewSerial=0,viewBlocked=false,viewUiSuspended=false,viewCommitInProgress=false,viewCommittedDirect=false,viewRetirement=Promise.resolve(),viewRetirementError=null;
  let mediaViewInvalidated=false,mediaViewRecaptures=0;
  const explicitBarrier=viewAuthority?.explicitOwnerBarrier===true;let viewInputLocked=false,viewDeferred=false,uiTransition=false,uiReconcilePending=false;
- let readinessEpoch=0,readinessTicket=null,readinessAccepted=0,readinessRejected=0,ingressEpoch=0,ingressBoundary=null,ingressLastBoundary=null,ingressLastStamp=null,ingressLastReceived=null,ingressViewKey=null,ingressReceipts=new WeakMap(),ingressSerial=0,ingressLastConsumed=0,ingressAccepted=0,ingressRejected=0;
+ let readinessEpoch=0,readinessTicket=null,readinessAccepted=0,readinessRejected=0,ingressEpoch=0,ingressBoundary=null,ingressLastBoundary=null,ingressLastStamp=null,ingressLastReceived=null,ingressViewKey=null,ingressReceipts=new WeakMap(),ingressEvents=new WeakSet(),ingressSerial=0,ingressLastConsumed=0,ingressAccepted=0,ingressRejected=0;
  let readyResolve,readyReject;const ready=new Promise((r,j)=>{readyResolve=r;readyReject=j;});
  // Suppress unhandled rejection for a caller that only observes status.
  ready.catch(()=>{});
@@ -147,17 +147,17 @@ export function createNativeWorldRuntime(options){
    return true;
   }});
  }
- function revokeIngress(){if(!explicitBarrier)return;ingressBoundary=null;ingressViewKey=null;ingressReceipts=new WeakMap();}
- function acceptIngressView(v){if(!explicitBarrier)return;const boundary=now();require(Number.isFinite(boundary)&&(ingressLastBoundary===null||boundary>=ingressLastBoundary),"Missing monotonic ingress boundary");ingressEpoch++;ingressBoundary=ingressLastBoundary=ingressLastStamp=ingressLastReceived=boundary;ingressViewKey=viewAuthority.viewKey(v);ingressReceipts=new WeakMap();ingressLastConsumed=ingressSerial;}
+ function revokeIngress(){if(!explicitBarrier)return;ingressBoundary=null;ingressViewKey=null;ingressReceipts=new WeakMap();ingressEvents=new WeakSet();}
+ function acceptIngressView(v){if(!explicitBarrier)return;const boundary=now();require(Number.isFinite(boundary)&&(ingressLastBoundary===null||boundary>=ingressLastBoundary),"Missing monotonic ingress boundary");ingressEpoch++;ingressBoundary=ingressLastBoundary=ingressLastStamp=ingressLastReceived=boundary;ingressViewKey=viewAuthority.viewKey(v);ingressReceipts=new WeakMap();ingressEvents=new WeakSet();ingressLastConsumed=ingressSerial;}
  function ingressCurrent(){if(!explicitBarrier||status!=="ready"||hidden()||disposed||viewInputLocked||viewBlocked||ui?.blocked()||ingressBoundary===null||!committedView||ingressViewKey!==viewAuthority.viewKey(committedView))return false;return ensureView();}
  const ingressSceneTypes=["pointermove","pointerdown","pointerup","pointercancel","pointerleave","click"];
  const inputIngress=explicitBarrier?freeze({
   receive(event,source){
    try{
-    if(!ingressCurrent()||!event||event.isTrusted!==true||source!=="scene"&&source!=="mailbox"||(source==="scene"?!ingressSceneTypes.includes(event.type):event.type!=="click")){ingressRejected++;return null;}
+    if(!ingressCurrent()||!event||event.isTrusted!==true||ingressEvents.has(event)||source!=="scene"&&source!=="mailbox"||(source==="scene"?!ingressSceneTypes.includes(event.type):event.type!=="click")){ingressRejected++;return null;}
     const stamp=event.timeStamp,received=now();
     if(!Number.isFinite(stamp)||!Number.isFinite(received)||stamp<=ingressBoundary||stamp>received||received<ingressLastReceived){ingressRejected++;return null;}
-    ingressLastReceived=received;const token=freeze({}),serial=++ingressSerial,receipts=ingressReceipts;
+    ingressEvents.add(event);ingressLastReceived=received;const token=freeze({}),serial=++ingressSerial,receipts=ingressReceipts;
     receipts.set(token,{event,source,type:event.type,stamp,epoch:ingressEpoch,serial,key:ingressViewKey});
     // Host ingress must synchronously consume the same event, not replay a
     // receipt in a Promise or later task. Runtime internal queue is separate.
@@ -180,7 +180,7 @@ export function createNativeWorldRuntime(options){
    if(ui&&!viewUiSuspended){
     const ticket=ownerReadyTicket(),ready=ui.canSuspendView(uiContext(),next,ticket);
     require(ready==="ready"||ready==="defer","Invalid UI quiesce admission");
-    if(ready==="defer"){if(force||hidden()||!committedView){invalidateReadyTicket();throw Error("Owner cannot quiesce before forced lock");}viewDeferred=true;readinessTicket.armed=true;ui.park();return false;}
+    if(ready==="defer"){if(force||hidden()||!committedView){invalidateReadyTicket();throw Error("Owner cannot quiesce before forced lock");}viewDeferred=true;readinessTicket.armed=true;ui.park();scheduler.resumeServiceOnly();return false;}
     invalidateReadyTicket();viewDeferred=false;require(lockedUiCall(()=>ui.quiesceView(uiContext(),next))===true,"Original UI owner quiesce rejected");
    }else{invalidateReadyTicket();viewDeferred=false;}
   }
@@ -348,7 +348,7 @@ export function createNativeWorldRuntime(options){
   const v=currentView();const ok=submitCaptured(v);if(ok)finishFirstFrame(v);return ok;
  }
  function canAdvance(){try{return (status==="ready"||status==="first-frame")&&!hidden()&&(!viewAuthority||ensureView())&&(queue.length>0||viewDirty||uiDirty||Object.values(roomInstances).some(r=>r.wantsFrame(frame)));}catch(e){fail(e);return false;}}
- const scheduler=createNativeFrameScheduler({hidden,request,cancel,advance,draw,canAdvance,service:ms=>{if(["ready","first-frame"].includes(status)&&(!viewAuthority||!viewUiSuspended&&ensureView()))ui?.flush(ms);},hasWork:()=>["ready","first-frame"].includes(status)&&(!viewAuthority||!viewBlocked&&!viewUiSuspended&&!viewInputLocked)&&!!ui?.needsFrame(),now,stepMs,maxDelta,profile:profile?sample=>profiler?.record(sample):null,onError:fail});
+ const scheduler=createNativeFrameScheduler({hidden,request,cancel,advance,draw,canAdvance,service:ms=>{if(["ready","first-frame"].includes(status)&&(!viewAuthority||!viewUiSuspended&&(explicitBarrier&&viewDeferred||ensureView())))ui?.flush(ms);},hasWork:()=>["ready","first-frame"].includes(status)&&(!viewAuthority||!viewBlocked&&!viewUiSuspended&&(!viewInputLocked||explicitBarrier&&viewDeferred))&&!!ui?.needsFrame(),now,stepMs,maxDelta,profile:profile?sample=>profiler?.record(sample):null,onError:fail});
  function releaseAssets(){retireViewGeneration();targetsParked=false;backendGeneration++;try{registry?.dispose?.();}catch(e){if(explicitBarrier)viewRetirementError=String(e);}registry=null;assets=null;backend=null;}
  function clearRuntime(){
   candidate=monitorCandidate=null;queue=[];queuedGesture=false;viewDirty=false;uiDirty=false;scheduler.park();

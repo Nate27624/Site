@@ -1,0 +1,20 @@
+name: Held private deferred UI completion source gate
+on:
+  push:
+    branches: [performance/native-deferred-ui-service-source-jan1]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          set -euo pipefail
+          for t in tests/native-private-responsive-runtime-source.mjs tests/native-world-runtime.mjs tests/native-private-responsive-atlas-source.mjs tests/native-static-projected-boot-source.mjs tests/native-static-projected-transaction-source.mjs tests/native-combined53-responsive-source.mjs tests/native-persistent-screen-runtime-source.mjs tests/native-typed-wii-transaction-runtime-source.mjs tests/native-analytic-single-sprite-clip-source.mjs; do node "$t"; done
