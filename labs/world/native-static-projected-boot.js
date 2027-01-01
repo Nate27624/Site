@@ -32,7 +32,7 @@ export function transformPrivateBootProjection(commands,plan,projection,rects,ca
  need(plan.mode==="projected"&&canvas.width===plan.view.width&&canvas.height===plan.view.height&&eq(projection,plan.view.projection)&&rects.length===1&&eq(rects[0],[0,0,canvas.width,canvas.height]),"changed backing or partial projected draw");
  guardReferences(commands);return transformProjectedStaticCommands(commands,plan,maxCommands);
 }
-export function preparePrivateBootProjection({map,atlas,view,images,sizes,borrowToken,hidden=()=>false,includeMonitor=false}){
+export function preparePrivateBootProjection({map,atlas,view,images,sizes,borrowToken,hidden=()=>false,includeMonitor=false,allowLinear=false}){
  need(!hidden(),"hidden before source preparation");
  let borrow=claimNativeVerifiedPlateBorrow(borrowToken,images,sizes,map);need(borrow.manifestSHA256===C75_MANIFEST_SHA,"canonical manifest seal");
  const logicalCount=includeMonitor?55:54,rawPixels=16476022+(includeMonitor?771*287:0);
@@ -40,33 +40,34 @@ export function preparePrivateBootProjection({map,atlas,view,images,sizes,borrow
  need(Object.keys(sizes).length===logicalCount&&Object.keys(images).length===logicalCount,"exact borrowed texture inventory");
  for(const [id,loc] of atlas.locations){need(eq(sizes[id],[loc.width,loc.height])&&eq(imageSize(images[id]),sizes[id]),"borrowed texture dimensions "+id);}
  need(Object.isFrozen(view)&&Object.isFrozen(view.projection)&&Object.isFrozen(map),"mutable boot view or unsealed source map");
- const plan=planProjectedStaticPlates(map,atlas,view);need(plan.mode==="projected","ineligible initial view/projection cap; use separate verified linear arm");
- const stats={viewKey:plan.viewKey,sourceManifestSHA256:C75_MANIFEST_SHA,mode:"private-boot-only",logicalSources:0,logicalOriginals:0,logicalProjected:0,attemptedWrites:0,attemptedPixels:0,acceptedWrites:0,acceptedPixels:0,projectedPixels:plan.projectedPixels,projectedParts:plan.partCount,atlasPixels:atlas.pixels,atlasPages:2,complete:false,disposed:false,firstComposeAccepted:false};
- let cache=createViewportPlateCache({enabled:true,maxPixels:PROJECTED_STATIC_LIMITS.maxProjectedPixels}),writes=[],disposed=false,begun=false;
- const dispose=()=>{if(disposed)return;disposed=true;stats.disposed=true;try{cache.reset();}finally{cache=null;writes=[];borrow=null;images=null;sizes=null;map=null;borrowToken=null;}};
+ const plan=planProjectedStaticPlates(map,atlas,view);need(plan.mode==="projected"||allowLinear===true&&plan.mode==="linear","ineligible initial view/projection cap; use separate verified linear arm");
+ const projected=plan.mode==="projected";
+ const stats={viewKey:plan.viewKey,sourceManifestSHA256:C75_MANIFEST_SHA,mode:allowLinear?"private-responsive-seed":"private-boot-only",logicalSources:0,logicalOriginals:0,logicalProjected:0,attemptedWrites:0,attemptedPixels:0,acceptedWrites:0,acceptedPixels:0,projectedPixels:plan.projectedPixels,projectedParts:plan.partCount,atlasPixels:atlas.pixels,atlasPages:2,complete:false,disposed:false,firstComposeAccepted:false};
+ let cache=projected?createViewportPlateCache({enabled:true,maxPixels:PROJECTED_STATIC_LIMITS.maxProjectedPixels}):null,writes=[],disposed=false,begun=false;
+ const dispose=()=>{if(disposed)return;disposed=true;stats.disposed=true;try{cache?.reset();}finally{cache=null;writes=[];borrow=null;images=null;sizes=null;map=null;borrowToken=null;}};
  const gate=()=>{need(!disposed&&!hidden(),"borrow hidden or disposed");borrow.assertActive();};
  try{
   const prepared=new Map(),rows=new Map(plan.rows.map(r=>[r.id,r]));
-  for(const row of plan.rows){gate();const partWrites=prepareProjectedStaticPlate(plan,row,images[row.id],cache);need(!prepared.has(row.id)&&partWrites.length===row.parts.length,"projected source duplication");prepared.set(row.id,partWrites);}
-  need(cache.snapshot().count===9&&cache.snapshot().pixels===plan.projectedPixels,"actual cache inventory drift");
+  if(projected)for(const row of plan.rows){gate();const partWrites=prepareProjectedStaticPlate(plan,row,images[row.id],cache);need(!prepared.has(row.id)&&partWrites.length===row.parts.length,"projected source duplication");prepared.set(row.id,partWrites);}
+  if(projected)need(cache.snapshot().count===9&&cache.snapshot().pixels===plan.projectedPixels,"actual cache inventory drift");
   // Validate the complete physical write inventory before any GL mutation.
   // Original sources remain registry-owned; projected parts are cache-owned.
   const rects=new Map(),bitmaps=new Set(),projectedSourceImages=new Set(Object.values(images));
   for(const [id,loc] of atlas.locations){
-   const group=ids.has(id)?prepared.get(id):[F({id,page:loc.page,rect:F([loc.x,loc.y,loc.width,loc.height]),image:images[id]})];
+   const group=projected&&ids.has(id)?prepared.get(id):[F({id,page:loc.page,rect:F([loc.x,loc.y,loc.width,loc.height]),image:images[id]})];
    need(group?.length>0,"missing source owner "+id);
-   if(ids.has(id))need(group.length===rows.get(id).parts.length,"projected source owner count");
+   if(projected&&ids.has(id))need(group.length===rows.get(id).parts.length,"projected source owner count");
    for(let i=0;i<group.length;i++){
     const r=group[i];
     need(r.id===id&&r.page===loc.page&&r.rect.length===4&&r.rect.every(Number.isSafeInteger)&&r.rect[2]>0&&r.rect[3]>0&&within(r.rect,loc)&&eq(imageSize(r.image),r.rect.slice(2)),"invalid original slot physical write "+id);
-    if(ids.has(id)){
+    if(projected&&ids.has(id)){
      need(eq(r.rect,rows.get(id).parts[i].upload)&&!projectedSourceImages.has(r.image)&&!bitmaps.has(r.image),"foreign/duplicate projected bitmap "+id);bitmaps.add(r.image);
     }else need(r.image===images[id]&&eq(r.rect,[loc.x,loc.y,loc.width,loc.height]),"untouched source changed "+id);
     const pageRects=rects.get(r.page)??[];for(const prev of pageRects)need(!intersects(r.rect,prev),"overlapping physical source writes "+id);
     pageRects.push(r.rect);rects.set(r.page,pageRects);writes.push(r);
    }
   }
-  need(prepared.size===9&&writes.length===logicalCount-9+plan.partCount&&writes.reduce((n,r)=>n+r.rect[2]*r.rect[3],0)===atlas.sourcePixels-plan.sourcePixels+plan.projectedPixels,"exact physical write inventory");
+  need(prepared.size===(projected?9:0)&&writes.length===(projected?logicalCount-9+plan.partCount:logicalCount)&&writes.reduce((n,r)=>n+r.rect[2]*r.rect[3],0)===(projected?atlas.sourcePixels-plan.sourcePixels+plan.projectedPixels:atlas.sourcePixels),"exact physical write inventory");
   gate();
  }catch(e){dispose();throw e;}
  // Guard the actual upload transaction once before/after; do not claim any
@@ -78,7 +79,7 @@ export function preparePrivateBootProjection({map,atlas,view,images,sizes,borrow
    gate();need(guard()===true,"pre-mutation GPU guard");
    for(const r of writes){gate();stats.attemptedWrites++;stats.attemptedPixels+=r.rect[2]*r.rect[3];need(write(r)===true,"source upload rejected "+r.id);}
    gate();need(guard()===true,"post-upload GPU guard");
-   stats.acceptedWrites=stats.attemptedWrites;stats.acceptedPixels=stats.attemptedPixels;stats.logicalSources=logicalCount;stats.logicalOriginals=logicalCount-9;stats.logicalProjected=9;stats.complete=true;
+   stats.acceptedWrites=stats.attemptedWrites;stats.acceptedPixels=stats.attemptedPixels;stats.logicalSources=logicalCount;stats.logicalOriginals=logicalCount-(projected?9:0);stats.logicalProjected=projected?9:0;stats.complete=true;
    return true;
   }finally{dispose();}
  }
