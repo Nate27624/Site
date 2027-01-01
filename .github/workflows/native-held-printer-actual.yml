@@ -1,0 +1,42 @@
+name: Private actual printer projected source and GPU correctness
+on:
+  push:
+    branches: [performance/native-printer-projected-actual-jan1]
+    paths:
+      - '.github/workflows/native-held-printer-actual.yml'
+      - 'labs/world/native-held-printer-actual.js'
+      - 'tools/world_native_held_printer_actual.py'
+permissions:
+  contents: read
+jobs:
+  actual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 8
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify immutable source and run actual printer projected GL diagnostic
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = a6a559ba00211eeb4d7f70469a1c4774c5640e63
+          node --input-type=module --check < labs/world/native-held-printer-actual.js
+          python -c "import ast,pathlib;ast.parse(pathlib.Path('tools/world_native_held_printer_actual.py').read_text())"
+          npm ci --ignore-scripts
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/world_native_held_printer_actual.py "$RUNNER_TEMP/printer-stage" "$RUNNER_TEMP/printer-evidence"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-printer-projected-actual-evidence
+          path: ${{ runner.temp }}/printer-evidence/
+          if-no-files-found: warn
