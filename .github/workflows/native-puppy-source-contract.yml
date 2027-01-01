@@ -1,0 +1,34 @@
+name: Held original puppy source ownership contract
+on:
+  push:
+    branches: [performance/native-puppy-source-contract-jan1]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact source contract only; no browser or GPU
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir _puppy
+          test "$(git rev-parse HEAD^)" = a29d574c1340358e03da06d98ae3efa1ff2ace76
+          test "$(git rev-parse HEAD^^{tree})" = 4dc8f4d39b01d4dec7fc711abaca2bf41ee03417
+          git rev-parse HEAD HEAD^{tree} | tee _puppy/source.txt
+          for f in labs/world/{native-small-motion,native-puppy-source,native-puppy-lease,native-asset-registry}.js tests/native-puppy-source-contract.mjs; do node --check "$f"; done
+          for t in tests/native-puppy-source-contract.mjs tests/native-world-runtime.mjs tests/native-typed-wii-transaction-runtime-source.mjs tests/native-analytic-single-sprite-clip-source.mjs; do node "$t" | tee "_puppy/$(basename "$t").txt"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-puppy-source-contract
+          path: _puppy/
+          if-no-files-found: warn

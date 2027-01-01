@@ -1,4 +1,5 @@
 import {C75_MANIFEST_SHA,MAIL_GLYPH_MANIFEST_SHA,NATIVE_ASSET_ALIASES,PROVIDER_ASSETS,MAIL_GLYPH_KEYS,NATIVE_PLATES} from "./native-asset-contract.js";
+import {PUPPY_SOURCE_CAP,PUPPY_SOURCE_SHA,PUPPY_ALPHA_SHA,isPuppyLeaseAuthority} from "./native-puppy-lease.js";
 const freeze=Object.freeze;
 const own=(o,k)=>Object.hasOwn(o,k);
 const fail=(ok,why)=>{if(!ok)throw Error(why);};
@@ -76,7 +77,7 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
  if(glyphRoot)fail(glyphRoot.origin===stage.origin,"Supplemental root mismatch");
  let begun=false,closed=false,aborted=false,uploading=false,backend=null,controller=null,visibleListener=null;
  let images={},data={},sizes={},counts={verified:0,decoded:0,uploaded:false,manifestHashes:0};
- const decoded=new Map(),verified=new Map(),retained=new Map();
+ const decoded=new Map(),verified=new Map(),retained=new Map(),puppyRevoke=[];
  function gate(){fail(!closed&&!aborted&&!hidden(),"Native asset activity blocked while hidden or closed");}
  function attach(){
   gate();controller=new AbortController();
@@ -86,7 +87,7 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
  function detach(){if(visibleListener)visibilityTarget?.removeEventListener("visibilitychange",visibleListener);visibleListener=null;controller=null;}
  function closeImages(){for(const im of decoded.values())im.close?.();decoded.clear();images={};if(metrics)metrics.liveDecodedPixels=[...retained.values()].reduce((n,im)=>n+im.width*im.height,0);}
  function accountDecoded(im){if(!metrics)return;metrics.liveDecodedPixels+=im.width*im.height;metrics.peakDecodedPixels=Math.max(metrics.peakDecodedPixels,metrics.liveDecodedPixels);}
- function dispose(){if(closed)return;closed=true;controller?.abort();detach();closeImages();verified.clear();data={};sizes={};try{backend?.dispose?.();}finally{backend=null;for(const im of retained.values())im.close?.();retained.clear();if(metrics)metrics.liveDecodedPixels=0;}}
+ function dispose(){if(closed)return;closed=true;controller?.abort();detach();closeImages();verified.clear();data={};sizes={};try{backend?.dispose?.();}finally{backend=null;try{for(const revoke of puppyRevoke.splice(0))revoke();}finally{for(const im of retained.values())im.close?.();retained.clear();if(metrics)metrics.liveDecodedPixels=0;}}}
  async function get(url){
   gate();const b=await fetchBytes(url.href,{signal:controller.signal});gate();
   fail(b instanceof Uint8Array,"Asset reader must return Uint8Array");return b;
@@ -143,14 +144,23 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
     fail(value&&typeof value.then!=="function"&&value.ok===true&&typeof value.dispose==="function","GPU upload/preflight failed: "+(value?.reason??"invalid backend"));
     fail(Array.isArray(value.capabilities)&&options.capabilities.every(c=>value.capabilities.includes(c)),"Actual GPU capability mismatch");
    }
-   const retainMonitor=options.capabilities.includes("native-monitor-raster");
+   const retainMonitor=options.capabilities.includes("native-monitor-raster"),retainPuppy=options.capabilities.includes(PUPPY_SOURCE_CAP);
    fail(!retainMonitor||!streaming&&plan.inputKeys.includes("deskMonitors"),"Monitor raster requires one exact nonstream source");
+   // Source-only contract. No normal entry or actual GPU backend advertises
+   // the puppy capability until the separate atomic atlas upload gate.
+   fail(!retainPuppy||!streaming&&plan.inputKeys.includes("puppy")&&plan.inputKeys.includes("puppyAlpha")&&rows.get(NATIVE_ASSET_ALIASES.puppy.path)?.sha256===PUPPY_SOURCE_SHA&&rows.get(NATIVE_ASSET_ALIASES.puppyAlpha.path)?.sha256===PUPPY_ALPHA_SHA,"Puppy raster requires exact nonstream verified source + alpha");
+   function retainExact(key){gate();fail(uploading&&!retained.has(key),"Invalid native bitmap ownership");const im=images[key];const byImage=[...decoded].filter(([,v])=>v===im);fail(im&&byImage.length===1&&Object.values(images).filter(v=>v===im).length===1,"Nonunique native bitmap");decoded.delete(byImage[0][0]);retained.set(key,im);return im;}
    function retainTexture(key){gate();fail(uploading&&retainMonitor&&key==="deskMonitors"&&!retained.has(key),"Invalid monitor bitmap ownership");const im=images[key];const byImage=[...decoded].filter(([,v])=>v===im);fail(im&&byImage.length===1&&Object.values(images).filter(v=>v===im).length===1,"Nonunique monitor bitmap");decoded.delete(byImage[0][0]);retained.set(key,im);return im;}
+   function retainPuppySource(authority,generation){
+    gate();fail(retainPuppy&&isPuppyLeaseAuthority(authority),"Invalid puppy lease authority");
+    const im=retainExact("puppy"),lease=authority.issue({generation,bitmap:im,sourceSha256:PUPPY_SOURCE_SHA,alphaSha256:PUPPY_ALPHA_SHA});
+    puppyRevoke.push(()=>authority.revoke(lease));return lease;
+   }
    function upload(factory){
     try{
      gate();fail(!streaming&&!uploading&&!counts.uploaded&&typeof factory==="function","Native textures already uploaded or streaming required");uploading=true;
-     const began=metrics?now():0;backend=factory({images:freeze({...images}),sizes:freeze({...sizes}),hidden:()=>closed||aborted||hidden(),...(retainMonitor?{retainTexture}:{})});if(metrics)metrics.uploadCallMs+=now()-began;
-     verifyBackend(backend);fail(!retainMonitor||retained.size===1,"Unclaimed monitor bitmap");
+     const began=metrics?now():0;backend=factory({images:freeze({...images}),sizes:freeze({...sizes}),hidden:()=>closed||aborted||hidden(),...(retainMonitor?{retainTexture}:{}),...(retainPuppy?{retainPuppySource}:{})});if(metrics)metrics.uploadCallMs+=now()-began;
+     verifyBackend(backend);if(retainPuppy)fail(retained.size===Number(retainMonitor)+1&&retained.has("puppy")&&(!retainMonitor||retained.has("deskMonitors")),"Unclaimed puppy/native retained bitmap");else fail(!retainMonitor||retained.size===1,"Unclaimed monitor bitmap");
      gate();counts.uploaded=true;closeImages();detach();return backend;
     }catch(e){dispose();throw e;}
    }
@@ -188,7 +198,7 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
      gate();counts.uploaded=true;verified.clear();detach();return backend;
     }catch(e){dispose();throw e;}
    }
-   return freeze({plan,textureSizes:freeze({...sizes}),json:key=>lookup(key,"json"),bytes:key=>lookup(key,"bytes"),glyphManifest:key=>lookup(key,"glyph-manifest"),upload,...(streaming?{uploadStreaming}:{}),dispose,snapshot:()=>freeze({...counts,closed,fullWorld:plan.fullWorld,releaseQualified:false,...(retainMonitor?{retainedBitmaps:retained.size,retainedBitmapPixels:[...retained.values()].reduce((n,im)=>n+im.width*im.height,0)}:{}),...(metrics?{bootMetrics:freeze({...metrics})}:{})})});
+   return freeze({plan,textureSizes:freeze({...sizes}),json:key=>lookup(key,"json"),bytes:key=>lookup(key,"bytes"),glyphManifest:key=>lookup(key,"glyph-manifest"),upload,...(streaming?{uploadStreaming}:{}),dispose,snapshot:()=>freeze({...counts,closed,fullWorld:plan.fullWorld,releaseQualified:false,...(retainMonitor||retainPuppy?{retainedBitmaps:retained.size,retainedBitmapPixels:[...retained.values()].reduce((n,im)=>n+im.width*im.height,0)}:{}),...(metrics?{bootMetrics:freeze({...metrics})}:{})})});
   }catch(e){dispose();throw e;}
  }
  // Explicit audit-only entry; all 83 destinations are byte verified, no image
