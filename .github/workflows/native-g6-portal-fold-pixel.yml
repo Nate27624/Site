@@ -1,0 +1,86 @@
+name: Exact staged portal pixel-only follow-up
+on:
+  push:
+    branches: [performance/g6-portal-shared-pixel-jan1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  pixel:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact product source and original map
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = 936ab7fdd6b60755c448e47f2dbede45e1abd173
+          test "$(git rev-parse HEAD^^)" = 6c825bb184af73181ae6e0fd62c3613f059185d8
+          test "$(git diff --name-only HEAD^^ HEAD | sort | tr '\n' ' ')" = ".github/workflows/native-g6-portal-fold-pixel.yml labs/world/native-g6-portal-fold-pixel-actual.js "
+          npm ci --ignore-scripts
+          mkdir -p _pixel-stage
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18410012609/zip" -o source.zip
+          python -c "import hashlib,pathlib,zipfile; p=pathlib.Path('source.zip');assert hashlib.sha256(p.read_bytes()).hexdigest()=='0e031b46ef180a4b6c22a90e7faa48109f9fb2fe088f1e04551cc69175ac49b8';z=zipfile.ZipFile(p);b=z.read('stage/test/world.json');rows=dict((p,h) for h,p in (l.split('  ',1) for l in z.read('stage.sha256').decode().splitlines()));assert hashlib.sha256(b).hexdigest()==rows['test/world.json'];pathlib.Path('_pixel-stage/world.json').write_bytes(b)"
+          node_modules/.bin/esbuild labs/world/native-g6-portal-fold-pixel-actual.js --bundle --format=esm --platform=browser --target=es2022 --outfile=_pixel-stage/actual.js
+          printf '<!doctype html><meta charset="utf-8"><style>canvas{display:inline-block;vertical-align:top}</style><canvas width="160" height="200"></canvas><canvas width="160" height="200"></canvas><script type="module" src="./actual.js"></script>' > _pixel-stage/index.html
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+      - name: Seven independent source phases, strict GPU and displayed pixels
+        shell: bash
+        run: |
+          mkdir -p _pixel-evidence
+          python - <<'PY'
+          import functools, http.server, threading, json, io, pathlib
+          from playwright.sync_api import sync_playwright
+          from PIL import Image
+          root=pathlib.Path("_pixel-stage").resolve()
+          server=http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(http.server.SimpleHTTPRequestHandler,directory=str(root)))
+          worker=threading.Thread(target=server.serve_forever,daemon=True);worker.start()
+          result={"productChanged":False,"physicalDeviceVerified":False,"pixelParity":[],"pageErrors":[]}
+          out=pathlib.Path("_pixel-evidence/report.json")
+          try:
+              with sync_playwright() as pw:
+                  browser=pw.chromium.launch(headless=True,args=["--use-angle=swiftshader","--enable-unsafe-swiftshader"])
+                  page=browser.new_page(viewport={"width":420,"height":720},device_scale_factor=1)
+                  page.on("pageerror",lambda e:result["pageErrors"].append(str(e)))
+                  page.goto(f"http://127.0.0.1:{server.server_port}/index.html")
+                  page.wait_for_function("!!window.__PORTAL_FOLD")
+                  for i,args in enumerate([[0,False,False],[.01,False,False],[.1,False,True],[.35,False,False],[.9,False,False],[2.3,False,False],[2.4,True,False]]):
+                      if i==2:page.evaluate("__PORTAL_FOLD.nondefault()")
+                      if i==6:page.evaluate("__PORTAL_FOLD.resetStoreAndPark()")
+                      row=page.evaluate("args=>__PORTAL_FOLD.sample(...args)",args)
+                      left=page.locator("canvas").nth(0).screenshot()
+                      right=page.locator("canvas").nth(1).screenshot()
+                      row["compositorExact"]=Image.open(io.BytesIO(left)).tobytes()==Image.open(io.BytesIO(right)).tobytes()
+                      result["pixelParity"].append(row)
+                      out.write_text(json.dumps(result,indent=2))
+                      assert row["rawExact"] and row["compositorExact"], f"strict pixel phase {i}"
+                  browser.close()
+              assert not result["pageErrors"] and len(result["pixelParity"])==7
+          except Exception as e:
+              result["error"]=str(e)
+              raise
+          finally:
+              out.write_text(json.dumps(result,indent=2))
+              print(json.dumps(result,indent=2))
+              server.shutdown()
+              server.server_close()
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: staged-portal-pixel-only-evidence
+          path: _pixel-evidence/
+          if-no-files-found: warn
