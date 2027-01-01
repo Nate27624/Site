@@ -126,7 +126,7 @@ export function createNativeWorldRuntime(options){
  function initialBacking(){const v=desiredView();require(viewAuthority.applyBacking(v)===true,"Initial backing layout rejected");initialPendingView=v;lastView=v;return v;}
  function suspendView(){if(!viewAuthority||viewBlocked)return;viewBlocked=true;clearGesture();scheduler.block();if(ui&&!viewUiSuspended){viewUiSuspended=true;ui.park();require(ui.suspendView()===true,"Original DOM input suspension rejected");}}
  function resumeUiView(){if(viewUiSuspended){require(ui&&ui.resumeView()===true,"Original DOM input resume rejected");viewUiSuspended=false;}}
- function resumeView(){if(!viewAuthority||!viewBlocked)return;gate();viewBlocked=false;resumeUiView();const drawn=viewCommittedDirect;viewCommittedDirect=false;scheduler.unblock();if(!drawn)scheduler.dirty();}
+ function resumeView(){if(!viewAuthority||!viewBlocked)return;gate();viewBlocked=false;if(!initialPendingView)resumeUiView();const drawn=viewCommittedDirect;viewCommittedDirect=false;scheduler.unblock();if(!drawn)scheduler.dirty();}
  function requestDesiredView(){
   if(!viewAuthority||!viewOwner||hidden()||disposed||!["ready","first-frame"].includes(status))return false;
   try{
