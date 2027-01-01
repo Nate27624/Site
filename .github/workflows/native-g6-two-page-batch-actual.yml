@@ -1,7 +1,7 @@
-name: Exact G6 ordered atlas page transition measurement
+name: Opt-in G6 dual resident atlas exact raw/compositor qualification
 on:
   push:
-    branches: [performance/g6-two-page-batch-measure-jan1]
+    branches: [performance/g6-two-page-batch-candidate-jan1]
 permissions:
   contents: read
   actions: read
@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -30,23 +30,28 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = 7828befd3f7a7a09ef71d52bc876b0c5a534ff2b
+          test "$(git rev-parse HEAD^)" = b4f5940f0f945b5f086dfa248f7008acf1c1b824
+          test "$(git rev-parse HEAD^^)" = 7828befd3f7a7a09ef71d52bc876b0c5a534ff2b
           test "$(git rev-parse HEAD:labs/world/native-packed-sky-regression-normal-entry.js)" = 1e8a45b67593c12bbe1e6d6e261cb9d400d42576
-          test "$(git diff --name-only HEAD^ HEAD | wc -l | tr -d ' ')" = 4
+          test "$(git diff --name-only HEAD^ HEAD | wc -l | tr -d ' ')" = 7
           npm ci --ignore-scripts
+          node tests/native-g6-dual-atlas-source.mjs
+          node tests/native-world-runtime.mjs
           curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18410012609/zip" -o source.zip
           python -c "import hashlib,pathlib,zipfile; p=pathlib.Path('source.zip');assert hashlib.sha256(p.read_bytes()).hexdigest()=='0e031b46ef180a4b6c22a90e7faa48109f9fb2fe088f1e04551cc69175ac49b8';z=zipfile.ZipFile(p);assert all(not pathlib.PurePosixPath(n).is_absolute() and '..' not in pathlib.PurePosixPath(n).parts for n in z.namelist());z.extractall('_batch-stage')"
           python -c "import pathlib,hashlib; p=pathlib.Path('_batch-stage'); b=(p/'stage.sha256').read_bytes(); assert hashlib.sha256(b).hexdigest()=='5b8b1562b09a961c3d2087d4fec4668b89b40836c528b7838ebeeca83b6ae3c0'; rows={l.split('  ',1)[1]:l.split('  ',1)[0] for l in b.decode().splitlines()}; assert len(rows)==100 and rows=={f.relative_to(p).as_posix():hashlib.sha256(f.read_bytes()).hexdigest() for f in (p/'stage').rglob('*') if f.is_file()}"
-          node_modules/.bin/esbuild labs/world/native-g6-page-batch-actual-entry.js --bundle --format=esm --platform=browser --target=es2022 --define:__G6_BUILD_COMMIT__='"7828befd3f7a7a09ef71d52bc876b0c5a534ff2b"' --define:__G6_BUILD_TREE__='"418bd25e62fb04d57046991e2022e28298cb1d8b"' --outfile=_batch-stage/stage/test/native-g6-page-batch-actual-entry.js
+          node_modules/.bin/esbuild labs/world/native-g6-page-batch-actual-entry.js --bundle --format=esm --platform=browser --target=es2022 --define:__G6_BUILD_COMMIT__='"7828befd3f7a7a09ef71d52bc876b0c5a534ff2b"' --define:__G6_BUILD_TREE__='"418bd25e62fb04d57046991e2022e28298cb1d8b"' --metafile=_batch-stage/dual-meta.json --outfile=_batch-stage/stage/test/native-g6-page-batch-actual-entry.js
+          mkdir -p _batch-evidence
+          python tools/verify_g6_dual_atlas_units.py _batch-stage/dual-meta.json | tee _batch-evidence/unit-source-inventory.json
           sed 's/native-packed-sky-regression-normal-entry.js/native-g6-page-batch-actual-entry.js/' _batch-stage/stage/test/native-packed-sky-regression-normal.html > _batch-stage/stage/test/native-g6-page-batch-actual.html
           python -m pip install -r requirements-dev.txt
           python -m playwright install chromium
-      - name: Count actual draw calls and merge-eligible adjacent sprite runs
+      - name: Actual matched raw and compositor same-frame A/B and context recovery
         shell: bash
         run: python -u tools/world_native_g6_two_page_measure.py _batch-stage/stage _batch-evidence ${{ matrix.viewport }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: private-g6-page-measure-${{ matrix.viewport }}-evidence
+          name: private-g6-dual-atlas-${{ matrix.viewport }}-evidence
           path: _batch-evidence/
           if-no-files-found: warn

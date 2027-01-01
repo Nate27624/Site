@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import {compilePackedCommands,orderedMixedRuns,createOrderedGpuBackend} from "../labs/world/gpu-packed-backend.js";
+const plan={pages:[{width:100,height:100},{width:80,height:60}],locations:new Map([["a",{page:0,x:2,y:2,width:8,height:8}],["b",{page:1,x:4,y:5,width:8,height:8}]])};
+const sprite=key=>({key,source:[0,0,8,8],quad:[0,0,8,0,0,8,8,8],alpha:.75,parentLocal:[0,0,1,0,0,1,1,1]});
+const sprites=["a","b","a","b"].map(sprite),old=new Float32Array(34*sprites.length),dual=new Float32Array(old.length);
+compilePackedCommands(sprites,plan,[1,1,0,0],old);
+const sr=compilePackedCommands(sprites,plan,[1,1,0,0],dual,{dualPage:true});
+assert.deepEqual(sr,[{page:-1,start:0,count:4}]);
+for(let i=0;i<old.length;i++)assert.equal(dual[i],i%34===19?(Math.floor(i/34)%2):old[i]);
+const cmds=[sprite("a"),sprite("b"),{kind:"shape"},sprite("a"),sprite("b"),{kind:"textured-mesh"},sprite("b"),sprite("a")];
+const mesh=[{page:1,start:0,count:3}];
+assert.equal(orderedMixedRuns(cmds,plan,mesh).length,8);
+assert.deepEqual(orderedMixedRuns(cmds,plan,mesh,{dualPage:true}),[{kind:"sprite",page:-1,start:0,count:2},{kind:"shape",page:-1,start:0,count:1},{kind:"sprite",page:-1,start:2,count:2},{kind:"mesh",page:1,start:0,count:3},{kind:"sprite",page:-1,start:4,count:2}]);
+assert.throws(()=>orderedMixedRuns(cmds,{...plan,pages:[...plan.pages,{}]},mesh,{dualPage:true}),/two immutable/);
+let preflight=false;const rejected=createOrderedGpuBackend(null,{}, {},{privateDualAtlasPages:true,preflight:()=>{preflight=true;return {ok:false}}});
+assert.equal(rejected.ok,false);assert.equal(preflight,false);
+console.log("Dual atlas source: exact original ABI except optional page selector; no reordering or extra atlas; shape/mesh barriers, malformed scope reject");

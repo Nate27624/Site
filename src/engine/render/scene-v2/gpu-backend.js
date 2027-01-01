@@ -98,6 +98,17 @@ export function createAnalyticClipSceneProgram(gl){
   return p;
  }catch(e){if(p)gl.deleteProgram(p);throw e;}finally{if(v)gl.deleteShader(v);if(f)gl.deleteShader(f);}
 }
+// Optional native packed two-page program. The native packed ABI writes
+// iMeta.y=page only on this path (ordinary packed commands never grade).
+// Preserve original texel clamps, alpha/ramp and analytic clip in both pages.
+export function createDualPageAnalyticClipSceneProgram(gl){
+ const v=vertex.replace("out float vGrade;","out float vGrade;\nflat out int vPage;")
+  .replace("vGrade=iMeta.y;","vGrade=0.0;vPage=int(iMeta.y);");
+ const f=SCENE_ANALYTIC_CLIP_FRAGMENT.replace("uniform sampler2D uAtlas;","uniform sampler2D uAtlas;\nuniform sampler2D uAtlasSecond;\nflat in int vPage;")
+  .replace("vec4 t=texture(uAtlas,clamp(vUv,vMin,vMax));","vec2 uv=clamp(vUv,vMin,vMax);vec4 t=vPage==0?texture(uAtlas,uv):texture(uAtlasSecond,uv);");
+ if(v===vertex||f===SCENE_ANALYTIC_CLIP_FRAGMENT||!f.includes("texture(uAtlasSecond,uv)"))throw Error("HOLD exact dual page shader construction");
+ return createSceneProgram(gl,v,f);
+}
 function shader(gl,type,src){
  const s=gl.createShader(type);if(!s)throw Error('GL shader allocation');
  gl.shaderSource(s,src);gl.compileShader(s);

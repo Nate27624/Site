@@ -18,8 +18,31 @@ const MAP="2e0d8ef969e028270e086a205462d98bf7541941ad2d9bb51c793958a4786aa0",MAN
 const SIDECAR="4aa0955c27a62cfa57c84e757817df393da9989c73270ac3c7003ac070d2dc7a",RAW="f93164eb5ae3aafa61bd492afa0527fb92bf7f4fe57f895de54d64567a203ac2";
 const qp=new URLSearchParams(location.search),profileEnabled=qp.get("profile")==="1",entryBoot=profileEnabled?createNativeEntryBootClock(document):null;
 if(!["localhost","127.0.0.1","[::1]"].includes(location.hostname)||qp.get("softwareCorrectness")!=="1")throw Error("Private loopback batch measurement only");
-let observed=null,submittedPlayer=null,glCalls={arrays:0,instanced:0,bindTexture:0,attribPointer:0,activeTexture:0};const wrapped=new WeakSet();
-function instrument(gl){if(wrapped.has(gl))return;wrapped.add(gl);for(const [method,k] of [["drawArrays","arrays"],["drawArraysInstanced","instanced"],["bindTexture","bindTexture"],["vertexAttribPointer","attribPointer"],["activeTexture","activeTexture"]]){const f=gl[method].bind(gl);gl[method]=(...args)=>{glCalls[k]++;return f(...args);};}}
+let observed=null,submittedPlayer=null,glCalls={arrays:0,instanced:0,bindTexture:0,attribPointer:0,activeTexture:0,reservedBinds:0},reservedViolations=0;const wrapped=new WeakMap();
+let glRef=null,paused=false,freezeRequest=null,frozenArgs=null,referencePixels=null,freezeRevision=null,seq=0;const pendingFrames=new Map();
+function armFrame(k,entry){entry.raf=requestAnimationFrame(ts=>{entry.raf=null;if(paused)return;pendingFrames.delete(k);entry.fn(ts);});}
+function diagnosticRequest(fn){const k=++seq,entry={fn,raf:null};pendingFrames.set(k,entry);if(!paused)armFrame(k,entry);return k;}
+function diagnosticCancel(k){const e=pendingFrames.get(k);if(e){if(e.raf!==null)cancelAnimationFrame(e.raf);pendingFrames.delete(k);}}
+function resume(){paused=false;frozenArgs=null;referencePixels=null;freezeRevision=null;for(const [k,e] of pendingFrames)if(e.raf===null)armFrame(k,e);}
+function instrument(gl){glRef=gl;if(wrapped.has(gl))return;const state={active:gl.getParameter(gl.ACTIVE_TEXTURE)-gl.TEXTURE0,reserved:[null,null]};wrapped.set(gl,state);
+ for(const [method,k] of [["drawArrays","arrays"],["drawArraysInstanced","instanced"],["vertexAttribPointer","attribPointer"]]){const f=gl[method].bind(gl);gl[method]=(...args)=>{glCalls[k]++;return f(...args);};}
+ const active=gl.activeTexture.bind(gl),bind=gl.bindTexture.bind(gl);
+ gl.activeTexture=(u)=>{glCalls.activeTexture++;state.active=u-gl.TEXTURE0;return active(u);};
+ gl.bindTexture=(target,texture)=>{glCalls.bindTexture++;if(state.active===2||state.active===3){glCalls.reservedBinds++;const v=state.active-2;if(state.reserved[v]&&state.reserved[v]!==texture)reservedViolations++;state.reserved[v]=texture;}return bind(target,texture);};
+ canvas.addEventListener("webglcontextrestored",()=>{state.active=0;state.reserved=[null,null];},{capture:true});
+}
+function residentWitness(){const gl=glRef,s=wrapped.get(gl),active=gl.getParameter(gl.ACTIVE_TEXTURE),saved=s.active,bindings=[];for(const unit of [2,3]){gl.activeTexture(gl.TEXTURE0+unit);bindings.push(gl.getParameter(gl.TEXTURE_BINDING_2D)===s.reserved[unit-2]&&!!s.reserved[unit-2]);}gl.activeTexture(active);return {bindings,active:active-gl.TEXTURE0,tracked:saved,violations:reservedViolations,maxUnits:gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS)};}
+function pixels(){const gl=glRef,b=new Uint8Array(canvas.width*canvas.height*4);gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,b);need(gl.getError()===gl.NO_ERROR,"Exact actual GL readback");return b;}
+function comparePixels(a,b){need(a.length===b.length,"Raw shape mismatch");let peak=0,changed=0,alpha=0;for(let i=0;i<a.length;i+=4){let d=0;for(let j=0;j<4;j++){let q=Math.abs(a[i+j]-b[i+j]);d=Math.max(d,q);if(j===3)alpha=Math.max(alpha,q);}if(d)changed++;peak=Math.max(peak,d);}return {peak,changed,alpha,pixels:a.length/4};}
+async function rawHash(b){return sha(b);}
+function replayDual(flag){
+ need(paused&&frozenArgs&&!document.hidden&&runtime.snapshot().revision===freezeRevision,"One frozen genuine submitted revision required");
+ backend.setPrivateDualAtlasPagesForDiagnostic(flag);const before={...glCalls},b0=backend.snapshot(),started=performance.now();const ok=backend.draw(...frozenArgs);const cpuMs=performance.now()-started;need(ok,"Exact immutable source replay");const delta=Object.fromEntries(Object.keys(before).map(k=>[k,glCalls[k]-before[k]])),b1=backend.snapshot(),raw=pixels();
+ if(!flag)referencePixels=raw;
+ const parity=flag?comparePixels(referencePixels,raw):null;
+ return rawHash(raw).then(hash=>({hash,parity,delta,cpuMs,revision:freezeRevision,sourceFrames:[b0.frames,b1.frames],sourceUploads:[b0.uploads,b1.uploads],actorTransfers:[b0.sharedActorTransaction?.acceptedBytes,b1.sharedActorTransaction?.acceptedBytes],portalUploads:[b0.privatePortalOpening?.uploads,b1.privatePortalOpening?.uploads],geometryBytes:b1.geometryBytes-b0.geometryBytes,backendDraws:b1.calls-b0.calls,expectedMerge:b1.pageRunProbe.pageSwitches-b0.pageRunProbe.pageSwitches,oldSpriteRuns:b1.pageRunProbe.spriteRuns-b0.pageRunProbe.spriteRuns}));
+}
+
 function observe(id,s){if(id==="player-room"){const p=s.state;observed={revision:p.revision,player:p.player,visiblePlayer:p.visiblePlayer,ordinary:p.ordinary,riders:p.riders,depthActive:p.depthActive,depthIds:p.depthIds,petPose:p.petPose,deskPose:p.deskPose,sipPose:p.sipPose,wii:p.wii};}}
 
 const canvas=document.querySelector("canvas"),status=document.querySelector("#status"),scopeText=document.querySelector("#scope"),lifetime=new AbortController();
@@ -62,17 +85,17 @@ async function main(){
  const assembly=extendHeldPuppyRoomAssembly(base,map);
  need(assembly.fixture.slotKeys.length===54&&assembly.fixture.excludedSlotKeys.length===6,"HOLD exact selected scope drift");
  scopeText.textContent="54 selected, original plain beanbag and greenhouse seating, scoped portal opening and authored fast exhaust; held "+assembly.fixture.excludedSlotKeys.join(", ")+"; static compact qualification outside monitor/CRT supports only; no full-world or physical FPS qualification.";
- runtime=createNativeWorldRuntime({...assembly,viewAuthority:authority,privatePortalOpening:true,
+ runtime=createNativeWorldRuntime({...assembly,viewAuthority:authority,privatePortalOpening:true,request:diagnosticRequest,cancel:diagnosticCancel,
   registryFactory:o=>createNativeAssetRegistry({...o,stageRoot:stageRoot.href,manifestURL:manifestURL.href,mailboxRoot:new URL("test/mail-glyphs/",stageRoot).href,privateProjectionBorrow:true,privatePackedSkyRuntime:true,privatePuppyRuntime:true,measureBoot:profileEnabled}),
   backendFactory({images,sizes,map,assets,hidden,onLost,deferTextureUploads=false,verifiedProjectionBorrow,retainTexture,persistentScreenSource,typedGestureProvider,initialView,privatePackedSkyRuntime=false,puppyRasterProvider=null,privatePortalOpeningPort=null}){
    need(privatePackedSkyRuntime&&Object.keys(images).length===54&&assets.rawSkySnapshot().rawBytes===4064256&&!deferTextureUploads&&persistentScreenSource?.owns&&typedGestureProvider?.owns,"HOLD exact eager typed source");
-   const gpu=createOrderedGpuBackend(canvas,images,sizes,{preflight:()=>identity(),hidden,onLost,retainTexture,persistentScreenSource,typedGestureProvider,puppyRasterProvider,privatePortalOpeningPort,privatePageRunProbe:true,maxCommands:assembly.maxCommands,maxPixels:20_000_000,denseImmutableAtlas:true,denseImmutableBlossom:true,denseImmutableMonitor:true,monitorRaster:true,boundedLibraryStencilMarks:true,batchedNativeStrokes:true,analyticSingleSpriteClips:true,shapeFactory:(gl,n)=>createLibraryShapeGpuProgram(gl,n,{allowExhaust:true}),maxMeshVertices:2048,enableStencilScopes:true,enableNativeSpriteShadows:true,nativeTargets:{[MONITOR_TARGET]:{width:514,height:191,stencil:false,raster:true}},depthData:prepareDepthOcclusion(map.depthOcclusion,assets.bytes("depthBytes")),privatePackedSkySource:{token:verifiedProjectionBorrow},privateResponsiveProjection:{token:verifiedProjectionBorrow,map,measurement:initialView.authority,manifestBytes:referenceBytes,fetchBytes:async p=>{
+   const gpu=createOrderedGpuBackend(canvas,images,sizes,{preflight:()=>identity(),hidden,onLost,retainTexture,persistentScreenSource,typedGestureProvider,puppyRasterProvider,privatePortalOpeningPort,privatePageRunProbe:true,privateDualAtlasPages:true,privateDualBatchDiagnostic:true,maxCommands:assembly.maxCommands,maxPixels:20_000_000,denseImmutableAtlas:true,denseImmutableBlossom:true,denseImmutableMonitor:true,monitorRaster:true,boundedLibraryStencilMarks:true,batchedNativeStrokes:true,analyticSingleSpriteClips:true,shapeFactory:(gl,n)=>createLibraryShapeGpuProgram(gl,n,{allowExhaust:true}),maxMeshVertices:2048,enableStencilScopes:true,enableNativeSpriteShadows:true,nativeTargets:{[MONITOR_TARGET]:{width:514,height:191,stencil:false,raster:true}},depthData:prepareDepthOcclusion(map.depthOcclusion,assets.bytes("depthBytes")),privatePackedSkySource:{token:verifiedProjectionBorrow},privateResponsiveProjection:{token:verifiedProjectionBorrow,map,measurement:initialView.authority,manifestBytes:referenceBytes,fetchBytes:async p=>{
     const row=rows.get(p);need(row,"Foreign projected source request");return verified(by(p),row.sha256,lifetime.signal);
    }}});
    backend=gpu;if(!gpu.ok)return gpu;
    const a=gpu.snapshot();rawSkyRetired=assets.rawSkySnapshot();
    if(a.pages!==2||a.allocatedPixels!==17777160||a.uploads!==55||a.privateBootProjection.acceptedRawBytes!==4064256||rawSkyRetired.rawBytes!==0||!rawSkyRetired.consumed||!a.strokeBatch?.enabled||a.strokeBatch.bufferBytes!==13312||!a.analyticSingleSpriteClip.enabled||!a.persistentScreens||!a.typedGestures||!a.sharedActorTransaction||!a.nativePuppy||!a.privatePortalOpening||a.projectedTargets!==undefined||!gpu.capabilities.includes("native-private-packed-sky-source")||!assembly.capabilities.every(c=>gpu.capabilities.includes(c))){gpu.dispose();throw Error("HOLD exact dense packed sky atlas/capability inventory drift");}
-   const draw=gpu.draw;return {...gpu,draw(...args){const ok=draw(...args);if(ok)submittedPlayer=observed;return ok;}};
+   const draw=gpu.draw;return {...gpu,draw(...args){const ok=draw(...args);if(ok){submittedPlayer=observed;if(freezeRequest){const r=freezeRequest;freezeRequest=null;paused=true;frozenArgs=args;freezeRevision=runtime.snapshot().revision;r.resolve(freezeRevision);}}return ok;}};
   },readView:()=>{throw Error("Legacy mutable view invoked");},projectPointer:(e,v)=>({point:[(e.clientX-v.left)/v.unit,(e.clientY-v.top)/v.unit],unit:v.unit}),
   reduced:()=>matchMedia("(prefers-reduced-motion: reduce)").matches,uiFactory:opts=>{hostPort=createNativeUiRuntimePort({...opts,privateMountedHost:true,continuousPointerPresentation:true,resolveAsset:n=>new URL("assets/"+n,stageRoot).href});return hostPort;},profile:profileEnabled,eventProfile:profileEnabled,...(tabCohort?{tabProfile:tabCohort.transition}:{}),onError
  });
@@ -96,7 +119,7 @@ async function main(){
   };
   Object.defineProperty(window,"__nativeWorldProfile",{value:readProfile});disposeProfileExport=mountNativeProfileExport(document,readProfile,tabCohort?{beforeRead:()=>tabCohort.census()}:{});
  }
- window.__BATCH=Object.freeze({snapshot:()=>({runtime:runtime.snapshot(),backend:backend.snapshot(),view:currentView(),witness,player:submittedPlayer,glCalls:{...glCalls}})});
+ window.__BATCH=Object.freeze({snapshot:()=>({runtime:runtime.snapshot(),backend:backend.snapshot(),view:currentView(),witness,player:submittedPlayer,glCalls:{...glCalls},paused,reservedViolations}),freeze:()=>{need(!paused&&!freezeRequest,"Already frozen");return new Promise((resolve,reject)=>{freezeRequest={resolve,reject};});},replay:replayDual,resume,residentWitness,lose:()=>{need(!paused,"Recover only while ordinary scheduler running");window.__loss=glRef.getExtension("WEBGL_lose_context");need(window.__loss,"Actual context loss extension");window.__loss.loseContext();},restore:()=>window.__loss.restoreContext()});
  window.__NATIVE_READY=true;
 }
 main().catch(terminal);
