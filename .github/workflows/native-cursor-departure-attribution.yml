@@ -1,0 +1,35 @@
+name: Attribute prior exact cursor departure renderer HOLD
+on:
+  push:
+    branches: [performance/native-cursor-departure-attribution-jan1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  actual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-cursor-stage
+          path: _cursor-attribution
+          run-id: 53151339283
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Narrow trusted sofa-departure attribution; exact already-failed stage
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/world_native_cursor_departure_attribution.py _cursor-attribution _cursor-attribution-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-cursor-departure-attribution
+          path: _cursor-attribution-evidence/
