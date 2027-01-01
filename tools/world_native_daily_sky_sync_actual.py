@@ -80,7 +80,7 @@ def stage_arm(repo,out,esbuild,latest):
     (out/"test/cursor.html").write_text(exact_replace(original_html,"./"+entry.name,"./cursor.js"))
     return {"source":git(repo,"rev-parse","HEAD"),"tree":git(repo,"rev-parse","HEAD^{tree}"),"normalEntrySHA":sha(entry.read_bytes()),"normalHtmlSHA":sha(html.read_bytes()),"onlyTestEntryChanges":["explicit software identity","runtime snapshot observer"],"files":inv(out)}
 def stage(root,old,out):
-    need(git(root,"rev-parse","HEAD^")== "726286c3dbd294197102ce7dc4c9f669ec64106c" and git(old,"rev-parse","HEAD")==BASE,"Exact baseline and candidate")
+    need(git(root,"rev-parse","HEAD^")== "039ebf076cbca9394cb80cd360dc9664d18df248" and git(old,"rev-parse","HEAD")==BASE,"Exact baseline and candidate")
     need(set(git(root,"diff","--name-only",BASE,"HEAD").splitlines())=={"labs/world/gpu-native-packed-sky-main.js","tools/world_native_daily_latency_actual.py",".github/workflows/native-daily-latency-actual.yml","tools/world_native_daily_sky_sync_actual.py",".github/workflows/native-daily-sky-sync-actual.yml"},"Exact one product file")
     esbuild=root/"node_modules/.bin/esbuild";need(call(root,str(esbuild),"--version")=="0.28.2","Pinned esbuild")
     out.mkdir();p={"g5":stage_arm(old,out/"g5",esbuild,True),"latest":stage_arm(root,out/"latest",esbuild,True),"physicalVerified":False}
