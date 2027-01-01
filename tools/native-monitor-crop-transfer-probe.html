@@ -48,7 +48,7 @@ function render(t){
 function checkOutside(src){const b=src.getContext("2d").getImageData(0,0,W,H).data;let peak=0,changed=0;for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(!monitorRegions.some(([l,t,w,h])=>x>=l&&x<l+w&&y>=t&&y<t+h)){let p=0;for(let k=0;k<4;k++)p=Math.max(p,b[(y*W+x)*4+k]);if(p)changed++;peak=Math.max(peak,p);}return {peak,changed};}
 async function main(){
  need(gl,"actual WebGL2");const ext=gl.getExtension("WEBGL_debug_renderer_info"),renderer=gl.getParameter(ext.UNMASKED_RENDERER_WEBGL);need(/swiftshader/i.test(renderer),"Software correctness only");
- const a=await (await fetch("../labs/world/art/frozen-c75/desk-monitors.webp",{cache:"no-store"})).arrayBuffer();need(await seal(a)==="37bb7fcfc6e94d6186592321972b5a2440eab5ae8fb34829a6590c00b2ecea82","Pinned monitor texture");
+ const response=await fetch("../assets/layered/desk-monitors.webp",{cache:"no-store"});need(response.ok,"Original monitor repository source");const a=await response.arrayBuffer();need(await seal(a)==="37bb7fcfc6e94d6186592321972b5a2440eab5ae8fb34829a6590c00b2ecea82","Pinned monitor texture");
  const im=await createImageBitmap(new Blob([a],{type:"image/webp"}),{premultiplyAlpha:"premultiply",colorSpaceConversion:"default"});let src=null;
  const source=createMonitorMotion(im,{makeCanvas(w,h){src=new OffscreenCanvas(w,h);return src;}});
  const results={},evidence={};
