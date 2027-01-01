@@ -1,5 +1,6 @@
 // Optional source-only projected immutable plate ownership. No renderer entry
 // uses it yet. Preserve original slots, source math and one GPU atlas/clock.
+import {assertFrogSourceAtlas} from "./native-frog-source-atlas.js";
 import {NATIVE_PLATES,NATIVE_ASSET_ALIASES,C75_MANIFEST_SHA} from "./native-asset-contract.js";
 import {createViewportPlateCache,viewportPlateBounds} from "./viewport-plate-cache.js";
 import {plateSubrects} from "./plate-subrect.js";
@@ -33,10 +34,11 @@ function projectedGeometry(rect,m,viewport,support){
  const parts=(pack?cuts.map(c=>c.dest):[bounds]).map(b=>F({bounds:F([...b]),copies:F(plateSubrects(b,b[2],b[3],projected??null,projected?{maxRegions:6}:undefined).map(c=>F({source:F([...c.source]),dest:F([...c.dest]),full:c.full})))}));
  return F({bounds:F(bounds),parts:F(parts),pixels:sumPixels(parts.map(p=>p.bounds)),scratchPixels:w*h});
 }
-export function planProjectedStaticPlates(map,atlas,view,limits=PROJECTED_STATIC_LIMITS){
+export function planProjectedStaticPlates(map,atlas,view,limits=PROJECTED_STATIC_LIMITS,{includeFrogSource=false}={}){
  const key=plateViewKey(view),[sx,sy]=view.projection,ratio=Math.min(1.5/sx,1.5/sy);
- require((atlas.locations.size===54||atlas.locations.size===55)&&atlas.pages.length===2&&atlas.pixels<=limits.maxAtlasPixels&&NATIVE_PLATES.length===9,"exact original dense atlas scope");
- if(atlas.locations.size===55){const monitor=atlas.locations.get("deskMonitors");require(monitor?.page===1&&monitor.x===505&&monitor.y===2505&&monitor.width===771&&monitor.height===287&&atlas.pixels===17777160,"exact monitor slot retained");}
+ require(typeof includeFrogSource==="boolean","invalid optional frog inventory flag");if(includeFrogSource)assertFrogSourceAtlas(atlas);
+ require((includeFrogSource?atlas.locations.size===57:atlas.locations.size===54||atlas.locations.size===55)&&atlas.pages.length===2&&atlas.pixels<=limits.maxAtlasPixels&&NATIVE_PLATES.length===9,"exact original dense atlas scope");
+ if(atlas.locations.size===55||includeFrogSource){const monitor=atlas.locations.get("deskMonitors");require(monitor?.page===1&&monitor.x===505&&monitor.y===2505&&monitor.width===771&&monitor.height===287&&atlas.pixels===17777160,"exact monitor slot retained");}
  const viewport=[view.width,view.height],rows=[];
  let sourcePixels=0,projectedPixels=0,partCount=0,peakScratch=0,reason=null;
  require(Array.isArray(view.rects)&&view.rects.length>0&&view.rects.every(r=>r.length===4&&r.every(Number.isFinite)),"invalid committed backing rects");
