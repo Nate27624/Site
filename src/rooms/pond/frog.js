@@ -4,10 +4,10 @@ import {registerVisualSurface,notifyVisualPaint} from "../../engine/render/visua
 import { placeSceneBox } from "../../engine/core/scene-space.js";
 import { bindDrawRegistration } from "../../engine/render/room-drawing.js";
 
-export function drawPondFrog(g,grounded,{oval,path,ramp}){
+export function drawPondFrog(g,grounded,{oval,path,ramp,Path=Path2D}){
  // Small, low profile frog facing the pond. Soft moss tones, mottled back,
  // and one eye glint use the same scale as the other shoreline details.
- function facet(d,color){g.fillStyle=color;g.fill(new Path2D(d))}
+ function facet(d,color){g.fillStyle=color;g.fill(new Path(d))}
  if(grounded)oval(20.3,19.3,8.2,2.2,'#392e304f');
  facet('M12 15.4L13.5 13.6 13.9 11 15.1 9.7 17.1 9.8 18.4 11.5 20.7 11.4 23.3 12.3 26.1 14.1 27.8 16.8 27.3 18.7 25.3 19.5 21.3 19.2 19.5 20.6 16.8 20.6 17.4 18.7 14.2 18 12.6 17.2Z',
   ramp(15,10,21,20,'#6f7943','#4c6840','#394a38'));
@@ -38,7 +38,7 @@ function drawShoreSplash(x,y,t,oval){
  }
 }
 // Local flight plane is 110 x 85; native and game renderer share this motion.
-export function drawPondFrogFlight(g,phase,{oval,path,ramp}){
+export function drawPondFrogFlight(g,phase,{oval,path,ramp,Path=Path2D}){
  const {sin,PI}=Math;
  if(phase>=1.28)return;
  g.save();g.translate(-349,-526);
@@ -62,7 +62,7 @@ export function drawPondFrogFlight(g,phase,{oval,path,ramp}){
    g.scale(1+.10*(1-release)+.15*arch,1-.13*(1-release)-.11*arch);
    g.translate(-20,-17);
   }
-  drawPondFrog(g,false,{oval,path,ramp});
+  drawPondFrog(g,false,{oval,path,ramp,Path});
  }else{
   const t=Math.min(1,(phase-.7)/.58);
   if(t<.18){
@@ -70,7 +70,7 @@ export function drawPondFrogFlight(g,phase,{oval,path,ramp}){
    const sink=t/.18;
    g.save();g.globalAlpha=(1-sink)*.68;
    g.translate(x,y+6*sink);g.rotate(-.35);g.scale(1,1-.25*sink);g.translate(-20,-17);
-   drawPondFrog(g,false,{oval,path,ramp});g.restore();
+   drawPondFrog(g,false,{oval,path,ramp,Path});g.restore();
   }
   drawShoreSplash(x,y,t,oval);
 

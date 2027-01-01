@@ -1,0 +1,13 @@
+name: Native frog continuous source gate
+on:
+  push:
+    branches: [performance/native-frog-source-jan1]
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tests/native-frog-source.mjs
