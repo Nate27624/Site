@@ -63,7 +63,7 @@ function fixture(mode="ok",failAt=0,power="on"){
  const coordinator=createSharedActorTransaction(screen,gesture,{hidden:()=>doc.hidden,now});
  const projection=[1,1,0,0];
  function frame(){
-  const p=seat.update(t),hand=petGeometry(p,map.boxes.cat,false);assert(p.kind==="petting"&&hand.reach>0);
+  const p=structuredClone(seat.update(t)),hand=petGeometry(p,map.boxes.cat,false);assert(p.kind==="petting"&&hand.reach>0);
   const f=immutable({revision:rev++,t,reduced:false,unit:1,petPose:p,sipPose:null,deskPose:null,menuOpen:false,bagLayer:false,catLayer:true,band:"sofa",bagScale:[1,1],hand});
   const slots=typed.paint(f,["effect:cat","effect:coffee-table","effect:beanbag"]),sealed=typed.seal(immutable(structuredClone({...f,slots}))),c=sealed.slots["effect:cat"].commands.filter(x=>x.kind==="projected-authored-gesture");assert.equal(c.length,2);
   const clock=immutable({t,reduced:false,visible:true}),monitor=mon.update(clock).commands,crt=source.update(clock);return {monitor,crt,c};

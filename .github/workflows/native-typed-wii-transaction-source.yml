@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -21,7 +21,8 @@ jobs:
         run: |
           set -eo pipefail
           mkdir _transaction
-          test "$(git rev-parse HEAD^)" = "77edd89eb062aece470b6bf6b30f4f6438332728"
+          test "$(git rev-parse HEAD^)" = "f335fbdbadc409e159f150b4d2f0e3a6a6c78562"
+          test "$(git rev-parse HEAD^^)" = "77edd89eb062aece470b6bf6b30f4f6438332728"
           git rev-parse HEAD HEAD^{tree} | tee _transaction/source.txt
           for f in labs/world/{native-persistent-screen-batch,native-typed-gesture-gpu-owner,native-shared-actor-transaction,gpu-scoped-command-pass,gpu-packed-backend}.js tests/native-{typed-wii-transaction-runtime,shared-actor-transaction-fault}-source.mjs; do node --check "$f"; done
           for t in tests/native-shared-actor-transaction-fault-source.mjs tests/native-typed-wii-transaction-runtime-source.mjs tests/native-persistent-screen-runtime-source.mjs tests/native-persistent-screen-batch-source.mjs tests/native-monitor-raster-pilot-source.mjs; do node "$t" | tee "_transaction/$(basename "$t").txt"; done
