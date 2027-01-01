@@ -1,0 +1,43 @@
+name: Private actual rack source-grid atlas pixels only
+on:
+  push:
+    branches: [performance/native-server-rack-source-grid-actual-jan1]
+    paths:
+      - '.github/workflows/native-server-rack-source-grid-actual.yml'
+      - 'tools/native-server-rack-radial-actual.js'
+      - 'tools/native-server-rack-source-grid-gpu.js'
+      - 'tools/world_native_server_rack_radial_actual.py'
+permissions:
+  contents: read
+jobs:
+  actual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact private source and browser dependencies
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = a60bd9f9076c9ca2025b0d5ce5c22e9bef2c61f9
+          npm ci --ignore-scripts
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+      - name: Two-stage immutable source-grid atlas actual software fidelity gate
+        run: |
+          set -euo pipefail
+          python -u tools/world_native_server_rack_radial_actual.py "$RUNNER_TEMP/rack-source-stage" "$RUNNER_TEMP/rack-actual-evidence"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-rack-source-grid-software-pixels
+          path: ${{ runner.temp }}/rack-actual-evidence/
+          if-no-files-found: warn

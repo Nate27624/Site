@@ -1,5 +1,5 @@
 // Isolated actual GPU correctness diagnostic only. No normal renderer entry.
-import {createLibraryShapeGpuProgram} from "../labs/world/gpu-library-provider.js";
+import {bakeRackResponseAtlas,createRackSourceGridGpu} from "./native-server-rack-source-grid-gpu.js";
 import {rackLightCommands,RACK_BOX,RACK_SOURCE} from "../labs/world/native-server-rack-source.js";
 import {paintRadialHalo} from "../src/engine/render/radial-light.js";
 import {measurePrivateBootView} from "../labs/world/native-static-projected-boot.js";
@@ -64,13 +64,13 @@ function backdrop(plate,box,p,w,h){
  const v=cvs(w,h,false),g=v.ctx;g.fillStyle="#101829";g.fillRect(0,0,w,h);
  const [sx,sy,ox,oy]=p;g.setTransform(sx,0,0,sy,ox,oy);g.drawImage(plate,...box);return v;
 }
-function actualGpu(w,h){
+function actualGpu(w,h,meta,bytes){
  const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;
  const gl=canvas.getContext("webgl2",{alpha:true,antialias:false,depth:false,stencil:true,premultipliedAlpha:true,preserveDrawingBuffer:true});
  need(gl&&!gl.isContextLost(),"actual WebGL2 unavailable");const ext=gl.getExtension("WEBGL_debug_renderer_info");
  need(ext,"actual renderer identity unavailable");const renderer=String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)),vendor=String(gl.getParameter(ext.UNMASKED_VENDOR_WEBGL));
  need(/swiftshader|software|llvmpipe|softpipe|warp|basic render driver/i.test(renderer+" "+vendor),"explicit isolated software renderer witness required");
- const shape=createLibraryShapeGpuProgram(gl,12),fbo=gl.createFramebuffer(),texture=gl.createTexture();
+ const grid=createRackSourceGridGpu(gl,meta,bytes),fbo=gl.createFramebuffer(),texture=gl.createTexture();
  need(fbo&&texture,"isolated common backdrop allocation failed");gl.viewport(0,0,w,h);
  function read(){const b=new Uint8Array(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,b);need(gl.getError()===gl.NO_ERROR&&!gl.isContextLost(),"actual readback GL error");return flip(b,w,h);}
  function blank(){gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.colorMask(true,true,true,true);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);need(gl.getError()===gl.NO_ERROR,"actual clear GL error");}
@@ -85,44 +85,52 @@ function actualGpu(w,h){
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);need(gl.getError()===gl.NO_ERROR,"diagnostic seed copy GL error");
   return read();
  }
- function draw(commands,p){gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.disable(gl.DEPTH_TEST);gl.disable(gl.STENCIL_TEST);gl.disable(gl.SCISSOR_TEST);
-  const bytes=shape.upload(commands,p,w,h),calls=shape.draw(0,commands.length);need(calls===1&&bytes===12*40*4&&!gl.isContextLost()&&gl.getError()===gl.NO_ERROR,"actual radial provider submission error");return {pixels:read(),bytes,calls};}
- return {blank,seed,draw,witness:{renderer,vendor,softwareOnly:true,dither:gl.isEnabled(gl.DITHER),context:gl.getContextAttributes()},dispose(){shape.dispose();gl.deleteFramebuffer(fbo);gl.deleteTexture(texture);gl.getExtension("WEBGL_lose_context")?.loseContext();}};
+ function draw(p){grid.draw(p,w,h);need(!gl.isContextLost()&&gl.getError()===gl.NO_ERROR,"Actual projected source-grid submission error");return {pixels:read(),calls:1};}
+ return {blank,seed,draw,prepare:grid.prepare,readSource:grid.readSource,cost:grid.stats,witness:{renderer,vendor,softwareOnly:true,dither:gl.isEnabled(gl.DITHER),context:gl.getContextAttributes()},dispose(){grid.dispose();gl.deleteFramebuffer(fbo);gl.deleteTexture(texture);gl.getExtension("WEBGL_lose_context")?.loseContext();}};
 }
+async function loadLiteral(){
+ const literalRow=await (await fetch("./literal.json",{cache:"no-store",redirect:"error"})).json();
+ need(literalRow.workshopBlob==="8129c5ca7bff6a0fc8750844b2cd2205aa58efff"&&literalRow.radialBlob==="208198b090880126eabc3a7875cc0265cf3a9c33"&&literalRow.body.includes("halo(x,y,3.2,'#68e7df'"),"wrong independent original source callback seal");
+ need(await digest(new TextEncoder().encode(literalRow.body))===literalRow.bodySHA256,"literal source body digest changed");
+ return {literalRow,literal:new Function("t","a","halo","sin",literalRow.body)};
+}
+window.bakeRackDiagnostic=async()=>{const {literal}=await loadLiteral();return bakeRackResponseAtlas(literal);};
 window.runRackDiagnostic=async()=>{
  const map=json(await verified("./world.json","47f0def69892a18a932815cbc95a3f87143fb358b96663e7fad74ce8a80bb879"));
  const manifest=json(await verified("./manifest.json","07e17f24a3dcfbe1772f59fbb937f0e6079c1adc51731506a24edd0ced50f5b5"));
  await verified("./table-consolidated-2.webp","2249e092ca03b3de40c211508702c6f277846f5b69393fd2e7d59d6d130fa46c");
  const plate=new Image();plate.src="./table-consolidated-2.webp";await plate.decode();need(plate.naturalWidth===1793&&plate.naturalHeight===957,"wrong exact backdrop geometry");
- const literalRow=await (await fetch("./literal.json",{cache:"no-store",redirect:"error"})).json();need(literalRow.workshopBlob==="8129c5ca7bff6a0fc8750844b2cd2205aa58efff"&&literalRow.radialBlob==="208198b090880126eabc3a7875cc0265cf3a9c33"&&literalRow.body.includes("halo(x,y,3.2,'#68e7df'"),"wrong independent original source callback seal");
- need(await digest(new TextEncoder().encode(literalRow.body))===literalRow.bodySHA256,"literal source body digest changed");
- const literal=new Function("t","a","halo","sin",literalRow.body);
+ const {literalRow,literal}=await loadLiteral();
+ const meta=await (await fetch("./rack-response.json",{cache:"no-store",redirect:"error"})).json();
+ const atlasBytes=new Uint8Array(await verified("./rack-response.rgba",meta.sha256));
  const [,l,t,r,b]=map.layers.find(x=>x[0]==="table-consolidated-2"),box=[l/1.5-28,t/1.5-53,(r-l)/1.5,(b-t)/1.5];
  need(manifest.support.length===12,"wrong original support inventory");
  const views=[cropView("native-source-grid"),cropView("desktop",{w:1920,h:1080,dpr:1}),cropView("compact",{w:390,h:844,dpr:2})];
- const phases=[{id:"steady",t:1.75,age:100},{id:"click-age-sample",t:2.1,age:.16},{id:"reduced-cold-rest",t:0,age:100}];
+ const phases=[{id:"steady",t:1.75,age:100},{id:"click-age-sample",t:2.1,age:.16},{id:"reduced-cold-rest",t:0,age:100},{id:"unseen-click-start",t:.473,age:0},{id:"unseen-click-decay",t:3.213,age:.891},{id:"unseen-ambient",t:7.219,age:100}];
  const samples=[],artifacts={},witnesses=[];
  for(const v of views){
   const {width:w,height:h,projection:p}=v,mask=maskFor(manifest.support,p,w,h),back=backdrop(plate,box,p,w,h),backPixels=px(back.ctx,w,h);
   need(backPixels.every((u,i)=>i%4!==3||u===255),"nonopaque common contextual backdrop");
-  const gpu=actualGpu(w,h);witnesses.push({view:v.id,...gpu.witness});
+  const gpu=actualGpu(w,h,meta,atlasBytes);witnesses.push({view:v.id,...gpu.witness});
   try{
    const seed=gpu.seed(backPixels),seedStats=stats(seed,backPixels,mask,w,h);
    need(seedStats.peak===0,"pre-draw exact opaque backdrop seed differs");
    for(const p0 of phases){
     const local=originalLocal(literal,p0.t,p0.age),refRawStraight=px(projectedOriginal(local.canvas,p,w,h).ctx,w,h),refRaw=premul(refRawStraight),refContext=px(projectedOriginal(local.canvas,p,w,h,back.canvas).ctx,w,h);
     const commands=rackLightCommands(p0.t,p0.age);need(commands.length===12,"literal source rack command inventory changed");
-    gpu.blank();const raw=gpu.draw(commands,p);const rawStats=stats(raw.pixels,refRaw,mask,w,h),straightStats=stats(straight(raw.pixels),refRawStraight,mask,w,h);
+    gpu.prepare(commands);const sourceGpu=gpu.readSource(),sourcePremul=premul(px(local.ctx,98,126)),sourceMask=maskFor(manifest.support,[1,1,-715,-541],98,126),sourceStats=stats(sourceGpu,sourcePremul,sourceMask,98,126);
+    gpu.blank();const raw=gpu.draw(p);const rawStats=stats(raw.pixels,refRaw,mask,w,h),straightStats=stats(straight(raw.pixels),refRawStraight,mask,w,h);
     const currentSeed=gpu.seed(backPixels);need(stats(currentSeed,backPixels,mask,w,h).peak===0,"actual backdrop reseed mismatch");
-    const context=gpu.draw(commands,p),ctxStats=stats(context.pixels,refContext,mask,w,h);
+    const context=gpu.draw(p),ctxStats=stats(context.pixels,refContext,mask,w,h);
     const refOutside=alphaOutside(refRaw,mask),gpuOutside=alphaOutside(raw.pixels,mask),outsideContextRef=stats(refContext,backPixels,mask,w,h).outsidePeak,outsideContextGpu=stats(context.pixels,backPixels,mask,w,h).outsidePeak;
     const opaque=refContext.every((u,i)=>i%4!==3||u===255)&&context.pixels.every((u,i)=>i%4!==3||u===255);
-    const strict=rawStats.peak<=1&&ctxStats.peak<=1&&rawStats.outsidePeak===0&&ctxStats.outsidePeak===0&&refOutside===0&&gpuOutside===0&&outsideContextRef===0&&outsideContextGpu===0&&opaque;
+    const strict=sourceStats.peak<=1&&sourceStats.outsidePeak===0&&rawStats.peak<=1&&ctxStats.peak<=1&&rawStats.outsidePeak===0&&ctxStats.outsidePeak===0&&refOutside===0&&gpuOutside===0&&outsideContextRef===0&&outsideContextGpu===0&&opaque;
     const id=v.id+"-"+p0.id;
-    artifacts[id]={width:w,height:h,refRaw:toB64(refRaw),gpuRaw:toB64(raw.pixels),refRawStraight:toB64(refRawStraight),gpuRawStraight:toB64(straight(raw.pixels)),refContext:toB64(refContext),gpuContext:toB64(context.pixels),background:toB64(backPixels),mask:toB64(mask),sourceLocal:toB64(px(local.ctx,98,126))};
-    samples.push({id,view:v,phase:p0,rawPremulRGBA:rawStats,rawStraightRGBA:straightStats,contextOpaqueRGBA:ctxStats,sourceOutsideAlpha:refOutside,gpuOutsideAlpha:gpuOutside,sourceOutsideBackdrop:outsideContextRef,gpuOutsideBackdrop:outsideContextGpu,opaque,commandCount:commands.length,actualShapeCalls:[raw.calls,context.calls],strictPass:strict});
+    artifacts[id]={width:w,height:h,refRaw:toB64(refRaw),gpuRaw:toB64(raw.pixels),refRawStraight:toB64(refRawStraight),gpuRawStraight:toB64(straight(raw.pixels)),refContext:toB64(refContext),gpuContext:toB64(context.pixels),background:toB64(backPixels),mask:toB64(mask),sourceLocal:toB64(px(local.ctx,98,126)),sourcePremul:toB64(sourcePremul),sourceGpu:toB64(sourceGpu),sourceMask:toB64(sourceMask)};
+    samples.push({id,view:v,phase:p0,rawPremulRGBA:rawStats,rawStraightRGBA:straightStats,contextOpaqueRGBA:ctxStats,sourceOutsideAlpha:refOutside,gpuOutsideAlpha:gpuOutside,sourceOutsideBackdrop:outsideContextRef,gpuOutsideBackdrop:outsideContextGpu,opaque,commandCount:commands.length,sourceGridPremulRGBA:sourceStats,actualProjectionCalls:[raw.calls,context.calls],cost:gpu.cost(),strictPass:strict});
    }
+   const cost=gpu.cost();need(cost.immutableTextureUploads===1&&cost.sourceDraws===phases.length&&cost.projectionDraws===phases.length*2,"Unexpected per-pose GPU resource counts");
   }finally{gpu.dispose();}
  }
- return {report:{scope:"isolated software WebGL2 correctness only; original literal default HTML 98x126 raster then projected by Canvas2D vs existing native radial program on common exact captured clean table backdrop",comparison:"strict raw premultiplied RGBA and opaque contextual RGBA max<=1; outside projected original support exactly zero; straight RGBA report is diagnostic",literalSource:literalRow.workshopBlob,radialSource:literalRow.radialBlob,viewCount:views.length,phaseCount:phases.length,samples,witnesses,strictPass:samples.every(s=>s.strictPass),fullWorld:false,inputQualified:false,actualCadenceQualified:false,physicalDeviceVerified:false,releaseGatePass:false},artifacts};
+ return {report:{scope:"isolated software WebGL2 correctness only; original literal default HTML 98x126 raster then projected by Canvas2D vs immutable offline quantized source response atlas + one fixed GPU source-grid render + one premultiplied projection on common exact captured clean table backdrop",comparison:"strict native source premultiplied RGBA, projected raw premultiplied RGBA and opaque contextual RGBA max<=1; outside projected original support exactly zero; straight RGBA report is diagnostic",literalSource:literalRow.workshopBlob,radialSource:literalRow.radialBlob,atlas:{bytes:meta.bytes,sha256:meta.sha256,uniqueTiles:meta.uniqueTiles,uniquePerHalo:meta.uniquePerHalo,levels:meta.levels,cropVerification:meta.cropVerification},viewCount:views.length,phaseCount:phases.length,samples,witnesses,strictPass:samples.every(s=>s.strictPass),fullWorld:false,inputQualified:false,actualCadenceQualified:false,physicalDeviceVerified:false,releaseGatePass:false},artifacts};
 };

@@ -1,4 +1,4 @@
-"""One isolated actual WebGL2 software rack radial fidelity diagnostic."""
+"""One isolated actual WebGL2 offline-atlas/source-grid rack fidelity diagnostic."""
 from pathlib import Path
 from functools import partial
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
@@ -7,15 +7,15 @@ from PIL import Image,ImageChops
 from playwright.sync_api import sync_playwright
 
 ROOT=Path(__file__).resolve().parent.parent
-SOURCE="858bf01590d08d1cb476842bc6a6cc927935f2dd"
-TREE="dbecf7283f39e83271e3237c95e52e650301c526"
+SOURCE="a60bd9f9076c9ca2025b0d5ce5c22e9bef2c61f9"
+TREE="b54e29fe1f1060c10a27682753f4f7882373bf6c"
 sha=lambda b:hashlib.sha256(b).hexdigest()
 blob=lambda b:hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()
 git=lambda *a:subprocess.check_output(["git",*a],cwd=ROOT,text=True).strip()
 def build(stage):
     assert git("rev-parse","HEAD^")==SOURCE and git("rev-parse",SOURCE+"^{tree}")==TREE
     assert git("diff","--name-only",SOURCE,"HEAD").splitlines() and set(git("diff","--name-only",SOURCE,"HEAD").splitlines())=={
-        ".github/workflows/native-server-rack-radial-actual.yml","tools/native-server-rack-radial-actual.js","tools/world_native_server_rack_radial_actual.py"}
+        ".github/workflows/native-server-rack-source-grid-actual.yml","tools/native-server-rack-radial-actual.js","tools/world_native_server_rack_radial_actual.py","tools/native-server-rack-source-grid-gpu.js"}
     stage.mkdir()
     source=ROOT/"labs/world/art/optional-server-rack"
     pins={"world.json":"47f0def69892a18a932815cbc95a3f87143fb358b96663e7fad74ce8a80bb879",
@@ -52,6 +52,21 @@ def run(stage,out):
         with sync_playwright() as p:
             browser=p.chromium.launch(headless=True,args=["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-gpu-sandbox"])
             report["browser"]=browser.version
+            # Bake only on a separate page/context; runtime loads the sealed
+            # immutable response texture from disk, not Canvas in frame path.
+            bake=browser.new_page(viewport={"width":1920,"height":1080},device_scale_factor=1)
+            bake.on("pageerror",lambda e:errors.append(str(e)))
+            bake.goto(f"http://127.0.0.1:{server.server_port}/index.html")
+            bake.wait_for_function("typeof window.bakeRackDiagnostic === 'function'",timeout=30000)
+            baked=bake.evaluate("()=>window.bakeRackDiagnostic()")
+            bake.context.close()
+            am=baked["metadata"];raw=base64.b64decode(baked["rgba"],validate=True)
+            assert 0<len(raw)<=2*1024*1024 and len(raw)==am["bytes"]==am["atlasWidth"]*am["atlasHeight"]*4 and sha(raw)==am["sha256"]
+            assert am["levels"]==2048 and am["sourceSize"]==[98,126] and len(am["defs"])==len(am["indices"])==12
+            for name,b in (("rack-response.rgba",raw),("rack-response.json",(json.dumps(am,sort_keys=True,separators=(",",":"))+"\n").encode())):
+                (stage/name).write_bytes(b);(out/name).write_bytes(b)
+                meta["stageFiles"][name]={"sha256":sha(b),"bytes":len(b)}
+            report["offlineAtlasBake"]={"bytes":len(raw),"sha256":sha(raw),"uniqueTiles":am["uniqueTiles"],"uniquePerHalo":am["uniquePerHalo"],"levels":am["levels"],"cropVerification":am["cropVerification"]};save()
             page=browser.new_page(viewport={"width":1920,"height":1080},device_scale_factor=1)
             page.on("pageerror",lambda e:errors.append(str(e)))
             page.on("console",lambda m:console.append({"type":m.type,"text":m.text[:500]}) if len(console)<40 else None)
@@ -60,8 +75,8 @@ def run(stage,out):
             result=page.evaluate("()=>window.runRackDiagnostic()")
             report.update(result["report"]);report["stage"]=meta
             report["pageErrors"]=errors;report["console"]=console
-            assert len(report["samples"])==len(result["artifacts"])==9
-            files={}
+            assert len(report["samples"])==len(result["artifacts"])==18
+            files={name:{"sha256":sha((out/name).read_bytes()),"bytes":(out/name).stat().st_size} for name in ("rack-response.rgba","rack-response.json")}
             def put(path,b):
                 path.write_bytes(b);files[str(path.relative_to(out))]={"sha256":sha(b),"bytes":len(b)}
             for sample in report["samples"]:
@@ -69,9 +84,9 @@ def run(stage,out):
                 row=result["artifacts"][id];w,h=row["width"],row["height"];assert 0<w<=256 and 0<h<=256
                 folder=out/id;folder.mkdir()
                 imgs={}
-                for key in ("refRaw","gpuRaw","refRawStraight","gpuRawStraight","refContext","gpuContext","background","mask","sourceLocal"):
+                for key in ("refRaw","gpuRaw","refRawStraight","gpuRawStraight","refContext","gpuContext","background","mask","sourceLocal","sourcePremul","sourceGpu","sourceMask"):
                     data=base64.b64decode(row[key],validate=True)
-                    mode="L" if key=="mask" else "RGBA";dims=(98,126) if key=="sourceLocal" else (w,h)
+                    mode="L" if key in ("mask","sourceMask") else "RGBA";dims=(98,126) if key in ("sourceLocal","sourcePremul","sourceGpu","sourceMask") else (w,h)
                     assert len(data)==dims[0]*dims[1]*(1 if mode=="L" else 4)
                     put(folder/(key+(".mask" if mode=="L" else ".rgba")),data)
                     im=Image.frombytes(mode,dims,data);imgs[key]=im
@@ -82,13 +97,13 @@ def run(stage,out):
                     for f in (folder/(tag+".png"),folder/(tag+"Max.png")):b=f.read_bytes();files[str(f.relative_to(out))]={"sha256":sha(b),"bytes":len(b)}
                 # Independently check complete raw and contextual peaks against
                 # JS report, including outside-support mask, no screenshot oracle.
-                for name,ref,gpu in [("rawPremulRGBA","refRaw","gpuRaw"),("contextOpaqueRGBA","refContext","gpuContext")]:
+                for name,ref,gpu in [("rawPremulRGBA","refRaw","gpuRaw"),("contextOpaqueRGBA","refContext","gpuContext"),("sourceGridPremulRGBA","sourcePremul","sourceGpu")]:
                     d=ImageChops.difference(imgs[ref],imgs[gpu]);bands=d.split()
                     q=ImageChops.lighter(ImageChops.lighter(bands[0],bands[1]),ImageChops.lighter(bands[2],bands[3]))
-                    mask=imgs["mask"].point(lambda v:255 if v else 0)
+                    mask=imgs["sourceMask" if name=="sourceGridPremulRGBA" else "mask"].point(lambda v:255 if v else 0)
                     assert q.getextrema()[1]==sample[name]["peak"]
                     assert ImageChops.multiply(q,ImageChops.invert(mask)).getextrema()[1]==sample[name]["outsidePeak"]
-            report["artifactFiles"]=files;report["independentRawPeakCheck"]=True;report["strictPass"]=report["strictPass"] and not errors
+            report["artifactFiles"]=files;report["independentRawPeakCheck"]=True;report["independentSourceGridPeakCheck"]=True;report["strictPass"]=report["strictPass"] and not errors
             save()
             browser.close()
     except BaseException as e:
