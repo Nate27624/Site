@@ -1,0 +1,34 @@
+name: Held selected persistent TV runtime source
+on:
+  push:
+    branches: [performance/native-persistent-screen-runtime-source-jan1]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Selected runtime source and exact offscreen transaction
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir _selected
+          test "$(git rev-parse HEAD^)" = "2295fbf28f39616374c133dd5346915b83de3b03"
+          test "$(git rev-parse HEAD:labs/world/native-persistent-screen-batch.js)" = "$(git rev-parse HEAD^:labs/world/native-persistent-screen-batch.js)"
+          git rev-parse HEAD HEAD^{tree} | tee _selected/source.txt
+          for f in labs/world/{native-persistent-tv-room,native-multi-region,native-world-runtime,gpu-packed-backend}.js tests/native-persistent-screen-runtime-source.mjs; do node --check "$f"; done
+          for t in tests/native-persistent-screen-runtime-source.mjs tests/native-persistent-screen-batch-source.mjs tests/native-monitor-raster-pilot-source.mjs tests/native-world-runtime.mjs tests/native-tree-library-combined-source.mjs; do node "$t" | tee "_selected/$(basename "$t").txt"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-persistent-screen-runtime-source
+          path: _selected/
+          if-no-files-found: warn
