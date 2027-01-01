@@ -4,6 +4,7 @@
 import {createPrivateResponsiveAtlasOwner} from "./native-private-responsive-atlas.js";
 import {preparePrivateBootProjection,transformPrivateBootProjection,measurePrivateBootView} from "./native-static-projected-boot.js";
 import {planDenseImmutableTexturePages} from "./gpu-dense-immutable-atlas.js";
+import {createLibraryShapeGpuProgram} from "./gpu-library-provider.js";
 import {createNativeStateSetupProbe} from "./native-state-setup-probe.js";
 import {packAtlas} from "../../src/engine/render/scene-v2/atlas-pack.js";
 import {createSceneProgram,createAnalyticClipSceneProgram,sceneInstanceStride} from "../../src/engine/render/scene-v2/gpu-backend.js";
@@ -85,12 +86,17 @@ const attributes=[["iWorldX",4,0],["iWorldY",2,4],["iUv",4,6],["iClamp",4,10],["
 export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePreflight,hidden=()=>document.hidden,maxCommands=1024,maxPixels=12_000_000,maxMeshVertices=0,shapeFactory=createShapeGpuProgram,onLost=()=>{},depthData=null,enableStencilScopes=false,nativeTargets=null,deferTextureUploads=false,projectedTargets=null,projectedTargetLimits=undefined,projectedOwnerFactory=createProjectedActorOwner,enableNativeSpriteShadows=false,denseImmutableAtlas=false,denseImmutableBlossom=false,boundedLibraryStencilMarks=false,denseImmutableMonitor=false,monitorRaster=false,retainTexture=null,persistentScreenSource=null,typedGestureProvider=null,batchedNativeStrokes=false,analyticSingleSpriteClips=false,privateBootProjection=null,privateResponsiveProjection=null,privateStateSetupProbe=null}={}){
  if(privateResponsiveProjection&&(privateBootProjection||!denseImmutableAtlas||!denseImmutableBlossom||!denseImmutableMonitor||!monitorRaster||typeof retainTexture!=="function"||deferTextureUploads))return {ok:false,reason:"HOLD private responsive exact combined53 retained monitor and eager source"};
  if(typedGestureProvider&&(!isOwnedTypedGesturePort(typedGestureProvider)||!persistentScreenSource||projectedTargets||projectedTargetLimits!==undefined))return {ok:false,reason:"HOLD typed lounge transaction requires persistent screens and no legacy catalog"};
- const setupProbe=privateStateSetupProbe?createNativeStateSetupProbe(privateStateSetupProbe):null;
+ const tupleRequested=privateStateSetupProbe?.cacheSpriteAttributeTuple===true;
+ if(tupleRequested&&privateStateSetupProbe.now!==undefined)return {ok:false,reason:"HOLD private tuple cache requires its native clock"};
+ const setupProbe=privateStateSetupProbe?createNativeStateSetupProbe(tupleRequested?{...privateStateSetupProbe,now:performance.now.bind(performance)}:privateStateSetupProbe):null,tupleCache=setupProbe?.cacheSpriteAttributeTuple===true;
+ // Private exact combined53 only. Arbitrary shape/projected factory code
+ // cannot participate in the exclusive main VAO tuple experiment.
+ if(tupleCache&&(!privateResponsiveProjection||shapeFactory!==createLibraryShapeGpuProgram||projectedOwnerFactory!==createProjectedActorOwner||projectedTargets||!persistentScreenSource||!typedGestureProvider||!enableStencilScopes||!batchedNativeStrokes||!analyticSingleSpriteClips||!enableNativeSpriteShadows))return {ok:false,reason:"HOLD exact private sprite tuple ownership required"};
  const candidate=preflight(canvas,hidden);if(!candidate.ok)return candidate;
  const gl=candidate.gl,tex=[];
  let program=null,vao=null,vbo=null,shapeProgram=null,meshProgram=null,depthProgram=null,stencilProgram=null,targetOwner=null,screenOwner=null,projectedOwner=null,typedOwner=null,actorTransaction=null,shadowOwner=null,bootProjectionOwner=null,responsiveAtlasOwner=null,closed=false,listening=false,plan=null,uploads=0,uploadedPixels=0,frames=0,calls=0,geometryBytes=0,lastCommands=0,lastRuns=0,lastStrips=0;
  let buffer=new Float32Array(sceneInstanceStride*maxCommands);
- let analyticClipUniforms=null,analyticClipDraws=0,analyticClipReason=null,cachedSpriteSizeLocation=null;
+ let analyticClipUniforms=null,analyticClipDraws=0,analyticClipReason=null,cachedSpriteSizeLocation=null,spriteTuple=null,mainVaoMayBeBound=false;
  let textureReady=false;const supplied=deferTextureUploads?new Set():null;
  function putTexture(key,im){
   if(closed||hidden())throw Error("Hidden or closed before source upload");
@@ -103,13 +109,16 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
   if(closed||hidden()||!supplied||textureReady||supplied.size!==plan.locations.size||uploads!==plan.locations.size||gl.getError()!==gl.NO_ERROR)throw Error("Incomplete native texture transaction");
   textureReady=true;return true;
  }
- const dispose=(lose=false)=>{if(closed)return;closed=true;
+ const dispose=(lose=false)=>{if(closed)return;closed=true;spriteTuple=null;mainVaoMayBeBound=false;
   if(listening)canvas.removeEventListener("webglcontextlost",lost);
   responsiveAtlasOwner?.retire();bootProjectionOwner?.dispose();for(const t of tex)gl.deleteTexture(t);tex.length=0;shapeProgram?.dispose();shapeProgram=null;meshProgram?.dispose();meshProgram=null;depthProgram?.dispose();depthProgram=null;stencilProgram?.dispose();stencilProgram=null;targetOwner?.dispose();targetOwner=null;screenOwner?.dispose();screenOwner=null;projectedOwner?.dispose();projectedOwner=null;typedOwner?.dispose();typedOwner=null;actorTransaction=null;shadowOwner?.dispose();shadowOwner=null;if(program)gl.deleteProgram(program);if(vao)gl.deleteVertexArray(vao);if(vbo)gl.deleteBuffer(vbo);
   buffer=null;canvas.width=canvas.height=1;if(lose)gl.getExtension("WEBGL_lose_context")?.loseContext();
  };
  const lost=e=>{e.preventDefault();dispose(false);onLost();};
  let locations;
+ // Invalidate at external owner callbacks, all frame/park boundaries and
+ // failures. No main VAO is deliberately left bound across these boundaries.
+ function detachSpriteTuple(record=true){if(!tupleCache)return;spriteTuple=null;if(mainVaoMayBeBound){gl.bindVertexArray(null);mainVaoMayBeBound=false;if(record)setupProbe.count("attributeDetachBinds");}}
  try{
   if(hidden())throw Error("Hidden");
   plan=denseImmutableAtlas?planDenseImmutableTexturePages(sizes,{maxDim:Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE)),maxPixels,maxPages:2,includeBlossom:denseImmutableBlossom,includeMonitor:denseImmutableMonitor}):planTexturePages(sizes,{maxDim:Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE)),maxPixels});
@@ -151,7 +160,7 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
   }
   if(!program)program=createSceneProgram(gl);vao=gl.createVertexArray();vbo=gl.createBuffer();
   if(!program||!vao||!vbo)throw Error("GPU geometry allocation");
-  gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,buffer.byteLength,gl.DYNAMIC_DRAW);
+  gl.bindVertexArray(vao);if(tupleCache)mainVaoMayBeBound=true;gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,buffer.byteLength,gl.DYNAMIC_DRAW);
   locations=attributes.map(([key,n,o])=>[gl.getAttribLocation(program,key),n,o]);if(locations.some(x=>x[0]<0))throw Error("GPU instance ABI");
   for(const [l] of locations){gl.enableVertexAttribArray(l);gl.vertexAttribDivisor(l,1);}
   gl.useProgram(program);gl.uniform1i(gl.getUniformLocation(program,"uAtlas"),0);if(setupProbe?.cacheSpriteSizeUniform){setupProbe.count("sizeLookupInit");cachedSpriteSizeLocation=gl.getUniformLocation(program,"uSize");}if(analyticClipUniforms)gl.uniform1i(analyticClipUniforms.uClipEnabled,0);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
@@ -168,6 +177,7 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
   }else if(nativeTargets)targetOwner=createNativeTargetOwner(gl,nativeTargets,{hidden,maxCommands,validateLocal:validateTargetLocal,...(monitorRaster?{monitorRaster:createNativeMonitorRaster(gl,retainTexture("deskMonitors"),{hidden})}:{})});
   if(enableNativeSpriteShadows){if(!stencilProgram)throw Error("HOLD sprite shadows require ordered stencil");shadowOwner=createNativeSpriteShadowOwner(gl,{hidden});}
   if(projectedTargets)projectedOwner=projectedOwnerFactory(gl,projectedTargets,{hidden,limits:projectedTargetLimits,makeProgram:createSceneProgram});
+  if(tupleCache)detachSpriteTuple(false);
   if(gl.getError()!==gl.NO_ERROR)throw Error("GPU initialization failed");
   canvas.addEventListener("webglcontextlost",lost);listening=true;
  }catch(e){dispose(true);return {ok:false,reason:String(e),renderer:candidate.renderer,...(bootProjectionOwner?{privateBootProjection:bootProjectionOwner.snapshot()}:{})};}
@@ -185,7 +195,7 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
    compilePackedCommands(sprites,plan,projection,buffer);
    if(setupProbe){setupProbe.count("flatSpriteRecords",sprites.length);setupProbe.count("flatShapeRecords",shapes.length);setupProbe.count("flatMeshRecords",meshes.length);setupProbe.phase("pack",packAt);}
    const flatAt=setupProbe?.stamp()??null;
-   gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.useProgram(program);
+   gl.bindVertexArray(vao);if(tupleCache)mainVaoMayBeBound=true;gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.useProgram(program);
    if(setupProbe){setupProbe.count("mainVaoBinds");setupProbe.count("mainVboBinds");setupProbe.count("mainProgramBinds");if(!setupProbe.cacheSpriteSizeUniform)setupProbe.count("sizeLookupDraw");setupProbe.count("mainUniformWrites");}
    gl.viewport(0,0,targetWidth,targetHeight);gl.uniform2f(setupProbe?.cacheSpriteSizeUniform?cachedSpriteSizeLocation:gl.getUniformLocation(program,"uSize"),targetWidth,targetHeight);
    if(analyticClipUniforms){gl.uniform1i(analyticClipUniforms.uClipEnabled,clipEdges!==null?1:0);setupProbe?.count("mainUniformWrites");if(clipEdges!==null){gl.uniform4fv(analyticClipUniforms.uProj,projection);gl.uniform4fv(analyticClipUniforms["uClipEdges[0]"],clipEdges);setupProbe?.count("mainUniformWrites",2);}}
@@ -200,9 +210,18 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
     for(const run of runs){
      if(run.kind==="shape")calls+=(shapeProgram.draw(run.start,run.count)??1)-1;
      else if(run.kind==="mesh"){gl.bindTexture(gl.TEXTURE_2D,tex[run.page]);meshProgram.draw(run.start,run.count);}
-     else{gl.useProgram(program);gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vbo);
-      if(setupProbe){setupProbe.count("mainProgramBinds");setupProbe.count("mainVaoBinds");setupProbe.count("mainVboBinds");setupProbe.spriteOffset(run.start,locations.length,sceneInstanceStride);}
-      for(const [loc,n,o] of locations)gl.vertexAttribPointer(loc,n,gl.FLOAT,false,sceneInstanceStride*4,(run.start*sceneInstanceStride+o)*4);
+     else{gl.useProgram(program);gl.bindVertexArray(vao);if(tupleCache)mainVaoMayBeBound=true;gl.bindBuffer(gl.ARRAY_BUFFER,vbo);
+      const offset=run.start*sceneInstanceStride*4,sameTuple=tupleCache&&spriteTuple===offset,forced=tupleCache&&spriteTuple===null;
+      if(setupProbe){setupProbe.count("mainProgramBinds");setupProbe.count("mainVaoBinds");setupProbe.count("mainVboBinds");setupProbe.spriteOffset(run.start,locations.length,sceneInstanceStride,!sameTuple,forced);}
+      if(!sameTuple){
+       // Restore the complete effective VAO contract after any boundary:
+       // the same ARRAY_BUFFER, ten enabled float attributes/divisor 1, and
+       // no element buffer. Every pointer is still written on first/changed
+       // tuple. No driver state query or global program/VAO binding cache.
+       if(forced){gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,null);setupProbe.count("elementResetWrites");for(const [loc] of locations){gl.enableVertexAttribArray(loc);gl.vertexAttribDivisor(loc,1);}setupProbe.count("attributeEnableWrites",locations.length);setupProbe.count("attributeDivisorWrites",locations.length);}
+       for(const [loc,n,o] of locations)gl.vertexAttribPointer(loc,n,gl.FLOAT,false,sceneInstanceStride*4,offset+o*4);
+       if(tupleCache)spriteTuple=offset;
+      }
       gl.bindTexture(gl.TEXTURE_2D,tex[run.page]);gl.drawArraysInstanced(gl.TRIANGLES,0,6,run.count);if(setupProbe){setupProbe.count("spriteTextureBinds");setupProbe.count("spriteInstancedDraws");}
      }calls++;
     }
@@ -272,7 +291,7 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
   const flush=()=>{if(pending.length){runs+=drawFlat(pending,projection,rects,canvas.width,canvas.height,false);pending=[]}};
   for(const c of commands){
    if(!isOrderedTarget(c)){pending.push(c);continue}
-   flush();for(const [l,t,r,b] of rects){gl.enable(gl.SCISSOR_TEST);gl.scissor(l,canvas.height-b,r-l,b-t);if(isTypedGesture(c))typedOwner.sample(c,canvas.width,canvas.height);else if(isScreenCRT(c))screenOwner.sampleCRT(c,canvas.width,canvas.height);else if(isProjected(c))projectedOwner.sample(c,canvas.width,canvas.height);else if(isShadow(c))shadowOwner.sample(c,canvas.width,canvas.height);else if(screenOwner)screenOwner.sampleMonitor(c,projection,canvas.width,canvas.height);else targetOwner.sample(c,projection,canvas.width,canvas.height);calls++}
+   flush();if(tupleCache)detachSpriteTuple();for(const [l,t,r,b] of rects){gl.enable(gl.SCISSOR_TEST);gl.scissor(l,canvas.height-b,r-l,b-t);if(isTypedGesture(c))typedOwner.sample(c,canvas.width,canvas.height);else if(isScreenCRT(c))screenOwner.sampleCRT(c,canvas.width,canvas.height);else if(isProjected(c))projectedOwner.sample(c,canvas.width,canvas.height);else if(isShadow(c))shadowOwner.sample(c,canvas.width,canvas.height);else if(screenOwner)screenOwner.sampleMonitor(c,projection,canvas.width,canvas.height);else targetOwner.sample(c,projection,canvas.width,canvas.height);calls++}
    gl.disable(gl.SCISSOR_TEST);runs++;
   }
   flush();return runs;
@@ -318,14 +337,14 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
    meshVertices+=c.mesh.length/4;
   }
   if(meshVertices>maxMeshVertices)throw Error("Mesh vertex capacity");
-  const mask=depthProgram.prepare(g.point,projection,g.unit,g.multi,g.flags);
+  if(tupleCache)detachSpriteTuple();const mask=depthProgram.prepare(g.point,projection,g.unit,g.multi,g.flags);
   if(!mask?.masked){const runs=drawMainFlat(flat,projection,rects,true);return {count:flat.length,runs};}
   let runs=0;
   try{
    const [w,h,x,y]=depthProgram.begin(mask),local=[projection[0],projection[1],projection[2]-x,projection[3]-y];
-   runs+=drawFlat(g.commands,local,[[0,0,w,h]],w,h);depthProgram.finish(mask);
+   runs+=drawFlat(g.commands,local,[[0,0,w,h]],w,h);if(tupleCache)detachSpriteTuple();depthProgram.finish(mask);
    clearMain(rects);
-   runs+=drawMainFlat(before,projection,rects);
+   runs+=drawMainFlat(before,projection,rects);if(tupleCache)detachSpriteTuple();
    for(const rect of rects){depthProgram.composite(mask,projection,canvas.width,canvas.height,rect);calls++;}
    gl.disable(gl.SCISSOR_TEST);
    runs+=drawMainFlat(after,projection,rects);
@@ -337,7 +356,7 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
   ...(responsiveAtlasOwner?{privateResponsiveAtlas:responsiveAtlasOwner.publicPort,privateResponsiveLiveGuard(key,w,h){try{const q=responsiveAtlasOwner.snapshot();return !closed&&textureReady&&!hidden()&&gl.isContextLost()===false&&Number.isSafeInteger(w)&&Number.isSafeInteger(h)&&w>0&&h>0&&canvas.width===w&&canvas.height===h&&!q.invalid&&!q.closed&&!q.preparing&&!q.prepared&&q.activeKey===key&&q.pendingKey===null;}catch{return false;}}}:{}),
   draw(commands,projection,rects){
    let genDraw=null,genAccepted=false,setupFrameAccepted=false;try{
-   if(closed||!textureReady)return false;if(hidden()){targetOwner?.park();screenOwner?.park();projectedOwner?.park();typedOwner?.park();shadowOwner?.park();return false;}
+   if(closed||!textureReady)return false;if(tupleCache)detachSpriteTuple();if(hidden()){targetOwner?.park();screenOwner?.park();projectedOwner?.park();typedOwner?.park();shadowOwner?.park();return false;}
    setupProbe?.begin();
     if(!rects.length||rects.some(([l,t,r,b])=>l<0||t<0||r>canvas.width||b>canvas.height||l>=r||t>=b))throw Error("Invalid disjoint support");
    for(let i=0;i<rects.length;i++)for(let j=i+1;j<rects.length;j++){const a=rects[i],b=rects[j];if(a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1])throw Error("Overlapping render strips");}
@@ -358,14 +377,14 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
    if(actorTransaction){try{if(!actorTransaction.prepare(targetGroups,crtGroups[0],typedGroups,projection))return false;}finally{restoreMain();}}
    else if(screenOwner){try{if(!screenOwner.prepare(targetGroups,crtGroups[0],projection))return false;}finally{restoreMain();}}
    if(projectedOwner&&!projectedOwner.prepare(projectedGroups,projection,{restoreParent:restoreMain}))return false;
-   if(shadowOwner&&!shadowOwner.prepare(shadowGroups,projection,{renderBody:(c,p,w,h)=>drawFlat([c],p,[[0,0,w,h]],w,h,false),restoreParent:restoreMain}))return false;
+   if(shadowOwner&&!shadowOwner.prepare(shadowGroups,projection,{renderBody:tupleCache?(c,p,w,h)=>{try{return drawFlat([c],p,[[0,0,w,h]],w,h,false);}finally{detachSpriteTuple();}}:(c,p,w,h)=>drawFlat([c],p,[[0,0,w,h]],w,h,false),restoreParent:restoreMain}))return false;
    calls+=shadowGroups.length; // actual horizontal filter draws; body draws already counted
    const result=commands.some(c=>c.kind==="avatar-depth")?renderDepth(commands,projection,rects):{count:commands.length,runs:drawMainFlat(commands,projection,rects,true)};
-   if(responsiveAtlasOwner){responsiveAtlasOwner.finishDraw(genDraw.token);genAccepted=true;if(!bootProjectionOwner.snapshot().firstComposeAccepted)bootProjectionOwner.acceptedCompose();}
+   if(tupleCache)detachSpriteTuple();if(responsiveAtlasOwner){responsiveAtlasOwner.finishDraw(genDraw.token);genAccepted=true;if(!bootProjectionOwner.snapshot().firstComposeAccepted)bootProjectionOwner.acceptedCompose();}
    else if(bootProjectionOwner&&!bootProjectionOwner.snapshot().firstComposeAccepted){if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw Error("Private boot projected first full GPU draw guard");bootProjectionOwner.acceptedCompose();}
    frames++;lastCommands=result.count;lastRuns=result.runs;lastStrips=rects.length;setupFrameAccepted=true;return true;
-   }finally{if(responsiveAtlasOwner&&!genAccepted)responsiveAtlasOwner.failedDraw();setupProbe?.finish(setupFrameAccepted);}
+   }finally{if(tupleCache){try{detachSpriteTuple();}catch{spriteTuple=null;mainVaoMayBeBound=true;}}if(responsiveAtlasOwner&&!genAccepted)responsiveAtlasOwner.failedDraw();setupProbe?.finish(setupFrameAccepted);}
   },
-  snapshot:()=>({...(setupProbe?{privateStateSetup:setupProbe.snapshot()}:{}),frames,uploads,uploadedPixels,allocatedPixels:closed?0:plan.pixels,pages:tex.length,calls,geometryBytes,lastCommands,lastRuns,lastStrips,closed,...(deferTextureUploads?{textureReady,transactionUploaded:supplied.size}:{}),...(maxMeshVertices?{meshCapacity:maxMeshVertices}: {}),...(depthProgram?{depth:depthProgram.snapshot()}: {}),...(targetOwner?{nativeTargets:targetOwner.snapshot()}: {}),...(screenOwner?{persistentScreens:screenOwner.snapshot()}: {}),...(typedOwner?{typedGestures:typedOwner.snapshot(),sharedActorTransaction:actorTransaction.snapshot()}: {}),...(projectedOwner?{projectedTargets:projectedOwner.snapshot()}: {}),...(shadowOwner?{nativeSpriteShadows:shadowOwner.snapshot()}: {}),...(bootProjectionOwner?{privateBootProjection:bootProjectionOwner.snapshot()}:{}),...(responsiveAtlasOwner?{privateResponsiveAtlas:responsiveAtlasOwner.snapshot()}:{}),...(analyticSingleSpriteClips?{analyticSingleSpriteClip:{enabled:!!analyticClipUniforms,draws:analyticClipDraws,reason:analyticClipReason??(!enableStencilScopes?"stencil capability unavailable":null)}}:{}),...(stencilProgram?.strokeBatchSnapshot?{strokeBatch:stencilProgram.strokeBatchSnapshot()}: {})}),parkTargets:()=>{responsiveAtlasOwner?.park();targetOwner?.park();screenOwner?.park();projectedOwner?.park();typedOwner?.park();shadowOwner?.park();},dispose
+  snapshot:()=>({...(setupProbe?{privateStateSetup:setupProbe.snapshot()}:{}),frames,uploads,uploadedPixels,allocatedPixels:closed?0:plan.pixels,pages:tex.length,calls,geometryBytes,lastCommands,lastRuns,lastStrips,closed,...(deferTextureUploads?{textureReady,transactionUploaded:supplied.size}:{}),...(maxMeshVertices?{meshCapacity:maxMeshVertices}: {}),...(depthProgram?{depth:depthProgram.snapshot()}: {}),...(targetOwner?{nativeTargets:targetOwner.snapshot()}: {}),...(screenOwner?{persistentScreens:screenOwner.snapshot()}: {}),...(typedOwner?{typedGestures:typedOwner.snapshot(),sharedActorTransaction:actorTransaction.snapshot()}: {}),...(projectedOwner?{projectedTargets:projectedOwner.snapshot()}: {}),...(shadowOwner?{nativeSpriteShadows:shadowOwner.snapshot()}: {}),...(bootProjectionOwner?{privateBootProjection:bootProjectionOwner.snapshot()}:{}),...(responsiveAtlasOwner?{privateResponsiveAtlas:responsiveAtlasOwner.snapshot()}:{}),...(analyticSingleSpriteClips?{analyticSingleSpriteClip:{enabled:!!analyticClipUniforms,draws:analyticClipDraws,reason:analyticClipReason??(!enableStencilScopes?"stencil capability unavailable":null)}}:{}),...(stencilProgram?.strokeBatchSnapshot?{strokeBatch:stencilProgram.strokeBatchSnapshot()}: {})}),parkTargets:()=>{if(tupleCache)detachSpriteTuple();responsiveAtlasOwner?.park();targetOwner?.park();screenOwner?.park();projectedOwner?.park();typedOwner?.park();shadowOwner?.park();},dispose
  };
 }
