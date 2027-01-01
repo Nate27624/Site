@@ -1,0 +1,38 @@
+name: Held original cat legacy-order source diagnostic
+on:
+  push:
+    branches: [performance/native-cat-legacy-order-source-jan1]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact original stable sofa order occurrence witness, no rendering change
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir _cat-order
+          test "$(git rev-parse HEAD^)" = "161197c4091e46318212a727f627bd27bac1951e"
+          git rev-parse HEAD HEAD^{tree} | tee _cat-order/source.txt
+          git diff --name-only HEAD^ HEAD
+          node --check labs/world/native-world-runtime.js
+          node --check labs/world/native-persistent-screen-batch.js
+          node --check tests/native-private-responsive-runtime-source.mjs
+          node tests/native-private-responsive-runtime-source.mjs | tee _cat-order/default.txt
+          CANONICAL_ACTOR_SOURCE=1 CAT_DREAM_SOURCE=1 node tests/native-private-responsive-runtime-source.mjs | tee _cat-order/cat-diagnostic.txt
+          CANONICAL_ACTOR_SOURCE=1 CAT_DREAM_SOURCE=1 CAT_LEGACY_ORDER_SOURCE=1 node tests/native-private-responsive-runtime-source.mjs | tee _cat-order/legacy-order.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-cat-legacy-order-source
+          path: _cat-order/
+          if-no-files-found: warn

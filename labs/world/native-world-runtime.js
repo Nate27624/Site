@@ -42,6 +42,44 @@ export function prepareCanonicalActorSourceAcceptance(port,receipt,row,receiver,
  const valid=()=>canonicalSourceFrames.get(receipt)===r&&r.consumed&&!r.accepted&&r.prepared===seal&&r.port===port&&r.publicRow===row;
  return freeze({valid,commit(){if(!valid())return false;r.accepted=seal;return true;}});
 }
+// Private diagnostic only. The original c75 DOM elevates the cursor and,
+// for right-side petting after its CSS-clock threshold, cat + detached glove.
+// This metadata describes only exact local occurrence constraints; it never
+// reorders the canonical stream, authorizes a draw, or certifies legacy pixels.
+function legacyCatOrderDiagnostic(room,stream,cat,dream,gen){
+ const player=room.state;
+ const F=freeze,need=(v,m)=>require(v,"HOLD legacy cat order source "+m),ord=c=>{const i=stream.indexOf(c);need(i>=0&&stream.lastIndexOf(c)===i,"foreign/repeated occurrence");return i;};
+ const p=player.petPose,stable=p?.seatKind==="sofa"&&["petting","seated"].includes(p.kind)&&player.catLayer&&!player.menuOpen&&!player.deskPose&&!player.sipPose;
+ const seatX=p?.seatKind==="sofa"?p.seatPoint?.[0]??null:null;
+ const side=Number.isFinite(seatX)?(seatX<455?"left":"right"):null;
+ const catBody=cat.filter(c=>c.key==="cat"),body=cat.filter(c=>c.key==="playerCompact"),arm=cat.filter(c=>c.kind==="projected-authored-gesture"&&c.gesture==="cat"&&c.part==="arm"),glove=cat.filter(c=>c.kind==="projected-authored-gesture"&&c.gesture==="cat"&&c.part==="glove-heart");
+ const contact=cat.filter(c=>c.kind==="shape"),known=[...contact,...body,...arm,...catBody,...glove];
+ need(catBody.length===1&&known.length===cat.length&&new Set(known).size===known.length&&body.length<=1&&arm.length<=1&&glove.length<=1&&arm.length===glove.length&&cat.every(c=>ord(c)<ord(dream)),"unexpected original cat occurrence");
+ const table=room.slots["effect:coffee-table"]?.commands?.filter(c=>c.key==="coffee-table")??[];
+ need(table.length<=1&&(!table.length||ord(table[0])>ord(dream)),"unexpected downstream coffee-table");
+ const roles=F({contact:F(contact.map(ord)),cat:ord(catBody[0]),dream:ord(dream),table:table.length?ord(table[0]):null,avatar:body.length?ord(body[0]):null,arm:arm.length?ord(arm[0]):null,glove:glove.length?ord(glove[0]):null});
+ const current=F([...contact,...catBody,dream,...table,...body,...arm,...glove].map(ord).sort((a,b)=>a-b));
+ const base={revision:player.revision,backendGeneration:gen,t:player.t,reduced:player.reduced,nativeKind:p?.kind??null,nativeSide:p?.side??null,legacySide:side,seatX,roles,current,sourceOnly:true,normal53Unchanged:true,totalOrderQualified:false,legacyPixelsQualified:false};
+ const hold=reason=>F({...base,status:"held",reason,legacyRequired:null});
+ if(!table.length)return hold("downstream coffee-table variant is outside stable local sofa evidence");
+ if(p?.kind==="landing"&&p.seatKind==="sofa")return hold("legacy DOM landing elevation uses rounded CSS-pixel duration and separate wall callback; native pressure cannot certify its threshold");
+ if(p?.kind==="departing"&&p.seatKind==="sofa")return hold("legacy restores cat depth and clears pet hand before departure; native avatar depth/trajectory is not equivalent");
+ if(!stable){
+  if(!p&&!player.visiblePlayer&&!player.menuOpen)return F({...base,status:"local-normal",legacyRequired:F([...contact,...catBody,dream,...table].map(ord)),reason:"no visible scene avatar; local cat/dream/table only"});
+  return hold("ordinary/masked avatar or other owner has no exact legacy contextual ordering witness");
+ }
+ need(body.length===1,"stable sofa rider occurrence");
+ if(p.pet&&side!==p.side)return hold("legacy seat side cut at x=455 differs from native cat-box midpoint");
+ if(p.kind==="petting")need(p.pet&&player.hand&&!!player.hand.reach===(arm.length===1),"stable original hand occurrence");
+ else need(!p.pet&&!arm.length&&!glove.length,"nonpet sofa unexpected gesture");
+ const nativeRight=p.side==="right",nativeSequence=nativeRight?[...contact,...body,...arm,...catBody,...glove]:[...contact,...catBody,...body,...arm,...glove];
+ need(nativeSequence.length===cat.length&&nativeSequence.every((c,i)=>c===cat[i]),"current original typed sofa row order changed");
+ const raised=p.kind==="petting"&&side==="right";
+ const before=raised?[...contact,dream,...table,...body,...arm,...catBody,...glove]:[...contact,...catBody,dream,...table,...body,...arm,...glove];
+ const desired=F(before.map(ord));
+ need(desired.length===current.length&&new Set(desired).size===desired.length&&desired.every(i=>current.includes(i)),"non-permutation of exact source occurrences");
+ return F({...base,status:"local-stable",raised,legacyRequired:desired,requiresReorder:desired.some((x,i)=>x!==current[i]),reason:"local legacy relation only; downstream global depth and actual DOM clock not qualified"});
+}
 function require(ok,why){if(!ok)throw Error(why);}
 function unique(xs,label){require(Array.isArray(xs)&&xs.every(x=>typeof x==="string"&&x)&&new Set(xs).size===xs.length,"Invalid "+label);return xs;}
 function sameSet(a,b){return a.length===b.length&&a.every(x=>b.includes(x));}
@@ -120,7 +158,7 @@ export function createNativeWorldRuntime(options){
  const {fixture:rawFixture=null,owners:rawOwners,effects:rawEffects,hooks:rawHooks,routes:rawRoutes,pointerOwner,registryFactory,backendFactory,readView,projectPointer,
   doc=globalThis.document,request=fn=>requestAnimationFrame(fn),cancel=id=>cancelAnimationFrame(id),
   now=()=>performance.now(),wallNow=()=>Date.now(),reduced=()=>false,isInputBlocked,uiFactory=null,stepMs=1000/60,maxDelta=50,
-  profile=false,onError=()=>{},debugTrace=false,debugInputQueue=false,maxQueuedInputs=256,independentMonitorClick=false,persistentScreenRaster=false,typedLoungeGestures=false,viewAuthority=null,privateActorFrameSourceOnly=false,privateCatDreamSourceOnly=false,privateCatDreamWriterSourceOnly=false}=options;
+  profile=false,onError=()=>{},debugTrace=false,debugInputQueue=false,maxQueuedInputs=256,independentMonitorClick=false,persistentScreenRaster=false,typedLoungeGestures=false,viewAuthority=null,privateActorFrameSourceOnly=false,privateCatDreamSourceOnly=false,privateCatDreamWriterSourceOnly=false,privateCatLegacyOrderSourceOnly=false}=options;
  const fixture=rawFixture?freeze({...rawFixture,inputKeys:freeze([...rawFixture.inputKeys]),slotKeys:freeze([...rawFixture.slotKeys]),effects:freeze([...(rawFixture.effects??[])]),hooks:freeze([...(rawFixture.hooks??[])]),routes:freeze([...(rawFixture.routes??[])])}):null;
  const copyDecl=table=>freeze(Object.fromEntries(Object.entries(table).map(([id,b])=>[id,freeze({...b,requires:freeze([...b.requires]),assetKeys:freeze([...b.assetKeys])})])));
  const effectDecl=copyDecl(rawEffects),hookDecl=copyDecl(rawHooks),factories=freeze(Object.fromEntries(Object.entries(rawOwners).map(([id,b])=>[id,freeze({create:b.create})]))),routes=freeze(Object.fromEntries(Object.entries(rawRoutes).map(([id,b])=>[id,freeze({...b,assetKeys:freeze([...b.assetKeys])})])));
@@ -131,6 +169,7 @@ export function createNativeWorldRuntime(options){
  if(viewAuthority)require(["measureDesiredView","viewKey","applyBacking","createGeneration","guardFullDraw"].every(k=>typeof viewAuthority[k]==="function"),"Incomplete optional committed view authority");
  require(!privateActorFrameSourceOnly||fixture&&typedLoungeGestures&&viewAuthority,"Explicit private combined source frame fixture required");
  require(!privateCatDreamWriterSourceOnly||privateCatDreamSourceOnly,"Explicit original cat source writer fixture required");
+ require(!privateCatLegacyOrderSourceOnly||privateCatDreamSourceOnly&&!privateCatDreamWriterSourceOnly,"Legacy cat order diagnostic requires canonical source-only marker stripped from primary53");
  require(assembly.capabilities.includes(CAT_DREAM_CONTROLLER_CAP)===privateCatDreamSourceOnly&&(!privateCatDreamSourceOnly||privateActorFrameSourceOnly&&rawFixture?.compile===compileScopedNativeScene&&rawFixture.slotKeys.length===54&&rawFixture.slotKeys.includes("effect:cat-dreams")),"Exact canonical54 source-only diagnostic scope");
  const hidden=()=>doc.hidden;let profiler=null;
  const effects=registrations(effectDecl),hooks=registrations(hookDecl);
@@ -416,7 +455,8 @@ export function createNativeWorldRuntime(options){
    if(privateCatDreamSourceOnly){
     const owner=roomInstances[pointerOwner],player=frame.rooms[pointerOwner],w=owner?.catDreamWitness,dream=player.slots["effect:cat-dreams"]?.commands?.[0],cat=player.slots["effect:cat"]?.commands,at=fullStream.indexOf(dream);
     require(isCatDreamControllerWitness(w)&&ownsNativeCatDreamRoom(owner,player)&&w.ownsDescriptor(dream)&&dream.revision===frame.revision&&dream.state.t===frame.t&&dream.state.still===frame.reduced&&fullStream.filter(c=>c.kind==="native-cat-dream-source").length===1&&at>=cat.length&&cat.every((c,i)=>fullStream[at-cat.length+i]===c),"Exact current canonical sofa cat then dream occurrence");
-    catLease=freeze({descriptor:dream,geometry,revision:frame.revision,backendGeneration:gen,ordinal:at,writerSourceOnly:privateCatDreamWriterSourceOnly});
+    const legacyOrder=privateCatLegacyOrderSourceOnly?legacyCatOrderDiagnostic(player,fullStream,cat,dream,gen):null;
+    catLease=freeze({descriptor:dream,geometry,revision:frame.revision,backendGeneration:gen,ordinal:at,writerSourceOnly:privateCatDreamWriterSourceOnly,...(legacyOrder?{legacyOrder}:{})});
     catCurrent=()=>ownsNativeCatDreamRoom(owner,player)&&w.ownsDescriptor(dream);
     if(!privateCatDreamWriterSourceOnly){stream=freeze(fullStream.filter(c=>c!==dream));require(stream.length===fullStream.length-1&&stream.every(c=>c.kind!=="native-cat-dream-source"),"Diagnostic dream cannot enter packed53");}
    }
