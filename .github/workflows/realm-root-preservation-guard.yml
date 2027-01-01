@@ -1,0 +1,50 @@
+name: Read-only exact published-path preservation guard
+on:
+  push:
+    branches: [performance/realm-release-preservation-guard-jan1]
+permissions:
+  contents: read
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: audit
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: a196220905a3ef50e2411236677afc623d960bd8
+          path: production
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 947f00598eedf1cfc33cb8e3f32f1b75371b4bcc
+          path: frozen
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prove ordinary root-only deployment rejection and disposable safe overlay
+        run: |
+          set -euo pipefail
+          test "$(git -C audit rev-parse HEAD^)" = 53f7f8794c8659648491af62cb2275cd0f450136
+          test "$(git -C audit rev-parse HEAD^^)" = 0e0c698988f52c26053070926fa9388e6a0a9ea3
+          test "$(git -C audit ls-remote origin refs/heads/main | cut -f1)" = a196220905a3ef50e2411236677afc623d960bd8
+          test "$(git -C audit ls-remote origin refs/heads/pages/frozen-20270101-2142 | cut -f1)" = 947f00598eedf1cfc33cb8e3f32f1b75371b4bcc
+          (cd production && npm ci --ignore-scripts)
+          python3 production/tools/build_site.py --output "$GITHUB_WORKSPACE/production-stage"
+          python3 audit/tools/verify_realm_root_preservation.py audit/docs/architecture/release-architecture.lock.json production production-stage frozen _preservation-evidence/result.json
+          test "$(git -C audit ls-remote origin refs/heads/main | cut -f1)" = a196220905a3ef50e2411236677afc623d960bd8
+          test "$(git -C audit ls-remote origin refs/heads/pages/frozen-20270101-2142 | cut -f1)" = 947f00598eedf1cfc33cb8e3f32f1b75371b4bcc
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: realm-root-preservation-guard
+          path: _preservation-evidence/
+          if-no-files-found: warn
