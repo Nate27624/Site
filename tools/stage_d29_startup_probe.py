@@ -1,0 +1,22 @@
+"""Stage the exact d29 normal hardware route first, then a loopback-only instrumented software-equivalent sibling. No product edits."""
+from pathlib import Path
+import sys,subprocess,hashlib,json,shutil
+root=Path(sys.argv[1]).resolve();frozen=Path(sys.argv[2]).resolve();out=Path(sys.argv[3]).resolve()
+D29="d29cb2bd1bccc08e48d3c46f6fbc9430a9327e0b";TREE="910086c6b46a0e1f7dde5d67c84f2a870909a356"
+def run(*args,cwd=frozen):return subprocess.check_output(args,cwd=cwd,text=True).strip()
+def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+assert run("git","rev-parse","HEAD")==D29 and run("git","rev-parse","HEAD^{tree}")==TREE
+subprocess.run([sys.executable,str(frozen/"tools/stage_native_packed_sky_regression_normal.py"),str(frozen),str(out)],check=True)
+subprocess.run([sys.executable,str(frozen/"tools/stage_native_packed_sky_regression_normal.py"),str(frozen),str(out),"--verify-only"],check=True)
+normal=out/"stage/test/native-packed-sky-regression-normal-entry.js";assert sha(normal)=="0181b340bd42d716db6b6ff8728bfeec002ac5ebb285d5402f4a4038e856ffd2" and normal.stat().st_size==648977
+assert sha(out/"stage.sha256")=="8b46f66a254acb33bf6ae6a2f7dcc3aa18b5721612c02ad1b65206dbecf7d2ba"
+entry="labs/world/native-packed-sky-startup-probe-entry.js"
+shutil.copyfile(root/entry,frozen/entry)
+esbuild=frozen/"node_modules/.bin/esbuild";assert run(str(esbuild),"--version")=="0.28.2"
+dest=out/"stage/test/startup-probe.js";meta=out/"startup-meta.json"
+run(str(esbuild),entry,"--bundle","--format=esm","--platform=browser","--target=es2022","--minify",f"--define:__G6_BUILD_COMMIT__={json.dumps(D29)}",f"--define:__G6_BUILD_TREE__={json.dumps(TREE)}",f"--metafile={meta}",f"--outfile={dest}")
+p=json.loads(meta.read_bytes())["inputs"];n=json.loads((out/"esbuild-meta.json").read_bytes())["inputs"]
+assert set(p)-{entry}==set(n)-{"labs/world/native-packed-sky-regression-normal-entry.js"},"Software measurement graph drift"
+html=(out/"stage/test/native-packed-sky-regression-normal.html").read_text().replace("native-packed-sky-regression-normal-entry.js","startup-probe.js")
+(out/"stage/test/startup-probe.html").write_text(html)
+print(json.dumps({"exactBuild":D29,"tree":TREE,"normalBundle":sha(normal),"normalBytes":normal.stat().st_size,"diagnosticBundle":sha(dest),"graphInputs":len(p),"identicalModuleDependencyGraphExceptEntry":True,"softwareCorrectnessOnly":True}))

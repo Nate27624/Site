@@ -1,0 +1,66 @@
+name: Private d29 exact startup measurement
+on:
+  push:
+    branches: [performance/d29-startup-probe-jan1]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    container: debian:13
+    timeout-minutes: 10
+    steps:
+      - run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates python3 libwebp7
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: source
+      - uses: actions/checkout@v4
+        with:
+          ref: d29cb2bd1bccc08e48d3c46f6fbc9430a9327e0b
+          fetch-depth: 4
+          persist-credentials: false
+          path: frozen
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          set -eu
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/source"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/frozen"
+          (cd frozen && npm ci --ignore-scripts)
+          python3 -u source/tools/stage_d29_startup_probe.py source frozen _startup-stage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-d29-startup-stage
+          path: _startup-stage/
+          if-no-files-found: error
+  actual:
+    needs: package
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-d29-startup-stage
+          path: _startup-stage/
+      - shell: bash
+        run: |
+          set -eu
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/world_d29_startup_probe.py _startup-stage/stage _startup-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-d29-startup-evidence
+          path: _startup-evidence/
+          if-no-files-found: warn
