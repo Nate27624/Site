@@ -188,8 +188,8 @@ function registryFactory(o){
  registryHandles.push(reg);if(mismatchRecovery)return {...reg,async load(req){const a=await reg.load(req),different=Object.freeze({...a.json("worldMap"),mockMismatch:true});return {...a,json:k=>k==="worldMap"?different:a.json(k)};}};return reg;
 }
 globalThis.performance={now:()=>time};globalThis.advanceMockEvent=()=>{time+=.001;};
-const profileMode=process.env.NATIVE_MOUNTED_PROFILE==='1';
-const rt=createNativeWorldRuntime({...assembly,eventProfile:profileMode,doc,reduced:()=>true,registryFactory,viewAuthority,
+const profileMode=process.env.NATIVE_MOUNTED_PROFILE==='1';let profileJournalMotion=false;
+const rt=createNativeWorldRuntime({...assembly,eventProfile:profileMode,doc,reduced:()=>!profileJournalMotion,registryFactory,viewAuthority,
  backendFactory({images,sizes,map:exactMap,assets,hidden,retainTexture,persistentScreenSource,typedGestureProvider,initialView,verifiedProjectionBorrow,onLost:lost}){
   assert.equal(canvas.width,initialView.width);assert.equal(canvas.height,initialView.height);assert(persistentScreenSource?.owns);assert(typedGestureProvider?.owns&&!typedGestureProvider.seal);mediaOwners.push(persistentScreenSource);typedOwners.push(typedGestureProvider);backendMaps.push(exactMap);onLost=lost;
   const gl=fakeGL();currentGl=gl;const gpu=createOrderedGpuBackend(canvas,images,sizes,{preflight:()=>({ok:true,renderer:"source full fake GL",gl}),hidden,retainTexture,persistentScreenSource,typedGestureProvider,onLost:lost,maxCommands:assembly.maxCommands,maxPixels:20_000_000,denseImmutableAtlas:true,denseImmutableBlossom:true,denseImmutableMonitor:true,monitorRaster:true,enableStencilScopes:true,enableNativeSpriteShadows:true,depthData:prepareDepthOcclusion(exactMap.depthOcclusion,assets.bytes("depthBytes")),maxMeshVertices:2048,boundedLibraryStencilMarks:true,batchedNativeStrokes:true,analyticSingleSpriteClips:true,nativeTargets:{[MONITOR_TARGET]:{width:514,height:191,stencil:false,raster:true}},shapeFactory:createLibraryShapeGpuProgram,
@@ -242,7 +242,10 @@ if(process.env.NATIVE_MOUNTED_PROFILE_CASE){
  let e=rawScene("pointermove",x,y);assert(rt.handlePointer(e,rt.inputIngress.receive(e,"scene")));assert(!rt.handlePointer(e,rt.inputIngress.receive(e,"scene")));tick(2);
  const hits=rt.snapshot().hitActions;
  for(const type of ["pointerdown","pointerup","click"]){e=rawScene(type,x,y);assert(rt.handlePointer(e,rt.inputIngress.receive(e,"scene")));}
- tick(3);assert.equal(rt.snapshot().hitActions,hits+1);expect("journal","toggle",["action","library-advance","library-snapshot","compose","gpu-submit"]);checkpoint("journal-toggle");
+ tick(3);assert.equal(rt.snapshot().hitActions,hits,"Original reduced-motion library has no activation");if(profileMode){const q=rows().at(-1);assert(q.kind==="journal"&&q.outcome==="canceled");}
+ profileJournalMotion=true;tick(2);
+ for(const type of ["pointerdown","pointerup","click"]){e=rawScene(type,x,y);assert(rt.handlePointer(e,rt.inputIngress.receive(e,"scene")));}
+ tick(3);assert.equal(rt.snapshot().hitActions,hits+1);expect("journal","toggle",["action","library-advance","library-snapshot","compose","gpu-submit"]);checkpoint("journal-toggle");profileJournalMotion=false;
  // A new accepted action canceled by actual view lock/park has no stale submit.
  click(button);assert(md.open);raw={w:1920,h:1080,dpr:1};rt.invalidateView();await settled();verifyFloor();tick(2);if(profileMode){const q=prof();assert.equal(q.pending.length,0);const dropped=q.samples.at(-1);assert.equal(dropped.kind,"mailbox");assert.equal(dropped.outcome,"canceled");assert(!JSON.stringify(q).includes("private-test-contents"));}
  checkpoint("resize-canceled");
