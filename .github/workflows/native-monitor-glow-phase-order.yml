@@ -1,0 +1,57 @@
+name: Private deterministic original monitor glow source order
+on:
+  push:
+    branches: [performance/native-monitor-glow-phase-order-jan1]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          path: reference
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build untouched source then isolated diagnostic reference
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD^)" = d29cb2bd1bccc08e48d3c46f6fbc9430a9327e0b
+          test "$(git -C reference rev-parse HEAD)" = 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          test "$(git hash-object tools/world_bake.py)" = 9da907959aa2b3936bf596255e3182e8d9827b33
+          mkdir -p _glow-evidence
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install --with-deps chrome
+          (cd reference && npm ci --ignore-scripts && python tools/build_site.py --output ../reference-untouched)
+          python -u tools/prepare-monitor-glow-phase-reference.py reference reference-untouched _glow-evidence/source.json
+          (cd reference && python tools/build_site.py --output ../reference-controlled)
+          mkdir -p reference-controlled/__glow-src
+          cp -r reference/src reference-controlled/__glow-src/src
+          python - <<'PY'
+          import ast, pathlib, subprocess
+          actual=set(subprocess.check_output(["git","-C","reference","diff","--name-only"],text=True).splitlines())
+          assert actual=={"src/engine/render/paint-room-visual.js","src/rooms/study/monitor-motion.js"},actual
+          ast.parse(pathlib.Path("tools/capture-monitor-glow-phase.py").read_text())
+          ast.parse("with True:\n"+pathlib.Path("tools/capture-monitor-glow-phase-tail.inc").read_text())
+          PY
+      - name: Actual deterministic phase and source order only
+        run: |
+          set -eo pipefail
+          python -u tools/capture-monitor-glow-phase.py tools/world_bake.py reference-controlled _glow-evidence/source.json _glow-evidence/capture 2>&1 | tee _glow-evidence/capture.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-monitor-glow-phase-evidence
+          path: _glow-evidence/
+          if-no-files-found: warn
