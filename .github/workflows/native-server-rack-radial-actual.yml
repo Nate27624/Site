@@ -1,0 +1,42 @@
+name: Private actual rack radial software pixels only
+on:
+  push:
+    branches: [performance/native-server-rack-radial-actual-jan1]
+    paths:
+      - '.github/workflows/native-server-rack-radial-actual.yml'
+      - 'tools/native-server-rack-radial-actual.js'
+      - 'tools/world_native_server_rack_radial_actual.py'
+permissions:
+  contents: read
+jobs:
+  actual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact private source and browser dependencies
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = 858bf01590d08d1cb476842bc6a6cc927935f2dd
+          npm ci --ignore-scripts
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+      - name: One bounded actual software WebGL2 radial fidelity gate
+        run: |
+          set -euo pipefail
+          python -u tools/world_native_server_rack_radial_actual.py "$RUNNER_TEMP/rack-source-stage" "$RUNNER_TEMP/rack-actual-evidence"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-rack-radial-software-pixels
+          path: ${{ runner.temp }}/rack-actual-evidence/
+          if-no-files-found: warn
