@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import {PACKED_SKY_PROBE as S,packedSkySourceProbe as plan,packedSkySampleProbe as sample,packedSkyBt601Probe as rgb} from "../labs/world/native-packed-yuv-sky-probe.js";
+const skyScale=4.011883541295306,command={key:"sky",source:[0,0,1344,756],quad:[-2023.985739750446,-1138.491978609626,3367.985739750446,-1138.491978609626,-2023.985739750446,1894.491978609626,3367.985739750446,1894.491978609626],alpha:1,parentLocal:null};
+const args={command,skyScale,slot:S.slot,pageSize:S.pageSize,atlasPages:S.atlasPages,atlasPixels:S.atlasPixels,orientation:S.orientation};
+const p=plan(args);assert(p.sourceOnly&&Object.isFrozen(p)&&Object.isFrozen(p.quad));assert.equal(p.extraPages,0);assert.equal(p.extraPixels,0);assert.equal(p.extraTextureBytes,0);assert.equal(S.bytes,S.slot.width*S.slot.height*4);
+assert.throws(()=>plan({...args,orientation:"bottom-up"}));assert.throws(()=>plan({...args,slot:{...S.slot,x:S.slot.x+1}}));assert.throws(()=>plan({...args,atlasPixels:S.atlasPixels+1}));assert.throws(()=>plan({...args,command:{...command,quad:command.quad.map((v,i)=>i===2?v+1:v)}}));
+const a=sample(-100,-100),b=sample(10000,10000),c=sample(12.5,7.25);
+const uv=(x,y)=>[(2054+x+.5)/3695,(721+y+.5)/3340];
+assert.deepEqual(a.luma,uv(0,0));assert.deepEqual(a.chroma,uv(0,0));assert.deepEqual(b.luma,uv(1343,755));assert.deepEqual(b.chroma,uv(671,377));
+assert.deepEqual(c.luma,uv(12.5,7.25));assert.deepEqual(c.chroma,uv(6,3.375));assert.throws(()=>sample(NaN,0));
+assert.deepEqual(rgb(16,128,128),[0,0,0]);assert(rgb(235,128,128).every(c=>Math.abs(c-255)<1e-5));assert.equal(rgb(235,255,128)[2],255);assert.throws(()=>rgb(256,128,128));
+console.log("PASS source-only packed sky exact slot/orientation/UV clamp/BT.601 plan; no GL authority.");
