@@ -42,7 +42,7 @@ def glyph_rows(repo):
     return rows
 
 def build(repo,out):
-    require(git(repo,"rev-parse","HEAD^")==BASE and git(repo,"rev-parse",BASE+"^{tree}")==TREE,"Wrong exact selected source")
+    require(git(repo,"rev-parse","HEAD^")=="96aa374454861073cda5ccacd368926379ad841e" and git(repo,"rev-parse","HEAD^^")==BASE and git(repo,"rev-parse",BASE+"^{tree}")==TREE,"Wrong exact selected source")
     require(set(git(repo,"diff","--name-only",BASE,"HEAD").splitlines())=={ENTRY,HTML,STAGER,WORKFLOW,"tools/world_native_cat_dream_isolated_actual.py"},"Unexpected fixture source change")
     require(not out.exists(),"Fresh output only")
     out.mkdir();stage=out/"stage"

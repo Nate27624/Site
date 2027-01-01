@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -37,7 +37,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -50,7 +50,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "161197c4091e46318212a727f627bd27bac1951e"
+          test "$(git rev-parse HEAD^)" = "96aa374454861073cda5ccacd368926379ad841e"
+          test "$(git rev-parse HEAD^^)" = "161197c4091e46318212a727f627bd27bac1951e"
           python -m pip install -r requirements-dev.txt
           python -m playwright install chromium
           python -u tools/world_native_cat_dream_isolated_actual.py --stage _cat-actual-stage --out _cat-actual-evidence

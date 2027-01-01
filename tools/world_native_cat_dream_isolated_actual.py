@@ -33,7 +33,7 @@ def run(stage,out):
                     q=snap();x,y=page.evaluate("(k)=>window.__PRIVATE_DIAG.targets()[k]",key);v=q["view"];page.mouse.move(v["left"]+x*v["unit"],v["top"]+y*v["unit"])
                 def probe(label):
                     q=snap();b=q["backend"];need(q["runtime"]["status"]=="ready" and b["uploads"]==55 and b["pages"]==2 and b["allocatedPixels"]==17777160 and b["persistentScreens"]["textureCount"]==1 and b["typedGestures"]["targetCount"]<=2 and q["witness"]["correctnessOnly"],"Exact accepted original scope")
-                    row=page.evaluate("window.__PRIVATE_DIAG.probe()");row["label"]=label;row["actualPose"]=q["pose"];report["cases"].append(row);save()
+                    row=page.evaluate("window.__PRIVATE_DIAG.probe()");row["label"]=label;row["actualPose"]=q["pose"];report["cases"].append(row);save();print(json.dumps(row),flush=True)
                     need(row["passed"],"Semantic real GL/paint/sample RED "+label)
                     need(not errors and not foreign,"Unexpected page error/foreign request")
                 if reduced:

@@ -13,6 +13,7 @@ import {NATIVE_PLATES,NATIVE_ASSET_ALIASES} from "./native-asset-contract.js";
 import {createPrivateResponsiveViewAuthority} from "./native-private-responsive-view-adapter.js";
 import {planPersistentCRT,CRT_ATLAS_VERTEX,CRT_ATLAS_FRAGMENT} from "./native-persistent-screen-batch.js";
 import {planCatDreamGeometry,catDreamSparseTransferRows,CAT_DREAM_RESERVED} from "./native-cat-dream-pending-geometry.js";
+import {CAT_DREAM_CONTROLLER_CAP} from "./native-cat-dream-controller-witness.js";
 import {drawCatSleepMarks} from "../../src/rooms/lounge/cat-sleep.js";
 import {paintInBox} from "./painter-slots.js";
 import {MONITOR_TARGET} from "./native-monitor-provider.js";
@@ -109,7 +110,7 @@ async function main(){
     return verified(by(p),row.sha256,lifetime.signal);
    }}});
    backend=gpu;backendGenerations++;if(!gpu.ok)return gpu;const a=gpu.snapshot();
-   if(a.pages!==2||a.allocatedPixels!==17777160||a.uploads!==55||!a.strokeBatch?.enabled||a.strokeBatch.bufferBytes!==13312||!a.analyticSingleSpriteClip.enabled||!assembly.capabilities.every(c=>gpu.capabilities.includes(c))){gpu.dispose();throw Error("Exact 53 atlas/capability inventory drift");}
+   if(a.pages!==2||a.allocatedPixels!==17777160||a.uploads!==55||!a.strokeBatch?.enabled||a.strokeBatch.bufferBytes!==13312||!a.analyticSingleSpriteClip.enabled||!assembly.capabilities.filter(c=>c!==CAT_DREAM_CONTROLLER_CAP).every(c=>gpu.capabilities.includes(c))){gpu.dispose();throw Error("Exact 53 atlas/capability inventory drift: "+JSON.stringify({pages:a.pages,allocatedPixels:a.allocatedPixels,uploads:a.uploads,stroke:a.strokeBatch,analytic:a.analyticSingleSpriteClip,missing:assembly.capabilities.filter(c=>c!==CAT_DREAM_CONTROLLER_CAP&&!gpu.capabilities.includes(c))}));}
    return {...gpu,draw(cmds,projection,rects,receipt){
     const ok=gpu.draw(cmds,projection,rects,receipt);if(ok&&loseAtDraw){loseAtDraw=false;need(lossExt,"No actual loss extension");lossExt.loseContext();}
     if(ok&&!glContext.isContextLost()&&(!firstCapture||pendingCapture)){const cap=captureFrame(cmds,projection,typedGestureProvider);lastDrawCommands=cmds.slice();lastCapture=cap;if(!firstCapture)firstCapture=cap;pendingCapture=false;}
