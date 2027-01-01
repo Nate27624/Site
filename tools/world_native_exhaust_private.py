@@ -40,9 +40,13 @@ def actual(page,c,stage,out,label,enabled,reduced):
     gone(page)
     move(page,[560,340]);gone(page)
     beforeFast=state(page)["evidence"]["submittedFlame"]
-    for path in [[720,340],[560,340],[720,340],[560,340],[720,340]]:
-        move(page,path)
-        if state(page)["evidence"]["submittedFlame"]>beforeFast:break
+    # Calculate endpoints once and do not read large state snapshots between
+    # trusted events; that would turn a fast pointer trace into a slow one.
+    endpoints=[pos(page,p) for p in [[720,340],[560,340]]]
+    for i in range(10):
+        page.mouse.move(*endpoints[i%2])
+        page.wait_for_timeout(24)
+    page.wait_for_timeout(100)
     c["fast"]=state(page)
     events=page.evaluate("window.__TRUSTED_MOVES")
     c["trustedEvents"]=events
@@ -87,14 +91,16 @@ def main(stage,out):
           ctx.route("**/*",lambda route:route.continue_() if urlsplit(route.request.url).hostname in ("127.0.0.1","localhost") else route.abort())
           try:
             actual(page,c,url,out,label,on,reduced)
-            if label=="active-desktop":
-              reports=page.evaluate("window.__EXHAUST_PIXEL_TEST()");r["pixels"]=[]
-              for p in reports:
-                for key in ("sourcePNG","gpuPNG"):decode(out,"pixel-"+str(p["scale"])+"-"+key+".png",p.pop(key))
-                r["pixels"].append(p)
-              r["strictPixels"]=all(p["strict"] and p["changed"]>0 for p in r["pixels"])
           except Exception as e:c["error"]=str(e);c["traceback"]=traceback.format_exc()
           finally:
+            if label=="active-desktop" and not page.evaluate("window.__NATIVE_ERROR??null"):
+              try:
+                reports=page.evaluate("window.__EXHAUST_PIXEL_TEST()");r["pixels"]=[]
+                for p in reports:
+                  for key in ("sourcePNG","gpuPNG"):decode(out,"pixel-"+str(p["scale"])+"-"+key+".png",p.pop(key))
+                  r["pixels"].append(p)
+                r["strictPixels"]=all(p["strict"] and p["changed"]>0 for p in r["pixels"])
+              except Exception as e:r["pixelError"]=str(e)
             if c["errors"]:c["strictBehavior"]=False
             save(out,"report.json",r);ctx.close()
         browser.close()
