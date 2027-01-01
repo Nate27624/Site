@@ -1,0 +1,40 @@
+name: Optional immutable projected static plate transaction source proof
+on:
+  push:
+    branches: [performance/native-static-projected-transaction-source-jan1]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact optional source contract and existing native regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir _plate-transaction-source
+          test "$(git rev-parse HEAD^)" = 9d97cd5e9ba85847582f21f1a3a4b59dfd9ba61c
+          test "$(git rev-parse HEAD^^{tree})" = 7bd294cc77695f1a8889c2cbebe942170c205476
+          test "$(git diff --name-only HEAD^ HEAD | sort)" = "$(printf '%s\n' .github/workflows/native-static-projected-transaction-source.yml labs/world/viewport-plate-cache.js labs/world/native-static-projected-plates.js tests/native-static-projected-transaction-source.mjs | sort)"
+          git rev-parse HEAD HEAD^{tree} | tee _plate-transaction-source/source.txt
+          node --check labs/world/native-static-projected-plates.js
+          node --check labs/world/viewport-plate-cache.js
+          node --check tests/native-static-projected-transaction-source.mjs
+          node tests/native-static-projected-transaction-source.mjs | tee _plate-transaction-source/projected-contract.txt
+          for test in tests/native-world-runtime.mjs labs/world/native-input-delivery.test.mjs tests/native-dense-immutable-atlas-source.mjs tests/native-ordered-stroke-batch-contract.mjs tests/native-ordered-stroke-batch-coherent-source.mjs; do
+            node "$test" | tee "_plate-transaction-source/$(basename "$test").txt"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-static-projected-transaction-source
+          path: _plate-transaction-source/
+          if-no-files-found: warn

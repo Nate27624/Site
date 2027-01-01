@@ -89,5 +89,20 @@ export function createViewportPlateCache({enabled=false,maxPixels=6000000,profil
     }finally{ctx.setTransform(sx,0,0,sy,tx,ty);}
     return {sourcePixels,draws,sparse:!!entry.support};
   }
-  return {draw,reset,snapshot:()=>({pixels,count,maxPixels})};
+  // Optional source-generation bridge. Borrowed bitmaps remain owned by this
+  // cache; reset closes them. Do not mutate or retain them after reset.
+  // Exact full-frame draw() copy semantics, including the original support
+  // clipping and default interpolation. The ordinary draw path is unchanged.
+  function prepareFullFrame(image,rect,m,viewport,support){
+    const entry=get(image,rect,m,viewport,support);if(!entry)return null;
+    const parts=entry.parts.map(({bitmap,bounds})=>Object.freeze({
+      bitmap,bounds:Object.freeze([...bounds]),
+      copies:Object.freeze(plateSubrects(bounds,bounds[2],bounds[3],entry.support??null,
+        entry.support?{maxRegions:6}:undefined).map(c=>Object.freeze({
+          source:Object.freeze([...c.source]),dest:Object.freeze([...c.dest]),full:c.full
+        })))
+    }));
+    return Object.freeze({bounds:Object.freeze([...entry.bounds]),parts:Object.freeze(parts)});
+  }
+  return {draw,reset,prepareFullFrame,snapshot:()=>({pixels,count,maxPixels})};
 }
