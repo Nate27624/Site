@@ -9,7 +9,7 @@ export function initializeMailbox({stage=document.getElementById('layered-stage'
  const fields=Array.from(root.querySelectorAll('input,textarea')),store=createMailboxDraftStore();
  const memory=new Map(); // Only drafts with unsaved changes after storage failure.
  let drafts=[],active=null,folder='inbox',profileToken=null;const closeProfiles=eventProfile?.closeTracker('mailbox');
- function refresh(token=profileToken){
+ function refresh(token=null){
   const at=token?eventProfile.stamp(token):null;try{
    // Old deployed tabs cannot honor these identities or tombstones. Do not
    // automatically import, rewrite, or erase their array on a shared origin.
@@ -23,7 +23,7 @@ export function initializeMailbox({stage=document.getElementById('layered-stage'
   drafts=[...memory.values(),...drafts].sort((a,b)=>b.created-a.created||a.id.localeCompare(b.id));
   return true;
  }
- function renderList(token=profileToken){
+ function renderList(token=null){
   const at=token?eventProfile.stamp(token):null;
   $('#inbox').setAttribute('aria-pressed',String(folder==='inbox'));
   $('#drafts').setAttribute('aria-pressed',String(folder==='drafts'));
@@ -53,7 +53,7 @@ export function initializeMailbox({stage=document.getElementById('layered-stage'
   status.textContent='This draft was removed in another tab. Write a new letter to continue.';
  }
  function fresh(){return {id:newDraftId(),created:Date.now(),...draftValues(),base:draftValues(),persisted:false}}
- function show(d,token=profileToken){
+ function show(d,token=null){
   active=d?{...d,...draftValues(d),base:d.base||draftValues(d),persisted:d.persisted??true}:null;
   folder=d?'drafts':'inbox';
   $('#read').hidden=!!d;$('#compose').hidden=$('#save').hidden=!d;
@@ -97,8 +97,11 @@ export function initializeMailbox({stage=document.getElementById('layered-stage'
   }
   renderList();
  }
- function sync(){
-  const at=eventProfile?.stamp();try{if(!refresh())return;
+ function sync(token=null){
+  // Storage notifications are independent of a pending modal action. Only
+  // an explicitly authorized originating action can supply its own token.
+  if(!eventProfile?.active(token))token=null;
+  const at=token?eventProfile.stamp(token):null;try{if(!refresh(token))return;
   if(active&&!active.deleted){
    try{
     const remote=store.read(active.id);
@@ -140,7 +143,7 @@ export function initializeMailbox({stage=document.getElementById('layered-stage'
  }});
  function openMailbox(){
   if(dialog.open)return;
-  const token=eventProfile?openProfileToken():null;profileToken=token;
+  const candidate=eventProfile?openProfileToken():null,token=eventProfile?.active(candidate)?candidate:null;profileToken=token;
   // Inbox only renders a single built-in letter. Do not enumerate every
   // localStorage key on the opening input task. Drafts/Write/Sync refresh
   // from persistent storage immediately before they consume it.
