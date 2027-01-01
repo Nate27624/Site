@@ -9,12 +9,14 @@ import {extendNativeOriginalAmbientAssembly} from "../labs/world/native-original
 import {extendHeldPuppyRoomAssembly} from "../labs/world/native-held-puppy-room.js";
 import {createOrderedGpuBackend} from "../labs/world/gpu-packed-backend.js";
 import {PUPPY_BOX,ownsHeldPuppyEffect} from "../labs/world/native-puppy-source.js";
+import {createNativePath} from "../labs/world/native-vector-recorder.js";
 import {monitorHit} from "../labs/world/monitor-motion.js";
 const raw=fs.readFileSync("labs/world/art/frozen-c75/full-world-manifest.json"),manifest=JSON.parse(raw),rows=new Map(manifest.files.map(r=>[r.destination,r])),gr="labs/world/art/native-mailbox-glyphs/",glyphRaw=fs.readFileSync(gr+"manifest.json"),glyphs=JSON.parse(glyphRaw).glyphs;
 const hash=b=>crypto.createHash("sha256").update(b).digest("hex");
 function bytes(path){const r=rows.get(path),b=fs.readFileSync(r.source);assert.equal(hash(b),r.sha256);return new Uint8Array(b);}
 const map=JSON.parse(new TextDecoder().decode(bytes("test/world.json")));
 class Doc extends EventTarget{hidden=false;set(v){this.hidden=v;this.dispatchEvent(new Event("visibilitychange"));}}
+globalThis.Path2D=class{constructor(s){return createNativePath(s);}};
 const doc=new Doc();globalThis.document=doc;globalThis.window={};globalThis.localStorage={getItem:()=>"off",setItem(){}};
 let observed=null,sourceState=null,draws=[],registries=0,puppyCloses=0,retained=0,lost,uiArgs,blocked=false,errors=[],time=0,seq=0;const pending=new Map();
 function factory(w,h){assert.deepEqual([w,h],[64,48]);let phase=0;const ctx={getImageData(){const data=new Uint8ClampedArray(w*h*4);for(let y=14-phase;y<=30-phase;y++)for(let x=24;x<=40;x++)if(y>=0)data[(y*w+x)*4+3]=128;return {data};}};
