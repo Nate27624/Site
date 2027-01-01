@@ -1,0 +1,30 @@
+name: Isolated native frog literal SwiftShader correctness
+on:
+  push:
+    branches: [performance/native-frog-literal-actual-jan1]
+permissions:
+  contents: read
+jobs:
+  isolated:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install playwright
+          python -m playwright install chromium
+      - run: |
+          mkdir -p _frog_literal
+          git rev-parse HEAD HEAD^{tree} > _frog_literal/source.txt
+          python tests/native-frog-literal-diagnostic.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-frog-literal-correctness
+          path: _frog_literal/
+          if-no-files-found: warn
