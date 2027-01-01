@@ -1,0 +1,24 @@
+name: Held original printer source-only proof
+on:
+  push:
+    branches: [audit/native-held-printer-projection-source]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          set -eu
+          node --check src/rooms/workshop/workshop-printer-view.js
+          node --check labs/world/native-held-printer-source.js
+          node --check tools/test-native-held-printer-source.mjs
+          node tools/test-native-held-printer-source.mjs
