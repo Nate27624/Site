@@ -1,0 +1,25 @@
+name: Private canonical frog diagnostic source gate
+on:
+  push:
+    branches: [performance/native-frog-committed-diagnostic-jan1]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          set -euo pipefail
+          NATIVE_TEST_FROG_DIAGNOSTIC=1 node tests/native-private-responsive-runtime-source.mjs
+          NATIVE_TEST_FROG_DIAGNOSTIC=1 node tests/native-mounted-responsive-runtime-source.mjs
+          node tests/native-private-responsive-runtime-source.mjs
+          node tests/native-mounted-responsive-runtime-source.mjs
+          node tests/native-world-runtime.mjs
+          node tests/native-frog-source.mjs

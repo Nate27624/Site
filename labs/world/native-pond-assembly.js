@@ -1,5 +1,6 @@
 // Optional native pond/fish/waterfall extension; no second player, clock,
 // scheduler or visible canvas. Frog/turtle active art remains held.
+import {FROG_SOURCE_CAP,FROG_SOURCE_SLOTS,frogSourceSlots} from "./native-frog-source.js";
 import {createPondNativeProvider,POND_NATIVE_SURFACE_REQUIREMENTS} from "./pond-native-provider.js";
 import {createWaterfallGpuActor,WATER_FLOW_BOX} from "./waterfall-gpu.js";
 import {waterfallCrestCommands} from "./waterfall-crest-gpu.js";
@@ -64,47 +65,59 @@ export function compileNativeWaterCrest(descriptors,box){
 function waterfallMeshes(commands){
  return commands.map(c=>{const key=c.key==="waterfall-veil"?"waterfallVeil":c.key==="waterfall-streaks"?"waterfallStreaks":null;yes(key,"Unexpected original waterfall tile");return {...c,key};});
 }
-function nativePondRoom({map,assets,slotKeys},expectedCaps,observe){
+const frogOwners=new WeakMap();
+export function ownsNativeFrogRoomFrame(owner,frame){return frogOwners.get(owner)?.owns(frame)??false;}
+function nativePondRoom({map,assets,slotKeys},expectedCaps,observe,includeFrogSource){
  yes(POND_ACTUAL_CAPS.every(k=>expectedCaps.includes(k)),"Missing optional pond actual renderer capabilities");
  const meta=assets.json("pondMap"),mask=assets.bytes("pondWaterHit");
  yes(meta.mask?.size===49392&&mask instanceof Uint8Array&&mask.length===49392,"Missing exact original water hit data");
  const pond=createPondNativeProvider(map,mask,meta.mask.bankBox),fall=createWaterfallGpuActor(WATER_FLOW_BOX);
  const crest=map.boxes["water-crest"];yes(eq(crest,[35.1875,536,191.984375,111.984375]),"Unexpected original crest box");
- let revision=-1,latest=null,events=0,lastActionAt=null;
+ let revision=-1,latest=null,events=0,lastActionAt=null,available=false,closed=false;
  function hit(route,p){
   // Existing runtime already resolves all earlier supported owners and
   // the original modal arbiter. Keep unsupported frog/turtle hits blocked,
   // never reinterpret them as fish food or synthesize animal actions.
-  if(route!=="pond"||!p)return null;
+  if(!p)return null;if(includeFrogSource&&route==="frog-turtle")return pond.ownerAt(p.point)==="frog"?"frog":null;
+  if(route!=="pond")return null;
   return pond.ownerAt(p.point)==="pond"?"pond":null;
  }
  function activate(route,target,p,ctx){
   if(target!==hit(route,p,ctx))return false;
-  const c=ctx.clock,ok=pond.activateOwned("pond",p.point,c.t,{trusted:true,primary:true,visible:true,reduced:c.reduced}); // central runtime already checked trusted down/up/click ownership
+  if(includeFrogSource)available=false;
+  const c=ctx.clock,ok=pond.activateOwned(target,p.point,c.t,{trusted:true,primary:true,visible:true,reduced:c.reduced}); // central runtime already checked trusted down/up/click ownership
   if(ok){events++;lastActionAt=c.t;}return ok;
  }
  function advance(ctx){
+  if(includeFrogSource){available=false;yes(!closed,"frog source unavailable");}
   const c=ctx.clock;yes(c.revision>revision,"Duplicate original pond tick");revision=c.revision;
   const frame=pond.update({time:c.t,visible:true,reduced:c.reduced});
   const slots=pond.orderedSlots({capabilities:new Set(POND_NATIVE_SURFACE_REQUIREMENTS),compileSurface:compileNativePondSurface});
-  latest=freeze({slots:freeze({"effect:pond-surface":row(slots["pond-surface"],"original surface inactive"),"effect:pond-flight":row(slots["pond-flight"],"no original airborne pellets"),"hook:waterfall":row(waterfallMeshes(fall.update({time:c.t,visible:true,reduced:c.reduced})),"original waterfall inactive"),"effect:water-crest":row(compileNativeWaterCrest(waterfallCrestCommands(crest,c.t,c.reduced),crest),"original crest inactive")}),state:freeze({...pond.snapshot(c.t),events,lastActionAt,sourcePoses:frame.poses,time:c.t,reduced:c.reduced,strictRasterQualified:false,heldAnimals:POND_HELD_ANIMALS.slice()})});
+  const frog=includeFrogSource?frogSourceSlots(map,frame.actors):null;
+  const [x,y,w,h]=frog?map.boxes.frog:[0,0,0,0];
+  const frogRows=frog?{"effect:frog":row([freeze({kind:"sprite",key:frog.frog,source:freeze([0,0,40,36]),quad:freeze([x,y,x+w,y,x,y+h,x+w,y+h]),alpha:1})],"unreachable"),"effect:frog-flight":row(frog.flight,"original frog not airborne"),"effect:frog-splash":row(frog.splash,"original frog not splashing")}:{};
+  latest=freeze({slots:freeze({...frogRows,"effect:pond-surface":row(slots["pond-surface"],"original surface inactive"),"effect:pond-flight":row(slots["pond-flight"],"no original airborne pellets"),"hook:waterfall":row(waterfallMeshes(fall.update({time:c.t,visible:true,reduced:c.reduced})),"original waterfall inactive"),"effect:water-crest":row(compileNativeWaterCrest(waterfallCrestCommands(crest,c.t,c.reduced),crest),"original crest inactive")}),state:freeze({...pond.snapshot(c.t),events,lastActionAt,sourcePoses:frame.poses,time:c.t,reduced:c.reduced,strictRasterQualified:false,heldAnimals:includeFrogSource?["effect:turtle"]:POND_HELD_ANIMALS.slice()})});if(includeFrogSource)available=true;
  }
  function snapshot(ctx){yes(latest&&eq(Object.keys(latest.slots).sort(),slotKeys.pond.slice().sort()),"Pond painter scope mismatch");if(observe)observe("pond",structuredClone(latest),ctx.clock);return latest;}
- return {initialize:advance,advance,snapshot,hit,activate,wantsFrame:frame=>!frame.reduced};
+ const owner={initialize:advance,advance,snapshot,hit,activate,wantsFrame:frame=>!frame.reduced||(includeFrogSource&&!!latest?.state.animals?.frog?.active)};
+ if(includeFrogSource){Object.assign(owner,{dispose(){closed=true;available=false;frogOwners.delete(owner);}});frogOwners.set(owner,{owns(s){return available&&!closed&&s===latest;}});}
+
+ return owner;
 }
 const binding=(id,requires,maxCommands,extra=[])=>freeze({owner:"pond",requires:freeze(requires),maxCommands,assetKeys:freeze([...new Set([...(PROVIDER_ASSETS[id]??["worldMap"]),...extra])])});
 // Extend exactly one existing explicit assembly. No change to earlier owners,
 // shared player, shared pointer, toolbar or routes outside the pond.
-export function extendNativePondAssembly(base,map,{observe=null}={}){
+export function extendNativePondAssembly(base,map,{observe=null,includeFrogSource=false}={}){
  yes(base?.fixture&&base.pointerOwner==="player-room"&&base.owners["player-room"]&&!base.owners.pond&&!base.routes.pond&&base.fixture.routes.includes("mailbox"),"Pond extension needs one existing shared player and original UI region");
- const full=createNativeScenePlan(map),slots=new Set([...base.fixture.slotKeys,...POND_SLOTS]);
+ const full=createNativeScenePlan(map),slots=new Set([...base.fixture.slotKeys,...POND_SLOTS,...(includeFrogSource?FROG_SOURCE_SLOTS:[])]);
+ if(includeFrogSource)yes(base.capabilities.includes("native-owned-typed-lounge-gesture-source")&&base.capabilities.includes("native-persistent-screen-raster"),"exact combined source scope required");
  yes(POND_SLOTS.every(k=>base.fixture.excludedSlotKeys.includes(k))&&POND_HELD_ANIMALS.every(k=>base.fixture.excludedSlotKeys.includes(k)),"Pond extension cannot replace another source owner or expose held animals");
  const selected=full.filter(s=>slots.has(s.key)),excluded=full.filter(s=>!slots.has(s.key));
- const effects=freeze({...base.effects,"pond-surface":binding("pond-surface",["sprite","shape",capStencil,capStroke,NATIVE_SHADOW_CAP],192),"pond-flight":binding("pond-flight",["shape"],64),"water-crest":binding("water-crest",[capStencil,capStroke],42)});
+ const effects=freeze({...base.effects,...(includeFrogSource?{frog:binding("frog",["sprite",FROG_SOURCE_CAP],1),"frog-flight":binding("frog-flight",["shape",capStencil,"native-linear-gradient","native-linear-gradient-3-stop",FROG_SOURCE_CAP],40),"frog-splash":binding("frog-splash",["shape",capStencil,"native-linear-gradient","native-linear-gradient-3-stop",FROG_SOURCE_CAP],40)}:{}),"pond-surface":binding("pond-surface",["sprite","shape",capStencil,capStroke,NATIVE_SHADOW_CAP],192),"pond-flight":binding("pond-flight",["shape"],64),"water-crest":binding("water-crest",[capStencil,capStroke],42)});
  const hooks=freeze({...base.hooks,waterfall:binding("waterfall",["mesh"],12)});
- const routes=freeze({...base.routes,pond:freeze({owner:"pond",assetKeys:NATIVE_ROUTE_ASSETS.pond})});
- const capabilities=freeze([...new Set([...base.capabilities,...POND_ACTUAL_CAPS])]);
+ const routes=freeze({...base.routes,...(includeFrogSource?{"frog-turtle":freeze({owner:"pond",assetKeys:NATIVE_ROUTE_ASSETS["frog-turtle"]})}:{}),pond:freeze({owner:"pond",assetKeys:NATIVE_ROUTE_ASSETS.pond})});
+ const capabilities=freeze([...new Set([...base.capabilities,...POND_ACTUAL_CAPS,...(includeFrogSource?[FROG_SOURCE_CAP]:[])])]);
  const inputKeys=freeze([...new Set([...base.fixture.inputKeys,...Object.values(effects).flatMap(b=>b.assetKeys),...Object.values(hooks).flatMap(b=>b.assetKeys),...routes.pond.assetKeys])]);
  const fixture=freeze({...base.fixture,id:base.fixture.id+"-native-pond",effects:freeze(Object.keys(effects)),hooks:freeze(Object.keys(hooks)),routes:freeze(Object.keys(routes)),inputKeys,slotKeys:freeze(selected.map(s=>s.key)),excludedSlotKeys:freeze(excluded.map(s=>s.key))});
- return freeze({...base,fixture,effects,hooks,routes,capabilities,maxCommands:base.maxCommands+310,owners:freeze({...base.owners,pond:freeze({create:setup=>nativePondRoom(setup,capabilities,observe)})})});
+ return freeze({...base,fixture,effects,hooks,routes,capabilities,maxCommands:base.maxCommands+310+(includeFrogSource?81:0),owners:freeze({...base.owners,pond:freeze({create:setup=>nativePondRoom(setup,capabilities,observe,includeFrogSource)})})});
 }
