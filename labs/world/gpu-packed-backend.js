@@ -12,6 +12,8 @@ import {createNativeStencilScopes} from "./gpu-native-stencil-scopes.js";
 import {validateScopedCommands,drawScopedCommands} from "./gpu-scoped-command-pass.js";
 import {createNativeMonitorRaster} from "./native-monitor-raster.js";
 import {createPersistentScreenBatch,planPersistentCRT} from "./native-persistent-screen-batch.js";
+import {createTypedGestureGpuOwner} from "./native-typed-gesture-gpu-owner.js";
+import {createSharedActorTransaction} from "./native-shared-actor-transaction.js";
 import {planProjectedTarget,PROJECTED_TARGET_LIMITS} from "./native-projected-actor-owner.js";
 import {createNativeTargetOwner} from "./gpu-native-target-owner.js";
 import {createNativeSpriteShadowOwner} from "./gpu-native-sprite-shadow.js";
@@ -77,10 +79,10 @@ export function orderedMixedRuns(commands,plan,meshSpans){
 }
 const attributes=[["iWorldX",4,0],["iWorldY",2,4],["iUv",4,6],["iClamp",4,10],["iLocal",4,14],["iMeta",4,18],["iRamp",2,22],["iShadow",4,24],["iParentX",4,28],["iParentY",2,32]];
 export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePreflight,hidden=()=>document.hidden,maxCommands=1024,maxPixels=12_000_000,maxMeshVertices=0,shapeFactory=createShapeGpuProgram,onLost=()=>{},depthData=null,enableStencilScopes=false,nativeTargets=null,deferTextureUploads=false,projectedTargets=null,projectedTargetLimits=undefined,projectedOwnerFactory=createProjectedActorOwner,enableNativeSpriteShadows=false,denseImmutableAtlas=false,denseImmutableBlossom=false,boundedLibraryStencilMarks=false,denseImmutableMonitor=false,monitorRaster=false,retainTexture=null,persistentScreenSource=null,typedGestureProvider=null}={}){
- if(typedGestureProvider)return {ok:false,reason:"HOLD typed lounge source: staged gesture transaction not qualified"};
+ if(typedGestureProvider&&(!persistentScreenSource||projectedTargets||projectedTargetLimits!==undefined))return {ok:false,reason:"HOLD typed lounge transaction requires persistent screens and no legacy catalog"};
  const candidate=preflight(canvas,hidden);if(!candidate.ok)return candidate;
  const gl=candidate.gl,tex=[];
- let program=null,vao=null,vbo=null,shapeProgram=null,meshProgram=null,depthProgram=null,stencilProgram=null,targetOwner=null,screenOwner=null,projectedOwner=null,shadowOwner=null,closed=false,listening=false,plan=null,uploads=0,uploadedPixels=0,frames=0,calls=0,geometryBytes=0,lastCommands=0,lastRuns=0,lastStrips=0;
+ let program=null,vao=null,vbo=null,shapeProgram=null,meshProgram=null,depthProgram=null,stencilProgram=null,targetOwner=null,screenOwner=null,projectedOwner=null,typedOwner=null,actorTransaction=null,shadowOwner=null,closed=false,listening=false,plan=null,uploads=0,uploadedPixels=0,frames=0,calls=0,geometryBytes=0,lastCommands=0,lastRuns=0,lastStrips=0;
  let buffer=new Float32Array(sceneInstanceStride*maxCommands);
  let textureReady=false;const supplied=deferTextureUploads?new Set():null;
  function putTexture(key,im){
@@ -96,7 +98,7 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
  }
  const dispose=(lose=false)=>{if(closed)return;closed=true;
   if(listening)canvas.removeEventListener("webglcontextlost",lost);
-  for(const t of tex)gl.deleteTexture(t);tex.length=0;shapeProgram?.dispose();shapeProgram=null;meshProgram?.dispose();meshProgram=null;depthProgram?.dispose();depthProgram=null;stencilProgram?.dispose();stencilProgram=null;targetOwner?.dispose();targetOwner=null;screenOwner?.dispose();screenOwner=null;projectedOwner?.dispose();projectedOwner=null;shadowOwner?.dispose();shadowOwner=null;if(program)gl.deleteProgram(program);if(vao)gl.deleteVertexArray(vao);if(vbo)gl.deleteBuffer(vbo);
+  for(const t of tex)gl.deleteTexture(t);tex.length=0;shapeProgram?.dispose();shapeProgram=null;meshProgram?.dispose();meshProgram=null;depthProgram?.dispose();depthProgram=null;stencilProgram?.dispose();stencilProgram=null;targetOwner?.dispose();targetOwner=null;screenOwner?.dispose();screenOwner=null;projectedOwner?.dispose();projectedOwner=null;typedOwner?.dispose();typedOwner=null;actorTransaction=null;shadowOwner?.dispose();shadowOwner=null;if(program)gl.deleteProgram(program);if(vao)gl.deleteVertexArray(vao);if(vbo)gl.deleteBuffer(vbo);
   buffer=null;canvas.width=canvas.height=1;if(lose)gl.getExtension("WEBGL_lose_context")?.loseContext();
  };
  const lost=e=>{e.preventDefault();dispose(false);onLost();};
@@ -126,8 +128,9 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
   if(depthData)depthProgram=createGpuDepthGroups(gl,depthData,{hidden});
   if(monitorRaster&&(!denseImmutableMonitor||!nativeTargets?.["desk-monitors-target"]?.raster||typeof retainTexture!=="function"||deferTextureUploads))throw Error("HOLD monitor raster backend ownership");
   if(persistentScreenSource){
-   if(!monitorRaster||Object.keys(nativeTargets??{}).length!==1||nativeTargets["desk-monitors-target"]?.width!==514||nativeTargets["desk-monitors-target"]?.height!==191||nativeTargets["desk-monitors-target"]?.stencil!==false||!projectedTargets||Object.keys(projectedTargets).sort().join("|")!=="cat-pet-arm|cat-pet-glove-heart|mug-sip-arm|mug-sip-glove")throw Error("HOLD persistent screen exact monitor/gesture ownership");
+   if(!monitorRaster||Object.keys(nativeTargets??{}).length!==1||nativeTargets["desk-monitors-target"]?.width!==514||nativeTargets["desk-monitors-target"]?.height!==191||nativeTargets["desk-monitors-target"]?.stencil!==false||!typedGestureProvider&&(!projectedTargets||Object.keys(projectedTargets).sort().join("|")!=="cat-pet-arm|cat-pet-glove-heart|mug-sip-arm|mug-sip-glove"))throw Error("HOLD persistent screen exact monitor/gesture ownership");
    screenOwner=createPersistentScreenBatch(gl,retainTexture("deskMonitors"),persistentScreenSource,{hidden,makeProgram:createSceneProgram});
+   if(typedGestureProvider){typedOwner=createTypedGestureGpuOwner(gl,typedGestureProvider,{hidden,makeProgram:createSceneProgram});actorTransaction=createSharedActorTransaction(screenOwner,typedOwner,{hidden});}
   }else if(nativeTargets)targetOwner=createNativeTargetOwner(gl,nativeTargets,{hidden,maxCommands,validateLocal:validateTargetLocal,...(monitorRaster?{monitorRaster:createNativeMonitorRaster(gl,retainTexture("deskMonitors"),{hidden})}:{})});
   if(enableNativeSpriteShadows){if(!stencilProgram)throw Error("HOLD sprite shadows require ordered stencil");shadowOwner=createNativeSpriteShadowOwner(gl,{hidden});}
   if(projectedTargets)projectedOwner=projectedOwnerFactory(gl,projectedTargets,{hidden,limits:projectedTargetLimits,makeProgram:createSceneProgram});
@@ -173,7 +176,8 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
  function isTarget(c){return c.kind==="native-target-group"}
  function isProjected(c){return c.kind==="projected-authored-target"}
  function isShadow(c){return c.kind==="native-sprite-shadow-group"}
- function isOrderedTarget(c){return isTarget(c)||isProjected(c)||isShadow(c)}
+ function isTypedGesture(c){return c.kind==="projected-authored-gesture";}
+ function isOrderedTarget(c){return isTarget(c)||isProjected(c)||isShadow(c)||isTypedGesture(c)}
  function isScreenCRT(c){return !!screenOwner&&isProjected(c)&&c.key==="wii-crt";}
  function isGestureProjected(c){return isProjected(c)&&!isScreenCRT(c);}
  function validateScreenGestureBudget(groups,crt,projection){
@@ -187,7 +191,7 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
  function validateMainScopes(commands){
   if(!commands.some(isScope)){if(commands.some(isShadow))throw Error("HOLD sprite shadow outside water clip");return false;}
   if(!stencilProgram)throw Error("Native stencil scope capability unavailable");
-  validateScopedCommands(commands,{allowTargetGroups:!!(targetOwner||screenOwner),allowProjectedTargets:!!(projectedOwner||screenOwner),allowShadowGroups:!!shadowOwner});return true;
+  validateScopedCommands(commands,{allowTargetGroups:!!(targetOwner||screenOwner),allowProjectedTargets:!!(projectedOwner||screenOwner),allowTypedGesture:!!typedOwner,allowShadowGroups:!!shadowOwner});return true;
  }
  // Shared ordinary runs keep original batching; only explicit scoped draws
  // split at scope boundaries. Each dirty strip gets independent stencil state.
@@ -220,13 +224,13 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
  }
  function drawMainOrdered(commands,projection,rects,clear=false){
   if(!commands.some(isOrderedTarget))return drawFlat(commands,projection,rects,canvas.width,canvas.height,clear);
-  if(commands.some(isTarget)&&!targetOwner&&!screenOwner||commands.some(isGestureProjected)&&!projectedOwner||commands.some(isShadow)&&!shadowOwner)throw Error("HOLD ordered target capability unavailable");
+  if(commands.some(isTarget)&&!targetOwner&&!screenOwner||commands.some(isGestureProjected)&&!projectedOwner||commands.some(isTypedGesture)&&!typedOwner||commands.some(isShadow)&&!shadowOwner)throw Error("HOLD ordered target capability unavailable");
   if(clear)clearMain(rects);
   let pending=[],runs=0;
   const flush=()=>{if(pending.length){runs+=drawFlat(pending,projection,rects,canvas.width,canvas.height,false);pending=[]}};
   for(const c of commands){
    if(!isOrderedTarget(c)){pending.push(c);continue}
-   flush();for(const [l,t,r,b] of rects){gl.enable(gl.SCISSOR_TEST);gl.scissor(l,canvas.height-b,r-l,b-t);if(isScreenCRT(c))screenOwner.sampleCRT(c,canvas.width,canvas.height);else if(isProjected(c))projectedOwner.sample(c,canvas.width,canvas.height);else if(isShadow(c))shadowOwner.sample(c,canvas.width,canvas.height);else if(screenOwner)screenOwner.sampleMonitor(c,projection,canvas.width,canvas.height);else targetOwner.sample(c,projection,canvas.width,canvas.height);calls++}
+   flush();for(const [l,t,r,b] of rects){gl.enable(gl.SCISSOR_TEST);gl.scissor(l,canvas.height-b,r-l,b-t);if(isTypedGesture(c))typedOwner.sample(c,canvas.width,canvas.height);else if(isScreenCRT(c))screenOwner.sampleCRT(c,canvas.width,canvas.height);else if(isProjected(c))projectedOwner.sample(c,canvas.width,canvas.height);else if(isShadow(c))shadowOwner.sample(c,canvas.width,canvas.height);else if(screenOwner)screenOwner.sampleMonitor(c,projection,canvas.width,canvas.height);else targetOwner.sample(c,projection,canvas.width,canvas.height);calls++}
    gl.disable(gl.SCISSOR_TEST);runs++;
   }
   flush();return runs;
@@ -244,7 +248,7 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
   let runs=0;
   for(const rect of rects){
    const q=drawScopedCommands(commands,{gl,scopes:stencilProgram,width:canvas.width,height:canvas.height,projection,rect,
-    allowTargetGroups:!!(targetOwner||screenOwner),allowProjectedTargets:!!(projectedOwner||screenOwner),allowShadowGroups:!!shadowOwner,boundedLibraryStencilMarks,drawFlat:batch=>drawMainOrdered(batch,projection,[rect],false)});
+    allowTargetGroups:!!(targetOwner||screenOwner),allowProjectedTargets:!!(projectedOwner||screenOwner),allowTypedGesture:!!typedOwner,allowShadowGroups:!!shadowOwner,boundedLibraryStencilMarks,drawFlat:batch=>drawMainOrdered(batch,projection,[rect],false)});
    calls+=q.stencilCalls;runs+=q.runs;
   }
   return runs;
@@ -281,30 +285,33 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
    return {count:flat.length,runs:runs+1};
   }catch(e){depthProgram.abort();gl.disable(gl.SCISSOR_TEST);throw e;}
  }
- return {ok:true,renderer:candidate.renderer,capabilities:Object.freeze(["sprite","sprite-parent-clip","shape",...(meshProgram?["mesh"]:[]),...(depthProgram?["avatar-depth"]:[]),...(stencilProgram?stencilProgram.capabilities:[]),...(targetOwner?targetOwner.capabilities:[]),...(screenOwner?["native-target-group","native-target-reuse-multiple-outputs","native-monitor-raster","native-persistent-screen-raster"]:[]),...(projectedOwner?projectedOwner.capabilities:[]),...(shadowOwner?shadowOwner.capabilities:[]),...(shapeProgram.capabilities??[])]),
+ return {ok:true,renderer:candidate.renderer,capabilities:Object.freeze(["sprite","sprite-parent-clip","shape",...(meshProgram?["mesh"]:[]),...(depthProgram?["avatar-depth"]:[]),...(stencilProgram?stencilProgram.capabilities:[]),...(targetOwner?targetOwner.capabilities:[]),...(screenOwner?["native-target-group","native-target-reuse-multiple-outputs","native-monitor-raster","native-persistent-screen-raster"]:[]),...(typedOwner?["projected-authored-target","native-owned-typed-lounge-gesture-source"]:[]),...(projectedOwner?projectedOwner.capabilities:[]),...(shadowOwner?shadowOwner.capabilities:[]),...(shapeProgram.capabilities??[])]),
   ...(deferTextureUploads?{uploadSource:putTexture,finishTextureUpload}:{}),
   draw(commands,projection,rects){
-   if(closed||!textureReady)return false;if(hidden()){targetOwner?.park();screenOwner?.park();projectedOwner?.park();shadowOwner?.park();return false;}
+   if(closed||!textureReady)return false;if(hidden()){targetOwner?.park();screenOwner?.park();projectedOwner?.park();typedOwner?.park();shadowOwner?.park();return false;}
    if(!rects.length||rects.some(([l,t,r,b])=>l<0||t<0||r>canvas.width||b>canvas.height||l>=r||t>=b))throw Error("Invalid disjoint support");
    for(let i=0;i<rects.length;i++)for(let j=i+1;j<rects.length;j++){const a=rects[i],b=rects[j];if(a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1])throw Error("Overlapping render strips");}
-   const targetGroups=commands.filter(isTarget),projectedGroups=commands.filter(isGestureProjected),crtGroups=commands.filter(isScreenCRT),shadowGroups=commands.filter(isShadow);
+   const targetGroups=commands.filter(isTarget),projectedGroups=commands.filter(isGestureProjected),crtGroups=commands.filter(isScreenCRT),typedGroups=commands.filter(isTypedGesture),shadowGroups=commands.filter(isShadow);
    if(shadowGroups.length&&!shadowOwner)throw Error("HOLD sprite shadow capability unavailable");
    if(shadowGroups.length&&(rects.length!==1||rects[0].some((v,i)=>v!==[0,0,canvas.width,canvas.height][i])))throw Error("HOLD native shadow partial damage unqualified");
    if(shadowGroups.length)validateMainScopes(commands.filter(c=>c.kind!=="avatar-depth"));
    if(projectedGroups.length&&!projectedOwner)throw Error("HOLD projected authored target capability unavailable");
+   if(typedGroups.length&&!typedOwner)throw Error("HOLD typed gesture capability unavailable");
    // Full backing only until exact local old/new damage authority is qualified.
-   if(projectedOwner&&(rects.length!==1||rects[0].some((v,i)=>v!==[0,0,canvas.width,canvas.height][i])))throw Error("HOLD projected target partial damage unqualified");
+   if((projectedOwner||typedOwner)&&(rects.length!==1||rects[0].some((v,i)=>v!==[0,0,canvas.width,canvas.height][i])))throw Error("HOLD projected target partial damage unqualified");
    if(targetGroups.length&&!targetOwner&&!screenOwner)throw Error("HOLD native target capability unavailable");
-   validateScreenGestureBudget(projectedGroups,crtGroups,projection);
+   if(typedOwner){if(crtGroups.length!==1||projectedGroups.length)throw Error("HOLD typed gesture exact CRT/no legacy catalog");}
+   else validateScreenGestureBudget(projectedGroups,crtGroups,projection);
    if(commands.length>maxCommands)throw Error("Frame command capacity");
    if(targetOwner&&!targetOwner.prepare(targetGroups,{renderLocal:renderTargetLocal,restoreParent:restoreMain}))return false;
-   if(screenOwner){try{if(!screenOwner.prepare(targetGroups,crtGroups[0],projection))return false;}finally{restoreMain();}}
+   if(actorTransaction){try{if(!actorTransaction.prepare(targetGroups,crtGroups[0],typedGroups,projection))return false;}finally{restoreMain();}}
+   else if(screenOwner){try{if(!screenOwner.prepare(targetGroups,crtGroups[0],projection))return false;}finally{restoreMain();}}
    if(projectedOwner&&!projectedOwner.prepare(projectedGroups,projection,{restoreParent:restoreMain}))return false;
    if(shadowOwner&&!shadowOwner.prepare(shadowGroups,projection,{renderBody:(c,p,w,h)=>drawFlat([c],p,[[0,0,w,h]],w,h,false),restoreParent:restoreMain}))return false;
    calls+=shadowGroups.length; // actual horizontal filter draws; body draws already counted
    const result=commands.some(c=>c.kind==="avatar-depth")?renderDepth(commands,projection,rects):{count:commands.length,runs:drawMainFlat(commands,projection,rects,true)};
    frames++;lastCommands=result.count;lastRuns=result.runs;lastStrips=rects.length;return true;
   },
-  snapshot:()=>({frames,uploads,uploadedPixels,allocatedPixels:closed?0:plan.pixels,pages:tex.length,calls,geometryBytes,lastCommands,lastRuns,lastStrips,closed,...(deferTextureUploads?{textureReady,transactionUploaded:supplied.size}:{}),...(maxMeshVertices?{meshCapacity:maxMeshVertices}: {}),...(depthProgram?{depth:depthProgram.snapshot()}: {}),...(targetOwner?{nativeTargets:targetOwner.snapshot()}: {}),...(screenOwner?{persistentScreens:screenOwner.snapshot()}: {}),...(projectedOwner?{projectedTargets:projectedOwner.snapshot()}: {}),...(shadowOwner?{nativeSpriteShadows:shadowOwner.snapshot()}: {})}),parkTargets:()=>{targetOwner?.park();screenOwner?.park();projectedOwner?.park();shadowOwner?.park();},dispose
+  snapshot:()=>({frames,uploads,uploadedPixels,allocatedPixels:closed?0:plan.pixels,pages:tex.length,calls,geometryBytes,lastCommands,lastRuns,lastStrips,closed,...(deferTextureUploads?{textureReady,transactionUploaded:supplied.size}:{}),...(maxMeshVertices?{meshCapacity:maxMeshVertices}: {}),...(depthProgram?{depth:depthProgram.snapshot()}: {}),...(targetOwner?{nativeTargets:targetOwner.snapshot()}: {}),...(screenOwner?{persistentScreens:screenOwner.snapshot()}: {}),...(typedOwner?{typedGestures:typedOwner.snapshot(),sharedActorTransaction:actorTransaction.snapshot()}: {}),...(projectedOwner?{projectedTargets:projectedOwner.snapshot()}: {}),...(shadowOwner?{nativeSpriteShadows:shadowOwner.snapshot()}: {})}),parkTargets:()=>{targetOwner?.park();screenOwner?.park();projectedOwner?.park();typedOwner?.park();shadowOwner?.park();},dispose
  };
 }

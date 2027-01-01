@@ -1,0 +1,33 @@
+name: Held shared screen and typed gesture transaction source
+on:
+  push:
+    branches: [performance/native-typed-wii-transaction-source-jan1]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Shared atomic actor source, runtime model and fault injection
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir _transaction
+          test "$(git rev-parse HEAD^)" = "77edd89eb062aece470b6bf6b30f4f6438332728"
+          git rev-parse HEAD HEAD^{tree} | tee _transaction/source.txt
+          for f in labs/world/{native-persistent-screen-batch,native-typed-gesture-gpu-owner,native-shared-actor-transaction,gpu-scoped-command-pass,gpu-packed-backend}.js tests/native-{typed-wii-transaction-runtime,shared-actor-transaction-fault}-source.mjs; do node --check "$f"; done
+          for t in tests/native-shared-actor-transaction-fault-source.mjs tests/native-typed-wii-transaction-runtime-source.mjs tests/native-persistent-screen-runtime-source.mjs tests/native-persistent-screen-batch-source.mjs tests/native-monitor-raster-pilot-source.mjs; do node "$t" | tee "_transaction/$(basename "$t").txt"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-typed-wii-transaction-source
+          path: _transaction/
+          if-no-files-found: warn

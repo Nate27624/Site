@@ -68,13 +68,14 @@ export function crtAtlasTexel(plan,physicalX,physicalTopY){
 export function createPersistentScreenBatch(gl,image,crtSource,{hidden=()=>false,makeCanvas=(w,h)=>new OffscreenCanvas(w,h),makeProgram,now=()=>performance.now()}={}){
  demand(image?.width===771&&image?.height===287&&crtSource?.owns&&typeof makeProgram==="function"&&typeof gl.getError==="function"&&typeof gl.isContextLost==="function","invalid bitmap, source or GL ownership");
  demand(gl.getParameter(gl.MAX_TEXTURE_SIZE)>=W,"texture limit");
- let texture=null,monitorSurface=null,crtSurface=null,monitorState=null,crtState=null,closed=false;
+ let texture=null,monitorSurface=null,crtSurface=null,monitorState=null,crtState=null,closed=false,pending=null,written=false;
  let monitorProgram=null,crtProgram=null,vao=null,mu=null,cu=null;
  let allocations=0,releases=0,monitorPaints=0,crtPaints=0,monitorUploads=0,crtUploads=0,monitorBytes=0,crtBytes=0,attempts=0,commits=0,guards=0,lostChecks=0,failures=0,lastFailure=null,checks=[];
  const stat=()=>{const a=checks.slice().sort((x,y)=>x-y),at=p=>a[Math.max(0,Math.ceil(a.length*p)-1)]??0;return {samples:a.length,p50:at(.5),p95:at(.95),p99:at(.99),max:a.at(-1)??0};};
  const source=createMonitorMotion(image,{makeCanvas(w,h){demand(!monitorSurface&&w===W&&h===H&&!hidden(),"monitor source cap");const c=makeCanvas(w,h);if(c?.width!==w||c.height!==h){if(c)c.width=c.height=1;throw Error("monitor source dimensions");}return monitorSurface=c;}});
  function clearSurfaces(){if(monitorSurface){source.release();monitorSurface=null;}if(crtSurface){crtSurface.width=crtSurface.height=1;crtSurface=null;}}
- function park(){if(texture){gl.deleteTexture(texture);texture=null;releases++;}clearSurfaces();monitorState=crtState=null;}
+ function releaseTexture(){if(texture){gl.deleteTexture(texture);texture=null;releases++;}}
+ function park(){releaseTexture();clearSurfaces();monitorState=crtState=pending=null;written=false;}
  function dispose(){if(closed)return;park();if(vao)gl.deleteVertexArray(vao);if(monitorProgram)gl.deleteProgram(monitorProgram);if(crtProgram)gl.deleteProgram(crtProgram);vao=monitorProgram=crtProgram=null;closed=true;}
  function guard(phase,readError=true){
   const began=now();try{lostChecks++;demand(!gl.isContextLost(),"GL context lost "+phase);
@@ -103,44 +104,67 @@ export function createPersistentScreenBatch(gl,image,crtSource,{hidden=()=>false
   demand(seen.size===1&&groups.every((g,i)=>same(g.source,monitorRegions[i])&&same(g.quad,quad(crops[i]))&&g.alpha===1&&g.parentLocal===null),"monitor crop mapping");
   return groups[0];
  }
+ // Staged transaction port. Planning touches no pixels or committed metadata.
+ function planFrame(groups,crt,projection){
+  demand(!closed&&!hidden()&&!pending,"invalid pending screen transaction");
+  const mon=exactMonitor(groups);demand(crt==null||crtSource.owns(crt),"stale CRT revision");
+  let plan=null,crtKey=null;if(crt){plan=planPersistentCRT(projection);crtKey=Object.freeze([crt.state.serial,...projection,...plan.rect]);}
+  const monitorDirty=!!mon&&(!texture||!monitorState||monitorState.revision!==mon.revision);
+  const crtDirty=!!crt&&(!texture||!crtState||!same(crtState.key,crtKey)||!crtSurface);
+  const crtWrite=!!crt&&(crtDirty||monitorDirty);
+  const token=Object.freeze({mon,crt,plan,crtKey,monitorDirty,crtDirty,crtWrite,dirty:monitorDirty||crtWrite,bytes:(monitorDirty?MONITOR_BYTES:0)+(crtWrite?plan.bytes:0)});
+  pending=token;written=false;return token;
+ }
+ function writePlan(token,beforeTransfer=()=>{}){
+  demand(!closed&&!hidden()&&token===pending&&!written,"foreign pending screen write");
+  const {mon,crt,plan,monitorDirty,crtDirty,crtWrite,dirty}=token;let stage="source paint";
+  try{
+   if(!mon&&!crt){releaseTexture();clearSurfaces();written=true;return;}
+   if(dirty){
+    stage="GL allocation";if(!texture)allocate();
+    stage="source paint";
+    if(monitorDirty){source.activate(mon.rasterPose.activation);source.update(mon.rasterPose.t,false);demand(monitorSurface?.width===W&&monitorSurface.height===H,"monitor source invalid");}
+    if(crtDirty){
+     const [,,w,h]=plan.rect;if(!crtSurface)crtSurface=makeCanvas(w,h);else if(crtSurface.width!==w||crtSurface.height!==h){crtSurface.width=w;crtSurface.height=h;}
+     demand(crtSurface?.width===w&&crtSurface.height===h,"CRT source dimensions");
+     const g=crtSurface.getContext("2d",{alpha:true,colorSpace:"srgb"});demand(g&&typeof g.reset==="function","CRT source context");
+     g.reset();g.setTransform(plan.local[0],0,0,plan.local[1],plan.local[2],plan.local[3]);crtSource.paint(g,crt);
+    }
+    demand(!hidden(),"hidden before transfer");stage="GL upload";beforeTransfer();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);
+    try{
+     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+     if(monitorDirty){attempts++;gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,monitorSurface);}
+     // Full monitor upload replaces every pixel; restore even a frozen CRT.
+     if(crtWrite){attempts++;gl.texSubImage2D(gl.TEXTURE_2D,0,...plan.upload,gl.RGBA,gl.UNSIGNED_BYTE,crtSurface);}
+    }finally{gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);}
+   }
+   if(!mon&&monitorSurface){source.release();monitorSurface=null;}if(!crt&&crtSurface){crtSurface.width=crtSurface.height=1;crtSurface=null;}
+   written=true;
+  }catch(error){throw Error("HOLD persistent screens "+stage+": "+String(error?.message??error),{cause:error});}
+ }
+ function readyPlan(token){return !closed&&!hidden()&&token===pending&&written;}
+ function commitPlan(token){
+  demand(!closed&&token===pending&&written,"unverified pending screen commit");
+  const {mon,crt,plan,crtKey,monitorDirty,crtDirty,crtWrite,dirty}=token;
+  // Only pure metadata/counter publication after the shared guard.
+  if(monitorDirty){monitorPaints++;monitorUploads++;monitorBytes+=MONITOR_BYTES;}
+  if(crtDirty)crtPaints++;
+  if(crtWrite){crtUploads++;crtBytes+=plan.bytes;}
+  monitorState=mon;crtState=crt?{key:crtKey,command:crt,plan}:null;if(dirty)commits++;pending=null;written=false;
+ }
+ function abortPlan(error){failures++;lastFailure=String(error?.message??error);park();}
  function prepare(groups,crt,projection){
   demand(!closed,"disposed owner");if(hidden()){park();return false;}
-  let mon,plan,crtKey,monitorDirty,crtDirty,crtWrite,stage="source validation";
+  let stage="source validation";
   try{
-   mon=exactMonitor(groups);demand(crt==null||crtSource.owns(crt),"stale CRT revision");
-   if(crt){plan=planPersistentCRT(projection);crtKey=[crt.state.serial,...projection,...plan.rect];}
-   if(!mon&&!crt){park();return true;}
-   monitorDirty=!!mon&&(!texture||!monitorState||monitorState.revision!==mon.revision);
-   crtDirty=!!crt&&(!texture||!crtState||!same(crtState.key,crtKey)||!crtSurface);
-   crtWrite=!!crt&&(crtDirty||monitorDirty);
-   // Unchanged descriptors need no GL queries. Reduced monitor disappearance
-   // removes sample authority but preserves the CRT screen texture.
-   if(!monitorDirty&&!crtWrite){monitorState=mon;crtState=crt?{key:crtKey,command:crt,plan}:null;if(!mon&&monitorSurface){source.release();monitorSurface=null;}if(!crt&&crtSurface){crtSurface.width=crtSurface.height=1;crtSurface=null;}return true;}
-   stage="GL preflight";guard("before dirty batch");if(!texture)allocate();
-   stage="source paint";
-   if(monitorDirty){source.activate(mon.rasterPose.activation);source.update(mon.rasterPose.t,false);demand(monitorSurface?.width===W&&monitorSurface.height===H,"monitor source invalid");monitorPaints++;}
-   if(crtDirty){
-    const [,,w,h]=plan.rect;if(!crtSurface)crtSurface=makeCanvas(w,h);else if(crtSurface.width!==w||crtSurface.height!==h){crtSurface.width=w;crtSurface.height=h;}
-    demand(crtSurface?.width===w&&crtSurface.height===h,"CRT source dimensions");
-    const g=crtSurface.getContext("2d",{alpha:true,colorSpace:"srgb"});demand(g&&typeof g.reset==="function","CRT source context");
-    g.reset();g.setTransform(plan.local[0],0,0,plan.local[1],plan.local[2],plan.local[3]);crtSource.paint(g,crt);crtPaints++;
-   }
-   demand(!hidden(),"hidden before transfer");
-   stage="GL upload";guard("before transfers",false);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);
-   try{
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
-    if(monitorDirty){attempts++;gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,monitorSurface);}
-    // Full monitor upload replaces every pixel; restore even a frozen CRT.
-    if(crtWrite){attempts++;gl.texSubImage2D(gl.TEXTURE_2D,0,...plan.upload,gl.RGBA,gl.UNSIGNED_BYTE,crtSurface);}
-   }finally{gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);}
-   guard("after dirty batch");demand(!hidden(),"hidden before commit");
-   if(monitorDirty){monitorUploads++;monitorBytes+=MONITOR_BYTES;}if(crtWrite){crtUploads++;crtBytes+=plan.bytes;}
-   monitorState=mon;crtState=crt?{key:crtKey,command:crt,plan}:null;commits++;
-   if(!mon&&monitorSurface){source.release();monitorSurface=null;}if(!crt&&crtSurface){crtSurface.width=crtSurface.height=1;crtSurface=null;}
-   return true;
-  }catch(error){failures++;lastFailure="HOLD persistent screens "+stage+": "+String(error?.message??error);park();throw Error(lastFailure,{cause:error});}
+   const token=planFrame(groups,crt,projection);
+   if(token.dirty){stage="GL preflight";guard("before dirty batch");}
+   stage="source/GL write";writePlan(token,()=>guard("before transfers",false));
+   if(token.dirty){stage="GL upload";guard("after dirty batch");}demand(readyPlan(token),"hidden before commit");
+   commitPlan(token);return true;
+  }catch(error){const fault=Error("HOLD persistent screens "+stage+": "+String(error?.message??error),{cause:error});abortPlan(fault);throw fault;}
  }
- function bind(program){demand(!closed&&!hidden()&&texture,"screen target unavailable");gl.useProgram(program);gl.bindVertexArray(vao);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);}
+ function bind(program){demand(!closed&&!hidden()&&!pending&&texture,"screen target unavailable");gl.useProgram(program);gl.bindVertexArray(vao);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);}
  function sampleMonitor(g,projection,width,height){
   demand(monitorState&&g.revision===monitorState.revision&&g.rasterPose===monitorState.rasterPose&&g.commands===monitorState.commands&&monitorRegions.some((r,i)=>same(r,g.source)&&same(g.quad,quad(crops[i]))),"uncommitted monitor crop");
   bind(monitorProgram);const [sx,sy,ox,oy]=projection,q=g.quad;
@@ -152,5 +176,5 @@ export function createPersistentScreenBatch(gl,image,crtSource,{hidden=()=>false
   bind(crtProgram);const [x,y,w,h]=crtState.plan.rect,[ax,ay]=crtState.plan.atlas;
   gl.uniform2f(cu.uSize,width,height);gl.uniform2f(cu.uOrigin,x,y);gl.uniform2f(cu.uExtent,w,h);gl.uniform2i(cu.uStart,x,y);gl.uniform2i(cu.uAtlas,ax,ay);gl.uniform1i(cu.uHeight,height);gl.drawArrays(gl.TRIANGLES,0,6);
  }
- return Object.freeze({prepare,sampleMonitor,sampleCRT,park,dispose,snapshot:()=>({textureCount:texture?1:0,allocatedPixels:texture?MONITOR_PIXELS:0,monitorSourcePixels:monitorSurface?MONITOR_PIXELS:0,crtSourcePixels:crtSurface?crtSurface.width*crtSurface.height:0,monitorRevision:monitorState?.revision??null,crtSerial:crtState?.command.state.serial??null,allocations,releases,monitorPaints,crtPaints,monitorUploads,crtUploads,monitorBytes,crtBytes,attempts,commits,guards,lostChecks,failures,lastFailure,cpuGuardCheckMs:stat(),qualified:false})});
+ return Object.freeze({prepare,planFrame,writePlan,readyPlan,commitPlan,abortPlan,guardBatch:guard,sampleMonitor,sampleCRT,park,dispose,snapshot:()=>({textureCount:texture?1:0,allocatedPixels:texture?MONITOR_PIXELS:0,monitorSourcePixels:monitorSurface?MONITOR_PIXELS:0,crtSourcePixels:crtSurface?crtSurface.width*crtSurface.height:0,monitorRevision:pending?null:monitorState?.revision??null,crtSerial:pending?null:crtState?.command.state.serial??null,allocations,releases,monitorPaints,crtPaints,monitorUploads,crtUploads,monitorBytes,crtBytes,attempts,commits,guards,lostChecks,failures,lastFailure,cpuGuardCheckMs:stat(),qualified:false})});
 }
