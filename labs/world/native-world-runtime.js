@@ -106,6 +106,7 @@ export function createNativeWorldRuntime(options){
  let committedView=null,initialPendingView=null,capturedView=null,viewOwner=null,viewSerial=0,viewBlocked=false,viewUiSuspended=false,viewCommitInProgress=false,viewCommittedDirect=false,viewRetirement=Promise.resolve(),viewRetirementError=null;
  let mediaViewInvalidated=false,mediaViewRecaptures=0;
  const explicitBarrier=viewAuthority?.explicitOwnerBarrier===true;let viewInputLocked=false,viewDeferred=false,uiTransition=false,uiReconcilePending=false;
+ let readinessEpoch=0,readinessTicket=null,readinessAccepted=0,readinessRejected=0,ingressEpoch=0,ingressBoundary=null,ingressLastBoundary=null,ingressLastStamp=null,ingressLastReceived=null,ingressViewKey=null,ingressReceipts=new WeakMap(),ingressSerial=0,ingressLastConsumed=0,ingressAccepted=0,ingressRejected=0;
  let readyResolve,readyReject;const ready=new Promise((r,j)=>{readyResolve=r;readyReject=j;});
  // Suppress unhandled rejection for a caller that only observes status.
  ready.catch(()=>{});
@@ -136,16 +137,52 @@ export function createNativeWorldRuntime(options){
  function equalView(a,b){return !!a&&!!b&&viewAuthority.viewKey(a)===viewAuthority.viewKey(b);}
  function initialBacking(){const v=desiredView();require(viewAuthority.applyBacking(v)===true,"Initial backing layout rejected");initialPendingView=v;lastView=v;return v;}
  function uiContext(){return context(clock(),explicitBarrier?(committedView??initialPendingView??lastView):lastView);}
+ function invalidateReadyTicket(){readinessTicket=null;readinessEpoch++;}
+ function ownerReadyTicket(){
+  invalidateReadyTicket();const epoch=readinessEpoch,token={epoch,used:false};readinessTicket=token;
+  return freeze({epoch,notifyReady(){
+   if(readinessTicket!==token||token.used||!viewDeferred||hidden()||disposed||!["ready","first-frame"].includes(status)){readinessRejected++;return false;}
+   token.used=true;readinessAccepted++;
+   queueMicrotask(()=>{if(readinessTicket!==token||!viewDeferred||hidden()||disposed||!["ready","first-frame"].includes(status))return;requestDesiredView();});
+   return true;
+  }});
+ }
+ function revokeIngress(){if(!explicitBarrier)return;ingressBoundary=null;ingressViewKey=null;ingressReceipts=new WeakMap();}
+ function acceptIngressView(v){if(!explicitBarrier)return;const boundary=now();require(Number.isFinite(boundary)&&(ingressLastBoundary===null||boundary>=ingressLastBoundary),"Missing monotonic ingress boundary");ingressEpoch++;ingressBoundary=ingressLastBoundary=ingressLastStamp=ingressLastReceived=boundary;ingressViewKey=viewAuthority.viewKey(v);ingressReceipts=new WeakMap();ingressLastConsumed=ingressSerial;}
+ function ingressCurrent(){if(!explicitBarrier||status!=="ready"||hidden()||disposed||viewInputLocked||viewBlocked||ui?.blocked()||ingressBoundary===null||!committedView||ingressViewKey!==viewAuthority.viewKey(committedView))return false;return ensureView();}
+ const ingressSceneTypes=["pointermove","pointerdown","pointerup","pointercancel","pointerleave","click"];
+ const inputIngress=explicitBarrier?freeze({
+  receive(event,source){
+   try{
+    if(!ingressCurrent()||!event||event.isTrusted!==true||source!=="scene"&&source!=="mailbox"||(source==="scene"?!ingressSceneTypes.includes(event.type):event.type!=="click")){ingressRejected++;return null;}
+    const stamp=event.timeStamp,received=now();
+    if(!Number.isFinite(stamp)||!Number.isFinite(received)||stamp<=ingressBoundary||stamp>received||received<ingressLastReceived){ingressRejected++;return null;}
+    ingressLastReceived=received;const token=freeze({}),serial=++ingressSerial,receipts=ingressReceipts;
+    receipts.set(token,{event,source,type:event.type,stamp,epoch:ingressEpoch,serial,key:ingressViewKey});
+    // Host ingress must synchronously consume the same event, not replay a
+    // receipt in a Promise or later task. Runtime internal queue is separate.
+    queueMicrotask(()=>receipts.delete(token));return token;
+   }catch(e){ingressRejected++;fail(e);return null;}
+  },
+  consume(event,token,source){
+   try{
+    const row=ingressReceipts.get(token);
+    if(row)ingressReceipts.delete(token);
+    if(!row||!ingressCurrent()||row.event!==event||event?.isTrusted!==true||row.stamp<ingressLastStamp||row.source!==source||row.type!==event?.type||row.stamp!==event?.timeStamp||row.epoch!==ingressEpoch||row.key!==ingressViewKey||row.serial<=ingressLastConsumed){ingressRejected++;return false;}
+    ingressLastConsumed=row.serial;ingressLastStamp=row.stamp;ingressAccepted++;return true;
+   }catch(e){ingressRejected++;fail(e);return false;}
+  }
+ }):null;
  function lockedUiCall(fn){uiTransition=true;try{return fn();}finally{uiTransition=false;}}
  function suspendView(next=null,{force=false}={}){
   if(!viewAuthority)return true;if(viewBlocked)return true;
-  if(explicitBarrier){viewInputLocked=true;clearGesture();scheduler.block();
-   if(ui&&!viewUiSuspended&&!force&&!hidden()&&committedView){
-    const ready=ui.canSuspendView(uiContext(),next);
+  if(explicitBarrier){viewInputLocked=true;revokeIngress();clearGesture();scheduler.block();
+   if(ui&&!viewUiSuspended){
+    const ticket=ownerReadyTicket(),ready=ui.canSuspendView(uiContext(),next,ticket);
     require(ready==="ready"||ready==="defer","Invalid UI quiesce admission");
-    if(ready==="defer"){viewDeferred=true;ui.park();return false;}
-    viewDeferred=false;require(lockedUiCall(()=>ui.quiesceView(uiContext(),next))===true,"Original UI owner quiesce rejected");
-   }
+    if(ready==="defer"){if(force||hidden()||!committedView){invalidateReadyTicket();throw Error("Owner cannot quiesce before forced lock");}viewDeferred=true;ui.park();return false;}
+    invalidateReadyTicket();viewDeferred=false;require(lockedUiCall(()=>ui.quiesceView(uiContext(),next))===true,"Original UI owner quiesce rejected");
+   }else{invalidateReadyTicket();viewDeferred=false;}
   }
   viewBlocked=true;clearGesture();scheduler.block();
   if(ui&&!viewUiSuspended){viewUiSuspended=true;ui.park();require(explicitBarrier?lockedUiCall(()=>ui.suspendView(uiContext(),next))===true:ui.suspendView()===true,"Original DOM input suspension rejected");}
@@ -164,7 +201,7 @@ export function createNativeWorldRuntime(options){
    const v=desiredView();
    if(initialPendingView){require(equalView(v,initialPendingView),"Initial backing changed before first authoritative presentation");if(!viewBlocked){scheduler.dirty();return true;}}
    if(!viewBlocked&&!viewInputLocked&&equalView(v,committedView))return true;
-   if(explicitBarrier&&!equalView(v,committedView)){viewInputLocked=true;clearGesture();scheduler.block();}
+   if(explicitBarrier&&!equalView(v,committedView)){viewInputLocked=true;revokeIngress();clearGesture();scheduler.block();}
    const generation=viewOwner;void Promise.resolve(generation.request(v)).catch(e=>{if(viewOwner===generation&&!disposed)fail(e);});return true;
   }catch(e){fail(e);return false;}
  }
@@ -300,7 +337,7 @@ export function createNativeWorldRuntime(options){
   submitted++;ui?.afterSubmit(frame,{currentPointer:!pendingView&&!viewUiSuspended&&queue.length===0&&!uiDirty});if(viewAuthority&&(pendingView||status==="first-frame"))require(!uiDirty&&backend&&["ready","first-frame"].includes(status),"UI changed authoritative frame during guarded presentation");profiler?.submitted();
   return true;
  }
- function completeAuthoritativeView(view){require(viewAuthority&&equalView(view,capturedView),"Accepted frame does not match captured view");committedView=view;initialPendingView=null;}
+ function completeAuthoritativeView(view){require(viewAuthority&&equalView(view,capturedView),"Accepted frame does not match captured view");committedView=view;initialPendingView=null;acceptIngressView(view);invalidateReadyTicket();}
  function finishFirstFrame(view){if(status!=="first-frame")return;if(viewAuthority){require(initialPendingView,"Missing first view authority");completeAuthoritativeView(view);resumeUiView();viewInputLocked=false;viewDeferred=false;}status="ready";readyResolve(api);
  }
  function draw(){
@@ -315,7 +352,7 @@ export function createNativeWorldRuntime(options){
  function releaseAssets(){retireViewGeneration();targetsParked=false;backendGeneration++;try{registry?.dispose?.();}catch(e){if(explicitBarrier)viewRetirementError=String(e);}registry=null;assets=null;backend=null;}
  function clearRuntime(){
   candidate=monitorCandidate=null;queue=[];queuedGesture=false;viewDirty=false;uiDirty=false;scheduler.park();
-  try{ui?.dispose();}catch{}ui=null;lastView=null;committedView=null;initialPendingView=null;capturedView=null;mediaViewInvalidated=false;viewInputLocked=false;viewDeferred=false;uiReconcilePending=false;viewBlocked=false;viewUiSuspended=false;viewCommittedDirect=false;
+  try{ui?.dispose();}catch{}ui=null;lastView=null;committedView=null;initialPendingView=null;capturedView=null;mediaViewInvalidated=false;revokeIngress();invalidateReadyTicket();viewInputLocked=false;viewDeferred=false;uiReconcilePending=false;viewBlocked=false;viewUiSuspended=false;viewCommittedDirect=false;
   for(const room of Object.values(roomInstances)){try{room?.dispose?.();}catch{}}
   releaseAssets();compiled=null;frame=null;map=null;roomInstances={};slotOwners=new Map();
  }
@@ -323,7 +360,7 @@ export function createNativeWorldRuntime(options){
  function captureViewRevision(view){revision++;const c=clock(),ctx=context(c,view);for(const room of Object.values(roomInstances)){gate();room.advance(ctx);}updateCount++;capture(c,view);if(mediaViewInvalidated){mediaViewInvalidated=false;mediaViewRecaptures++;}}
  function holdViewRenderer(error){
   if(disposed||status==="renderer-held")return;
-  failure=String(error?.message??error);status="renderer-held";bootEpoch++;clearGesture();scheduler.block();
+  failure=String(error?.message??error);status="renderer-held";bootEpoch++;revokeIngress();invalidateReadyTicket();clearGesture();scheduler.block();
   try{suspendView(null,{force:true});}catch(e){failure+="; UI suspend failed: "+String(e);}
   if(explicitBarrier&&ui)try{require(lockedUiCall(()=>ui.holdView(uiContext()))===true,"Explicit UI hold rejected");viewUiSuspended=true;viewInputLocked=true;}catch(e){failure+="; owner hold failed: "+String(e);}
   viewBlocked=true;viewCommittedDirect=false;initialPendingView=null;try{parkMediaView();}catch(e){failure+="; media park failed: "+String(e);}releaseAssets();readyReject(error);onError(error);
@@ -355,12 +392,13 @@ export function createNativeWorldRuntime(options){
  }
  function contextLost(token){
   if(disposed||token!==backendGeneration||!["ready","first-frame"].includes(status))return;
-  status="context-lost";clearGesture();if(viewAuthority)try{suspendView(null,{force:true});}catch(error){fail(error);return;}scheduler.park();ui?.park();parkMediaView();releaseAssets();
+  status="context-lost";revokeIngress();invalidateReadyTicket();clearGesture();if(viewAuthority)try{suspendView(null,{force:true});}catch(error){fail(error);return;}scheduler.park();ui?.park();parkMediaView();releaseAssets();
  }
  // An actual trusted context-restored event authorizes fresh verification/upload.
  // Ordinary visibility changes never use this path or recreate room owners.
  function restoreContext(event){
   if(disposed||!(status==="context-lost"||viewAuthority&&status==="renderer-held")||event?.type!=="webglcontextrestored"||event.isTrusted!==true)return false;
+  if(explicitBarrier&&ui){try{if(ui.ownerRecoveryAllowed()!==true)return false;}catch{return false;}}
   status="waiting-recovery";if(!hidden())void recover();return true;
  }
  async function recover(){
@@ -411,8 +449,8 @@ export function createNativeWorldRuntime(options){
     // UI and room state share the same initial closed snapshot. Mount only
     // after the backend is ready; any later boot failure disposes the island.
     const opening=openBackend();if(opening)await opening;require(epoch===bootEpoch,"Visibility invalidated native boot upload");gate();
-    ui=uiFactory({map,assets,pointer:roomInstances[pointerOwner],context:uiContext,wake:()=>scheduler.wake(),stateChanged:uiChanged,handlePointer,...(profiler?{observeInput:(category,event)=>profiler.recordInput(category,event)}:{})});
-    require(ui&&["blocked","state","hitMailbox","activateMailbox","needsFrame","flush","notePointer","resize","afterSubmit","park","dispose",...(viewAuthority?["suspendView","resumeView"]:[]),...(explicitBarrier?["canSuspendView","quiesceView","resizeLocked","reconcileView","holdView"]:[])].every(k=>typeof ui[k]==="function"),"Invalid native UI runtime port");
+    ui=uiFactory({map,assets,pointer:roomInstances[pointerOwner],context:uiContext,wake:()=>scheduler.wake(),stateChanged:uiChanged,handlePointer,...(inputIngress?{inputIngress}:{}),...(profiler?{observeInput:(category,event)=>profiler.recordInput(category,event)}:{})});
+    require(ui&&["blocked","state","hitMailbox","activateMailbox","needsFrame","flush","notePointer","resize","afterSubmit","park","dispose",...(viewAuthority?["suspendView","resumeView"]:[]),...(explicitBarrier?["canSuspendView","quiesceView","resizeLocked","reconcileView","holdView","ownerRecoveryAllowed"]:[])].every(k=>typeof ui[k]==="function"),"Invalid native UI runtime port");
    }
    const ctx=context(c,view);
    for(const r of Object.values(roomInstances)){gate();r.initialize?.(ctx);}capture(c,view);gate();
@@ -429,7 +467,7 @@ export function createNativeWorldRuntime(options){
  function visibility(){
   profiler?.visibility(hidden());if(disposed||!started)return;
   if(hidden()){
-   clearGesture();if(explicitBarrier&&viewOwner&&!targetsParked&&["ready","first-frame"].includes(status)){targetsParked=true;try{parkMediaView();backend?.parkTargets?.();}catch(error){fail(error);return;}}if(viewAuthority&&viewOwner)try{viewOwner.park();}catch(error){fail(error);return;}scheduler.park();ui?.park();
+   revokeIngress();invalidateReadyTicket();clearGesture();if(explicitBarrier&&viewOwner&&!targetsParked&&["ready","first-frame"].includes(status)){targetsParked=true;try{parkMediaView();backend?.parkTargets?.();}catch(error){fail(error);return;}}if(viewAuthority&&viewOwner)try{viewOwner.park();}catch(error){fail(error);return;}scheduler.park();ui?.park();
    if(status==="booting"||status==="recovering"){bootEpoch++;registry?.dispose?.();}
    else if((status==="ready"||status==="first-frame")&&!targetsParked){
     // Delete only transient actor targets. Keep immutable source texture
@@ -447,7 +485,8 @@ export function createNativeWorldRuntime(options){
   if(started)return ready;started=true;if(profile)profiler=createNativeProfiler({now,initiallyHidden:hidden()});doc.addEventListener("visibilitychange",visibility);
   status="waiting-visible";if(!hidden())void boot();return ready;
  }
- function handlePointer(e){
+ function handlePointer(e,receipt){
+  if(inputIngress&&!inputIngress.consume(e,receipt,"scene"))return false;
   if(status!=="ready"||hidden()||disposed||viewInputLocked||ui?.blocked())return false;
   try{if(viewAuthority&&!ensureView())return false;}catch(error){fail(error);return false;}
   const type=e?.type;if(!["pointermove","pointerdown","pointerup","pointercancel","pointerleave","click"].includes(type)||e.isTrusted!==true||(type!=="click"&&e.isPrimary===false)){rejectedInput++;return false;}
@@ -472,6 +511,6 @@ export function createNativeWorldRuntime(options){
  }
  function invalidateView(){if(viewAuthority)return requestDesiredView();if(status!=="ready"||hidden())return false;ui?.park();viewDirty=true;scheduler.wake();return true;}
  function dispose(){if(disposed)return;disposed=true;bootEpoch++;status="disposed";doc.removeEventListener("visibilitychange",visibility);clearRuntime();readyReject(Error("Native runtime disposed"));}
- const api=freeze({start,handlePointer,observeInput:(category,event)=>profiler?.recordInput(category,event)??false,invalidateView,restoreContext,dispose,snapshot:()=>freeze({status,failure,mode:assembly.mode,fullWorld:assembly.fullWorld,releaseQualified:false,revision,updateCount,submitted,hitActions,...(independentMonitorClick?{independentMonitorActions}:{}),rejectedInput,bootCount,recoveryCount,queuedInput:queue.length,...(debugInputQueue?{inputQueueWitness:freeze({validatedSerial:diagnosticSerial,pending:freeze(queue.map(inputWitness)),lastDrained,lastDrainedRevision})}:{}),...(viewAuthority?{viewAuthority:freeze({committed:committedView,blocked:viewBlocked,inputLocked:viewInputLocked,deferred:viewDeferred,uiSuspended:viewUiSuspended,serial:viewSerial,rendererHeld:status==="renderer-held",mediaInvalidated:mediaViewInvalidated,mediaRecaptures:mediaViewRecaptures,generation:viewOwner?.snapshot()??null,retirementError:viewRetirementError})}:{}),scheduler:scheduler.snapshot(),profiler:profiler?.snapshot()??null,...(profiler||debugTrace?{assetRegistry:assets?.snapshot?.()??null}:{}),trace:debugTrace?trace.map(r=>({...r})):null})});
+ const api=freeze({start,handlePointer,...(inputIngress?{inputIngress}:{}),observeInput:(category,event)=>profiler?.recordInput(category,event)??false,invalidateView,restoreContext,dispose,snapshot:()=>freeze({status,failure,mode:assembly.mode,fullWorld:assembly.fullWorld,releaseQualified:false,revision,updateCount,submitted,hitActions,...(independentMonitorClick?{independentMonitorActions}:{}),rejectedInput,bootCount,recoveryCount,queuedInput:queue.length,...(debugInputQueue?{inputQueueWitness:freeze({validatedSerial:diagnosticSerial,pending:freeze(queue.map(inputWitness)),lastDrained,lastDrainedRevision})}:{}),...(viewAuthority?{viewAuthority:freeze({committed:committedView,blocked:viewBlocked,inputLocked:viewInputLocked,deferred:viewDeferred,readinessEpoch,readinessAccepted,readinessRejected,ingressEpoch,ingressBoundary,ingressAccepted,ingressRejected,uiSuspended:viewUiSuspended,serial:viewSerial,rendererHeld:status==="renderer-held",mediaInvalidated:mediaViewInvalidated,mediaRecaptures:mediaViewRecaptures,generation:viewOwner?.snapshot()??null,retirementError:viewRetirementError})}:{}),scheduler:scheduler.snapshot(),profiler:profiler?.snapshot()??null,...(profiler||debugTrace?{assetRegistry:assets?.snapshot?.()??null}:{}),trace:debugTrace?trace.map(r=>({...r})):null})});
  return api;
 }
