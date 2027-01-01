@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -30,9 +30,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = 7828befd3f7a7a09ef71d52bc876b0c5a534ff2b
+          test "$(git rev-parse HEAD^)" = 52df57fd96f9c7bdc1e8cd96a47f2fe14726d107
+          test "$(git rev-parse HEAD^^)" = 7828befd3f7a7a09ef71d52bc876b0c5a534ff2b
           test "$(git rev-parse HEAD:labs/world/native-packed-sky-regression-normal-entry.js)" = 1e8a45b67593c12bbe1e6d6e261cb9d400d42576
-          test "$(git diff --name-only HEAD^ HEAD | wc -l | tr -d ' ')" = 8
+          test "$(git diff --name-only HEAD^ HEAD | wc -l | tr -d ' ')" = 3
+          test "$(git diff --name-only HEAD^ HEAD | sort | tr '\n' ' ')" = ".github/workflows/native-g6-portal-fold-actual.yml labs/world/native-g6-portal-fold-actual-entry.js tools/world_native_g6_portal_fold_actual.py "
           npm ci --ignore-scripts
           curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18410012609/zip" -o source.zip
           python -c "import hashlib,pathlib,zipfile; p=pathlib.Path('source.zip');assert hashlib.sha256(p.read_bytes()).hexdigest()=='0e031b46ef180a4b6c22a90e7faa48109f9fb2fe088f1e04551cc69175ac49b8';z=zipfile.ZipFile(p);assert all(not pathlib.PurePosixPath(n).is_absolute() and '..' not in pathlib.PurePosixPath(n).parts for n in z.namelist());z.extractall('_batch-stage')"

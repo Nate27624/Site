@@ -72,7 +72,7 @@ async function main(){
    backend=gpu;if(!gpu.ok)return gpu;
    const a=gpu.snapshot();rawSkyRetired=assets.rawSkySnapshot();
    if(a.pages!==2||a.allocatedPixels!==17777160||a.uploads!==55||a.privateBootProjection.acceptedRawBytes!==4064256||rawSkyRetired.rawBytes!==0||!rawSkyRetired.consumed||!a.strokeBatch?.enabled||a.strokeBatch.bufferBytes!==13312||!a.analyticSingleSpriteClip.enabled||!a.persistentScreens||!a.typedGestures||!a.sharedActorTransaction||!a.nativePuppy||!a.privatePortalOpening||a.projectedTargets!==undefined||!gpu.capabilities.includes("native-private-packed-sky-source")||!assembly.capabilities.every(c=>gpu.capabilities.includes(c))){gpu.dispose();throw Error("HOLD exact dense packed sky atlas/capability inventory drift");}
-   const draw=gpu.draw;return {...gpu,draw(...args){const ok=draw(...args);if(ok)submittedPlayer=observed;return ok;}};
+   const draw=gpu.draw;return {...gpu,draw(...args){try{const ok=draw(...args);if(ok)submittedPlayer=observed;return ok;}catch(error){if(faultProof&&!faultProof.after){faultProof.after=structuredClone(gpu.snapshot());faultProof.drawError=String(error);faultProof.afterRuntime=structuredClone(runtime.snapshot());}throw error;}}};
   },readView:()=>{throw Error("Legacy mutable view invoked");},projectPointer:(e,v)=>({point:[(e.clientX-v.left)/v.unit,(e.clientY-v.top)/v.unit],unit:v.unit}),
   reduced:()=>matchMedia("(prefers-reduced-motion: reduce)").matches,uiFactory:opts=>{hostPort=createNativeUiRuntimePort({...opts,privateMountedHost:true,continuousPointerPresentation:true,resolveAsset:n=>new URL("assets/"+n,stageRoot).href});return hostPort;},profile:profileEnabled,eventProfile:profileEnabled,...(tabCohort?{tabProfile:tabCohort.transition}:{}),onError
  });
