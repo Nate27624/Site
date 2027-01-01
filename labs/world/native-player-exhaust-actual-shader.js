@@ -25,15 +25,16 @@ export function exerciseOriginalExhaustPixels(){
    const rows=exhaustCommands(particles,floor),bytes=program.upload(rows,[w/W,h/H,0,0],w,h);program.draw(0,rows.length);
    const glBytes=new Uint8Array(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,glBytes);check(gl.getError()===gl.NO_ERROR,"Actual exhaust GL error");
    const ref=s.getImageData(0,0,w,h).data;
-   let peak=0,alphaPeak=0,over1=0,over5=0,changed=0,outside=0;
+   const sourceCells=g.getImageData(0,0,W,H).data,mismatches=[];let peak=0,alphaPeak=0,over1=0,over5=0,changed=0,outside=0;
    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     const i=(y*w+x)*4,j=((h-1-y)*w+x)*4,d=Math.max(...[0,1,2].map(k=>Math.abs(ref[i+k]-glBytes[j+k])));
     peak=Math.max(peak,d);alphaPeak=Math.max(alphaPeak,Math.abs(ref[i+3]-glBytes[j+3]));if(d>1)over1++;if(d>5)over5++;
     if(ref[i]!==49||ref[i+1]!==66||ref[i+2]!==83)changed++;
     const worldX=(x+.5)*W/w,worldY=(y+.5)*H/h;
+    if(d>1&&mismatches.length<24){const get=(a,b)=>Array.from(sourceCells.slice((b*W+a)*4,(b*W+a)*4+3));mismatches.push({x,y,worldX,worldY,actual:Array.from(glBytes.slice(j,j+3)),expected:Array.from(ref.slice(i,i+3)),upper:get(Math.floor(worldX+1e-6),Math.floor(worldY+1e-6)),lower:get(Math.floor(worldX-1e-6),Math.floor(worldY-1e-6))});}
     if(d&&rows.every(r=>worldX<r.rect[0]-1||worldY<r.rect[1]-1||worldX>r.rect[0]+r.rect[2]+1||worldY>r.rect[1]+r.rect[3]+1))outside++;
    }
-   reports.push({scale,renderer,w,h,instances:rows.length,bytes,peak,alphaPeak,over1,over5,changed,outside,strict:peak<=1&&alphaPeak===0&&outside===0,sourcePNG:src.toDataURL("image/png"),gpuPNG:gpu.toDataURL("image/png")});
+   reports.push({scale,renderer,w,h,instances:rows.length,bytes,peak,alphaPeak,over1,over5,changed,outside,mismatches,strict:peak<=1&&alphaPeak===0&&outside===0,sourcePNG:src.toDataURL("image/png"),gpuPNG:gpu.toDataURL("image/png")});
   }finally{program.dispose();gl.getExtension("WEBGL_lose_context")?.loseContext();}
  }
  return reports;

@@ -42,10 +42,15 @@ def actual(page,c,stage,out,label,enabled,reduced):
     beforeFast=state(page)["evidence"]["submittedFlame"]
     # Calculate endpoints once and do not read large state snapshots between
     # trusted events; that would turn a fast pointer trace into a slow one.
-    endpoints=[pos(page,p) for p in [[720,340],[560,340]]]
-    for i in range(10):
-        page.mouse.move(*endpoints[i%2])
-        page.wait_for_timeout(24)
+    endpoints=[pos(page,p) for p in [[735,340],[560,340]]]
+    cdp=page.context.new_cdp_session(page)
+    try:
+        for i in range(24):
+            x,y=endpoints[i%2]
+            # Browser protocol input is genuine trusted input. No timestamp
+            # supplied: both browser and runtime use actual receipt clocks.
+            cdp.send("Input.dispatchMouseEvent",{"type":"mouseMoved","x":x,"y":y,"button":"none","buttons":0,"pointerType":"mouse"})
+    finally:cdp.detach()
     page.wait_for_timeout(100)
     c["fast"]=state(page)
     events=page.evaluate("window.__TRUSTED_MOVES")
@@ -84,7 +89,7 @@ def main(stage,out):
         browser=pw.chromium.launch(headless=True,args=["--use-angle=swiftshader","--enable-unsafe-swiftshader"])
         # Fixed stage assets, only diagnostic source graph changed. Run each
         # genuine browser cohort independently to keep RED evidence.
-        for label,w,h,on,reduced in [("baseline",960,640,False,False),("active-desktop",960,640,True,False),("active-compact",390,844,True,False),("reduced",960,640,True,True)]:
+        for label,w,h,on,reduced in [("baseline",960,640,False,False),("active-desktop",1280,800,True,False),("active-compact",390,844,True,False),("reduced",960,640,True,True)]:
           c=r["cases"][label]={"enabled":on,"reduced":reduced,"w":w,"h":h,"strictBehavior":False,"errors":[]}
           ctx=browser.new_context(viewport={"width":w,"height":h},device_scale_factor=1,reduced_motion="reduce" if reduced else "no-preference");page=ctx.new_page()
           page.on("pageerror",lambda e:c["errors"].append(str(e)))
