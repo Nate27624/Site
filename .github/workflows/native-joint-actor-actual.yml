@@ -1,0 +1,63 @@
+name: One private joint actor actual correctness
+on:
+  push:
+    branches: [performance/native-joint-actor-actual-jan1]
+permissions:
+  contents: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 12
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          set -euo pipefail
+          node --input-type=module --check < labs/world/native-joint-actor-actual-entry.js
+          python -c "import ast,pathlib; ast.parse(pathlib.Path('tools/world_native_joint_actor_actual.py').read_text())"
+          npm ci --ignore-scripts
+          python -u tools/stage_native_joint_actor_actual.py . _joint-actual-stage
+          python -u tools/stage_native_joint_actor_actual.py . _joint-actual-stage --verify-only
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-joint-actor-stage
+          path: _joint-actual-stage/
+          if-no-files-found: error
+  actual:
+    needs: stage
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 12
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-joint-actor-stage
+          path: _joint-actual-stage/
+      - name: One matched actual SwiftShader correctness
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -u tools/stage_native_joint_actor_actual.py . _joint-actual-stage --verify-only
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/world_native_joint_actor_actual.py --stage _joint-actual-stage/stage --out _joint-actual-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-joint-actor-evidence
+          path: _joint-actual-evidence/
+          if-no-files-found: warn
