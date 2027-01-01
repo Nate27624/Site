@@ -3,10 +3,11 @@ import argparse, hashlib, json, subprocess, shutil, struct
 from packed_yuv_sky_probe import decode_planes,pack_planes,rowdelta_sidecar,SIDECAR_SHA,PACK_SHA
 from pathlib import Path
 
-BASE="692f34275cbb5f43ab8e6efd6f58ea6f31c53739"
-PACKAGE_PARENT="5658bd7ab2019e392967c5213434a0eb34ece6d0"
+BASE="d29cb2bd1bccc08e48d3c46f6fbc9430a9327e0b"
+SEAT_SOURCE="98c9ec90f6bf28e844e3f964dfa006e5f1da17c2"
+PACKAGE_PARENT="692f34275cbb5f43ab8e6efd6f58ea6f31c53739"
 PRODUCT="4912ce6da2e8f4c931facf7c3e6b469d33fa7a5e"
-TREE="de249dd78802cf70ea2d8422a1c9ce2839318d1d"
+TREE="910086c6b46a0e1f7dde5d67c84f2a870909a356"
 PRODUCT_TREE="65ec1a6357da47d884a901c9ac4c982d502f6838"
 GLYPH_SOURCE="labs/world/art/native-mailbox-glyphs"
 GLYPH_SHA="6a76ce7f3eb0621ff5360c94af88c9aa3f3e4ceae7a63502fe7edb0ace33615d"
@@ -36,14 +37,16 @@ def inventory(root):
     return rows
 def source(repo):
     require(git(repo,"rev-parse","HEAD^")==BASE and git(repo,"rev-parse",BASE+"^{tree}")==TREE,"Wrong exact combined-product parent")
-    require(set(git(repo,"diff","--name-only",BASE,"HEAD").splitlines())=={ENTRY,STAGER,DRY,WORKFLOW,"tests/native-g6-normal-option-source.mjs"},"Unexpected normal-only packaging delta")
-    require(git(repo,"rev-parse",BASE+"^")==PACKAGE_PARENT and git(repo,"rev-parse",PACKAGE_PARENT+"^")==PRODUCT and git(repo,"rev-parse",PRODUCT+"^{tree}")==PRODUCT_TREE,"Exact unchanged underlying product")
-    for path in ("labs/world/native-packed-sky-normal-entry.js","labs/world/native-packed-sky-normal.html","labs/world/native-packed-sky-regression-normal.html"):
+    require(set(git(repo,"diff","--name-only",BASE,"HEAD").splitlines())=={ENTRY,HTML,STAGER,DRY,WORKFLOW,"tests/native-g6-normal-option-source.mjs","labs/world/native-multi-region.js","labs/world/native-shared-player-room.js"},"Unexpected normal-only packaging delta")
+    require(git(repo,"rev-parse",BASE+"^")==PACKAGE_PARENT and git(repo,"rev-parse",PACKAGE_PARENT+"^^")==PRODUCT and git(repo,"rev-parse",PRODUCT+"^{tree}")==PRODUCT_TREE,"Exact unchanged underlying product")
+    for path in ("labs/world/native-packed-sky-normal-entry.js","labs/world/native-packed-sky-normal.html"):
         require(git(repo,"rev-parse",BASE+":"+path)==git(repo,"rev-parse","HEAD:"+path),"Existing entry changed "+path)
+    for path,expected in (("labs/world/native-multi-region.js","e61c5c59765feab3f1478bff3a3d42c87d32327a"),("labs/world/native-shared-player-room.js","bae5a1911d7da4e194ebe9dbbc1b98e66c6f504f")):
+        require(git(repo,"rev-parse","HEAD:"+path)==expected,"Exact qualified seat product "+path)
     entry=(repo/ENTRY).read_text();require(entry.count('qp.get(')==1 and 'qp.get("profile")' in entry,"Only profile query")
     for term in ("softwareCorrectness","diagnostic","__PRIVATE_DIAG","__MULTI","debugTrace","debugInputQueue","readPixels","Date.now=","requestAnimationFrame","heldDiagnosticRaf"):
         require(term not in entry,"Forbidden normal entry path "+term)
-    require("failIfMajorPerformanceCaveat:true" in entry and "privatePackedSkyRuntime:true" in entry and "privateMountedHost:true" in entry and "analyticSingleSpriteClips:true" in entry and "eventProfile:profileEnabled" in entry and all(t in entry for t in ("privatePuppyRuntime:true","privatePortalOpening:true","includeLabPuppy:true","continuousCustomPointer:true","continuousPointerPresentation:true","includePlayerExhaust:true","allowExhaust:true")),"Exact normal entry hardware/owner selection")
+    require("failIfMajorPerformanceCaveat:true" in entry and "privatePackedSkyRuntime:true" in entry and "privateMountedHost:true" in entry and "analyticSingleSpriteClips:true" in entry and "eventProfile:profileEnabled" in entry and all(t in entry for t in ("privatePuppyRuntime:true","privatePortalOpening:true","includeLabPuppy:true","continuousCustomPointer:true","continuousPointerPresentation:true","includePlayerExhaust:true","includeOriginalSeatActions:true","allowExhaust:true")),"Exact normal entry hardware/owner selection")
     return {}
 def glyph_rows(repo):
     root=repo/GLYPH_SOURCE;raw=(root/"manifest.json").read_bytes();require(sha(raw)==GLYPH_SHA,"Exact mailbox manifest drift")
@@ -90,7 +93,7 @@ def build(repo,out):
     meta=out/"esbuild-meta.json";call(repo,str(esbuild),ENTRY,"--bundle","--format=esm","--platform=browser","--target=es2022","--minify","--define:__G6_BUILD_COMMIT__="+json.dumps(git(repo,"rev-parse","HEAD")),"--define:__G6_BUILD_TREE__="+json.dumps(git(repo,"rev-parse","HEAD^{tree}")),f"--metafile={meta}",f"--outfile={stage/'test/native-packed-sky-regression-normal-entry.js'}")
     g=graph(repo,out,p);r=rows(repo,out);require(inventory(stage)==r,"Fresh fixture stage byte drift")
     raw=manifest(r);(out/"stage.sha256").write_bytes(raw)
-    provenance={"sourceCommit":git(repo,"rev-parse","HEAD"),"sourceTree":git(repo,"rev-parse","HEAD^{tree}"),"parent":BASE,"parentTree":TREE,"stagePaths":100,"stageSHA256":sha(raw),"graphInputs":g,"bundleSHA256":r["test/native-packed-sky-regression-normal-entry.js"],"bundleBytes":(stage/"test/native-packed-sky-regression-normal-entry.js").stat().st_size,"canonicalArtPaths":83,"canonicalArtBytes":10575045,"canonicalArtManifestSHA256":ART,"esbuild":"0.28.2","artifactInputs":False,"fullWorld":False,"performanceMeasured":False,"physicalDeviceVerified":False,"releaseGatePass":False,"scope":"54 selected, 6 held; scoped portal opening only and original floor exhaust; normal private strict hardware candidate only, no full-world or physical qualification","strictRasterQualified":False,"normalHardwareOnly":True,"qualifiedProductParent":PRODUCT,"qualifiedProductTree":PRODUCT_TREE,"profileOnlyCohort":True,"onlyEntryFlag":"profile=1","packedSkyRawSHA256":PACK_SHA,"packedSkyRawBytes":4064256,"packedSkySidecarSHA256":SIDECAR_SHA,"packedSkySidecarBytes":595474,"privateDiagnosticModules":[x for x in g if x.endswith(("native-packed-sky-actual-shader.js","gpu-packed-raw-sky-boot-probe.js"))],"privateDiagnosticModulesNote":"shared low-level helpers may remain bundled but no software or correctness entry option or callable testing global is exposed by the fixed normal entry"}
+    provenance={"sourceCommit":git(repo,"rev-parse","HEAD"),"sourceTree":git(repo,"rev-parse","HEAD^{tree}"),"parent":BASE,"parentTree":TREE,"stagePaths":100,"stageSHA256":sha(raw),"graphInputs":g,"bundleSHA256":r["test/native-packed-sky-regression-normal-entry.js"],"bundleBytes":(stage/"test/native-packed-sky-regression-normal-entry.js").stat().st_size,"canonicalArtPaths":83,"canonicalArtBytes":10575045,"canonicalArtManifestSHA256":ART,"esbuild":"0.28.2","artifactInputs":False,"fullWorld":False,"performanceMeasured":False,"physicalDeviceVerified":False,"releaseGatePass":False,"scope":"54 selected, 6 held; original plain beanbag/greenhouse seats, scoped portal opening only and original floor exhaust; normal private strict hardware candidate only, no full-world or physical qualification","strictRasterQualified":False,"normalHardwareOnly":True,"qualifiedProductParent":PRODUCT,"qualifiedProductTree":PRODUCT_TREE,"profileOnlyCohort":True,"seatSourceCommit":SEAT_SOURCE,"onlyEntryFlag":"profile=1","packedSkyRawSHA256":PACK_SHA,"packedSkyRawBytes":4064256,"packedSkySidecarSHA256":SIDECAR_SHA,"packedSkySidecarBytes":595474,"privateDiagnosticModules":[x for x in g if x.endswith(("native-packed-sky-actual-shader.js","gpu-packed-raw-sky-boot-probe.js"))],"privateDiagnosticModulesNote":"shared low-level helpers may remain bundled but no software or correctness entry option or callable testing global is exposed by the fixed normal entry"}
     (out/"provenance.json").write_bytes((json.dumps(provenance,indent=2,sort_keys=True)+"\n").encode());return verify(repo,out)
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__);p.add_argument("repo",type=Path);p.add_argument("out",type=Path);p.add_argument("--verify-only",action="store_true");a=p.parse_args()

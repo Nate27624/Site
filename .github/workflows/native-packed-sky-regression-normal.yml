@@ -1,7 +1,7 @@
-name: Unpublished native G6 plus profile-only cohort candidate
+name: Unpublished G6 successor with original plain seats and profile
 on:
   push:
-    branches: [performance/g6-regression-cohort-corrected-package-jan1]
+    branches: [performance/g6-restored-seats-normal-package-jan1]
 permissions:
   contents: read
 jobs:
@@ -16,7 +16,7 @@ jobs:
           dpkg-query -W libwebp7 zlib1g python3
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 4
+          fetch-depth: 5
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -77,7 +77,7 @@ jobs:
           apt-get install -y --no-install-recommends git ca-certificates curl python3 libwebp7
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 4
+          fetch-depth: 5
           persist-credentials: false
           path: source
       - uses: actions/checkout@v4
