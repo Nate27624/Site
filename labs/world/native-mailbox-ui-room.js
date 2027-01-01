@@ -17,6 +17,6 @@ export function createNativeMailboxUiRoom({map,assets,slotKeys,ownerId="mailbox-
   wantsFrame:()=>!!state&&state.mailbox.motionAt!==null&&state.t-state.mailbox.motionAt<2.4,
   hit(id,p,ctx){return id===route&&ctx.ui?.hitMailbox(p.point,p.unit)?"mailbox":null;},
   activate(id,target,p,ctx){if(id!==route||target!=="mailbox"||!ctx.ui?.hitMailbox(p.point,p.unit))return false;
-   return ctx.ui.activateMailbox(p.point,p.unit,ctx.inputTimestamp??null)===true;}
+   return (ctx.inputReceipt===undefined?ctx.ui.activateMailbox(p.point,p.unit,ctx.inputTimestamp??null):ctx.ui.activateMailbox(p.point,p.unit,ctx.inputTimestamp??null,ctx.inputReceipt))===true;}
  };
 }

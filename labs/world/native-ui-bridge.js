@@ -119,30 +119,31 @@ export function createNativeUiArbiter({clock,reduce,releaseWorldInput,resumeWorl
 // asks bridge for immutable ownership/actor snapshot each frame. Native entry
 // must call frameQueue.flush once inside its shared visible frame, after world
 // state update and before presentation. No extra timers/RAF in the bridge.
-export function mountNativeWorldUi({map,masks,heading,clock,reduce,location,move,resume,geometry,resolveAsset,releaseWorldInput,onOpenRequest=()=>{},report=()=>{},wake=()=>{},observeInput=null,privateViewHost=null}){
+export function mountNativeWorldUi({map,masks,heading,clock,reduce,location,move,resume,geometry,resolveAsset,releaseWorldInput,onOpenRequest=()=>{},report=()=>{},wake=()=>{},observeInput=null,eventProfile=null,privateViewHost=null}){
  const frames=createWorldFrameQueue(error=>report({type:"uiFrameError",error:String(error)}));
- let daily=null,disposed=false;
- const arbiterOptions={clock,reduce,releaseWorldInput:kind=>{daily?.setAvatarPresented(false);releaseWorldInput(kind);},resumeWorldPointer:resume,report:e=>{if(!disposed){report(e);wake();}}};
+ let daily=null,disposed=false,mailOpenToken=null;const closeTokens=eventProfile?new Map():null;
+ const arbiterOptions={clock,reduce,releaseWorldInput:kind=>{daily?.setAvatarPresented(false);releaseWorldInput(kind);},resumeWorldPointer:resume,report:e=>{if(!disposed){if(closeTokens&&e.type==="closed"){const token=closeTokens.get(e.kind);closeTokens.delete(e.kind);eventProfile.accept(token);}report(e);wake();}}};
  const coordinator=privateViewHost?createNativeUiHostCoordinator({...privateViewHost,makeArbiter:options=>createNativeUiArbiter({...arbiterOptions,...options})}):null;
  const arbiter=coordinator?.arbiter??createNativeUiArbiter(arbiterOptions),authority=()=>arbiter.viewSuspension?.inputAuthority();
  const ownerOptions=coordinator?{viewSuspension:true,...coordinator.ownerPorts}:{};
  const stage=new EventTarget(),hit=createNativeMailboxHit(map,masks);
- const mail=initializeMailbox({stage,world:true,...ownerOptions,onOpen:()=>arbiter.opened("mailbox",authority()),onClose:()=>arbiter.scheduleReconcile(authority())});
+ const mail=initializeMailbox({stage,world:true,...ownerOptions,onOpen:token=>{const accepted=arbiter.opened("mailbox",authority());if(eventProfile&&accepted!==false)eventProfile.accept(token);},onClose:(_e,token)=>{if(closeTokens&&eventProfile.active(token))closeTokens.set("mailbox",token);arbiter.scheduleReconcile(authority());},eventProfile,openProfileToken:()=>mailOpenToken});
  if(!mail)throw Error("Native mailbox UI unavailable");
  const button=document.createElement("button");button.type="button";button.className="world-cat-action";
  button.setAttribute("aria-label","Open mailbox");
  if(coordinator)button.style.visibility="hidden";
- function beginMail(timestamp,mode){
+ function beginMail(timestamp,mode,receipt,trusted=true){
   if(disposed||coordinator&&!coordinator.canOpenFresh()||!arbiter.request("mailbox",authority()))return false;
+  const token=eventProfile?.begin("mailbox","open",trusted?timestamp:null,mode,receipt,mode==="scene"?"runtime-handler":"source-handler")??null;mailOpenToken=token;
   try{onOpenRequest("mailbox",Number.isFinite(timestamp)?timestamp:null,mode);stage.dispatchEvent(new Event("open-mailbox"));if(!mail.isOpen())throw Error("Mailbox showModal did not open");return true;}
-  catch(error){arbiter.failed("mailbox",authority());throw error;}
+  catch(error){eventProfile?.abort(token);arbiter.failed("mailbox",authority());throw error;}finally{if(mailOpenToken===token)mailOpenToken=null;}
  }
- button.addEventListener("click",e=>{if(!coordinator||coordinator.mailboxEvent(e))beginMail(e.timeStamp,e.detail?"mouse":"keyboard");});document.body.append(button);
+ button.addEventListener("click",e=>{if(!coordinator||coordinator.mailboxEvent(e))beginMail(e.timeStamp,e.detail?"mouse":"keyboard",eventProfile?.stamp(),e.isTrusted===true);});document.body.append(button);
  daily=mountWorldDailyDive({
   heading,frameQueue:{request(fn){if(disposed)return 0;const id=frames.request(fn);wake();return id;},cancel:frames.cancel},location,move:e=>{if(!arbiter.blocked())move(e);},resume:(x,y)=>arbiter.resume(x,y,authority()),
-  geometry,reduce,resolveAsset,observeInput,...ownerOptions,...(coordinator?{privateGeometryAuthority:true,admitStageMove:coordinator.stage,admitWorldMove:coordinator.committedMotion}:{}),canOpen:()=>!disposed&&(!coordinator||coordinator.canOpenFresh())&&arbiter.canOpen("dailyDive"),
+  geometry,reduce,resolveAsset,observeInput,eventProfile,...ownerOptions,...(coordinator?{privateGeometryAuthority:true,admitStageMove:coordinator.stage,admitWorldMove:coordinator.committedMotion}:{}),canOpen:()=>!disposed&&(!coordinator||coordinator.canOpenFresh())&&arbiter.canOpen("dailyDive"),
   onOpenRequest:(kind,timestamp,mode)=>{if(!arbiter.request("dailyDive",authority()))throw Error("Daily Dive open ownership race");onOpenRequest(kind,timestamp,mode);},
-  onOpen:()=>arbiter.opened("dailyDive",authority()),onClose:()=>arbiter.scheduleReconcile(authority()),onOpenError:()=>arbiter.failed("dailyDive",authority())
+  onOpen:token=>{const accepted=arbiter.opened("dailyDive",authority());if(eventProfile&&accepted!==false)eventProfile.accept(token);},onClose:token=>{if(closeTokens&&eventProfile.active(token))closeTokens.set("dailyDive",token);arbiter.scheduleReconcile(authority());},onOpenError:()=>arbiter.failed("dailyDive",authority())
  });
  if(!daily?.menu)throw Error("Native Daily Dive UI unavailable");
  arbiter.attach(()=>daily.menu.open,mail.isOpen);
@@ -158,9 +159,10 @@ export function mountNativeWorldUi({map,masks,heading,clock,reduce,location,move
  return {
   resize:coordinator?()=>false:resize,contains:daily.contains,blocked:()=>arbiter.blocked()||!!coordinator&&!coordinator.available(),
   setAvatarPresented(value){if(!disposed)daily.setAvatarPresented(!!value&&!document.hidden&&!arbiter.blocked()&&(!coordinator||coordinator.available()));},
+  ...(eventProfile?{cancelEventProfile(){for(const [kind,token] of closeTokens)if(!eventProfile.active(token))closeTokens.delete(kind);if(mailOpenToken&&!eventProfile.active(mailOpenToken))mailOpenToken=null;}}:{}),
   needsFrame(){return !disposed&&frames.size>0;},
   hitMailbox:hit,
-  action(point,unit,timestamp){if(arbiter.blocked()||!hit(point,unit))return false;return beginMail(timestamp,"scene");},
+  action(point,unit,timestamp,receipt){if(arbiter.blocked()||!hit(point,unit))return false;return beginMail(timestamp,"scene",receipt);},
   snapshot:arbiter.snapshot,flush:ms=>{if(!disposed&&!document.hidden)frames.flush(ms);},
   closeMailbox:()=>{if(!coordinator||coordinator.canOpenFresh())mail.close();},mailboxButton:button,dailyMenu:daily.menu,
   ...(coordinator?{privateViewHost:Object.freeze({canSuspend:coordinator.canSuspend,quiesce:coordinator.quiesce,suspend:coordinator.suspend,layout(key){const {left,top,unit}=geometry(),[x,y,w,h]=map.boxes.mailbox;const ok=coordinator.layout(key,{left:left+x*unit,top:top+y*unit,width:w*unit,height:h*unit});if(ok&&!buttonLaidOut){button.style.visibility="";buttonLaidOut=true;}return ok;},resume:coordinator.resume,hold:coordinator.hold,noteCommittedMotion:coordinator.noteCommittedMotion,ownerRecoveryAllowed:coordinator.ownerRecoveryAllowed,finalPublicationFloor:coordinator.finalPublicationFloor,snapshot:coordinator.snapshot})}:{}),

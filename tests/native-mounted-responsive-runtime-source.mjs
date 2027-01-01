@@ -188,7 +188,8 @@ function registryFactory(o){
  registryHandles.push(reg);if(mismatchRecovery)return {...reg,async load(req){const a=await reg.load(req),different=Object.freeze({...a.json("worldMap"),mockMismatch:true});return {...a,json:k=>k==="worldMap"?different:a.json(k)};}};return reg;
 }
 globalThis.performance={now:()=>time};globalThis.advanceMockEvent=()=>{time+=.001;};
-const rt=createNativeWorldRuntime({...assembly,doc,reduced:()=>true,registryFactory,viewAuthority,
+const profileMode=process.env.NATIVE_MOUNTED_PROFILE==='1';
+const rt=createNativeWorldRuntime({...assembly,eventProfile:profileMode,doc,reduced:()=>true,registryFactory,viewAuthority,
  backendFactory({images,sizes,map:exactMap,assets,hidden,retainTexture,persistentScreenSource,typedGestureProvider,initialView,verifiedProjectionBorrow,onLost:lost}){
   assert.equal(canvas.width,initialView.width);assert.equal(canvas.height,initialView.height);assert(persistentScreenSource?.owns);assert(typedGestureProvider?.owns&&!typedGestureProvider.seal);mediaOwners.push(persistentScreenSource);typedOwners.push(typedGestureProvider);backendMaps.push(exactMap);onLost=lost;
   const gl=fakeGL();currentGl=gl;const gpu=createOrderedGpuBackend(canvas,images,sizes,{preflight:()=>({ok:true,renderer:"source full fake GL",gl}),hidden,retainTexture,persistentScreenSource,typedGestureProvider,onLost:lost,maxCommands:assembly.maxCommands,maxPixels:20_000_000,denseImmutableAtlas:true,denseImmutableBlossom:true,denseImmutableMonitor:true,monitorRaster:true,enableStencilScopes:true,enableNativeSpriteShadows:true,depthData:prepareDepthOcclusion(exactMap.depthOcclusion,assets.bytes("depthBytes")),maxMeshVertices:2048,boundedLibraryStencilMarks:true,batchedNativeStrokes:true,analyticSingleSpriteClips:true,nativeTargets:{[MONITOR_TARGET]:{width:514,height:191,stencil:false,raster:true}},shapeFactory:createLibraryShapeGpuProgram,
@@ -220,6 +221,32 @@ const verifyFloor=()=>{assert.equal(host().phase,"open");assert.equal(rt.snapsho
 const ready=rt.start();await waitFor(()=>rt.snapshot().status==="first-frame");assert.equal(host().phase,"locked");assert.equal(rt.snapshot().viewAuthority.ingressBoundary,null);tick();await ready;assert.equal(errors.length,0);verifyFloor();assert.equal(host().layoutCount,1);assert.equal(models[0].snapshot().privateResponsiveAtlas.activeMode,"linear");assert.equal(sourceLive,1);assert.equal(divs.length,0);
 const button=body.children.find(x=>x.className==="world-cat-action");assert(button);
 const bootLiveCalls=liveGuardCalls;assert(bootLiveCalls>=2);tick(3);assert.equal(liveGuardCalls,bootLiveCalls,"Live guard must not run on ordinary frames");
+if(process.env.NATIVE_MOUNTED_PROFILE_CASE){
+ const prof=()=>rt.snapshot().eventProfile;const rows=()=>prof()?.samples??[];
+ const count=()=>rows().length;
+ const digest=()=>({revision:rt.snapshot().revision,submitted:rt.snapshot().submitted,hitActions:rt.snapshot().hitActions,ingress:rt.snapshot().viewAuthority.ingressAccepted,publication:host().publications,owner:host().arbiter.owner,mailOpen:md.open,dailyOpen:dd.open,storageReads:storage.reads,storageWrites:storage.calls.length,callbacks:rt.snapshot().scheduler.callbacks,requests:rt.snapshot().scheduler.requested,liveGuardCalls});
+ const samples=[];
+ function checkpoint(label){samples.push({label,...digest()});}
+ function expect(kind,action,phases){if(!profileMode){assert.equal(prof(),undefined);return;}const row=rows().at(-1);assert.equal(row.kind,kind);assert.equal(row.action,action);assert.equal(row.outcome,"submitted");assert.equal(row.submitScope,"CPU-submit-proxy");for(const name of phases)assert(row.phases[name]?.count>0,JSON.stringify({kind,action,name,row}));assert(Number.isFinite(row.acceptedRevision));assert(row.submitRevision>=row.acceptedRevision);}
+ click(button);assert(md.open);tick(3);expect("mailbox","open",["legacy-notice","mailbox-show","draft-render","show-modal","compose","gpu-submit"]);checkpoint("mail-open");
+ // Independent storage work and fresh source draft actions cannot borrow an open token.
+ const oldCount=count();click(elements.get("#write"));type(1,"private-test-contents");emit(win,"storage",{key:null});tick(2);assert.equal(count(),oldCount);assert(md.open);checkpoint("mail-draft");
+ click(elements.get("#close"));settleClose();await Promise.resolve();tick(3);assert(!md.open);expect("mailbox","close",["close-modal","compose","gpu-submit"]);checkpoint("mail-close");
+ // Raw duplicate or stale button attempts after accepted source close do not open.
+ const n=count();emit(button,"click",{timeStamp:mountedPort.finalPublicationFloor()-1});emit(button,"click",{isTrusted:false});assert(!md.open);assert.equal(count(),n);
+ trigger.hover=true;click(trigger);assert(dd.open);tick(3);expect("dailyDive","open",["show-modal","position-menu","guide-open","splash-launch","compose","gpu-submit"]);checkpoint("daily-open");
+ click(game);runOwnerTimers();settleClose();await Promise.resolve();tick(3);assert(!dd.open);expect("dailyDive","close",["close-cleanup","close-modal","compose","gpu-submit"]);checkpoint("daily-link-close");
+ function rawScene(type,x,y){time+=.001;return {type,isTrusted:true,isPrimary:true,pointerType:"mouse",pointerId:1,button:0,buttons:type==="pointerdown"?1:0,clientX:x,clientY:y,timeStamp:time,relatedTarget:null};}
+ const x=590.5,y=292.5;
+ let e=rawScene("pointermove",x,y);assert(rt.handlePointer(e,rt.inputIngress.receive(e,"scene")));assert(!rt.handlePointer(e,rt.inputIngress.receive(e,"scene")));tick(2);
+ const hits=rt.snapshot().hitActions;
+ for(const type of ["pointerdown","pointerup","click"]){e=rawScene(type,x,y);assert(rt.handlePointer(e,rt.inputIngress.receive(e,"scene")));}
+ tick(3);assert.equal(rt.snapshot().hitActions,hits+1);expect("journal","toggle",["action","library-advance","library-snapshot","compose","gpu-submit"]);checkpoint("journal-toggle");
+ // A new accepted action canceled by actual view lock/park has no stale submit.
+ click(button);assert(md.open);raw={w:390,h:844,dpr:2};rt.invalidateView();await settled();verifyFloor();tick(2);if(profileMode){const q=prof();assert.equal(q.pending.length,0);const dropped=q.samples.at(-1);assert.equal(dropped.kind,"mailbox");assert.equal(dropped.outcome,"canceled");assert(!JSON.stringify(q).includes("private-test-contents"));}
+ checkpoint("resize-canceled");
+ console.log("PROFILE_PARITY "+JSON.stringify(samples));console.log(JSON.stringify({sourceOnly:true,eventProfile:profileMode,samples:rows().map(x=>({kind:x.kind,action:x.action,outcome:x.outcome})),fullSlots:53,releaseQualified:false}));rt.dispose();assert.equal(uiDisposes,1);process.exit(0);
+}
 const fault=process.env.NATIVE_HOST_GUARD_FAULT;
 if(fault){
  click(button);assert(md.open);tick(2);click(elements.get("#write"));storage.fail=true;type(1,"Guarded draft");type(2,"Keep me");fields[1].focus();fields[1].setSelectionRange(1,4,"backward");
