@@ -1,0 +1,29 @@
+name: Exact G6 offline report assessment
+on:
+  push:
+    branches: [performance/g6-profile-export-assessment-jan1]
+    paths:
+      - tools/assess-g6-export.mjs
+      - tests/assess-g6-export-source.mjs
+      - .github/workflows/g6-profile-export-assessment.yml
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prove isolated diagnostic only
+        shell: bash
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor 7828befd3f7a7a09ef71d52bc876b0c5a534ff2b HEAD
+          diff -u <(printf '%s\n' .github/workflows/g6-profile-export-assessment.yml tests/assess-g6-export-source.mjs tools/assess-g6-export.mjs) <(git diff --name-only 7828befd3f7a7a09ef71d52bc876b0c5a534ff2b HEAD | sort)
+          node --check tools/assess-g6-export.mjs
+          node tests/assess-g6-export-source.mjs
