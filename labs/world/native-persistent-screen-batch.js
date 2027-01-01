@@ -7,6 +7,7 @@ import {MONITOR_TARGET,MONITOR_SIZE} from "./native-monitor-provider.js";
 import {planProjectedTarget} from "./native-projected-actor-owner.js";
 import {planNativeTargets,validateNativeTargetGroups,NATIVE_TARGET_VERTEX,NATIVE_TARGET_FRAGMENT} from "./gpu-native-target-owner.js";
 const W=514,H=191,MONITOR_PIXELS=W*H,MONITOR_BYTES=MONITOR_PIXELS*4;
+const CROP_PIXELS=monitorRegions.reduce((n,[,,w,h])=>n+w*h,0),CROP_BYTES=CROP_PIXELS*4;
 export const CRT_RESERVED=Object.freeze([133,111,80,73]);
 // physical unit <= sqrt(cap/(w*h))*min(w/1344,h/862) <= this bound;
 // backing dimension flooring and horizontal padding can only reduce it.
@@ -65,12 +66,13 @@ export function crtAtlasTexel(plan,physicalX,physicalTopY){
  demand(Number.isInteger(physicalX)&&Number.isInteger(physicalTopY)&&physicalX>=x&&physicalX<x+w&&physicalTopY>=y&&physicalTopY<y+h,"CRT sample outside support");
  return [ax+physicalX-x,H-1-ay-(physicalTopY-y)];
 }
-export function createPersistentScreenBatch(gl,image,crtSource,{hidden=()=>false,makeCanvas=(w,h)=>new OffscreenCanvas(w,h),makeProgram,now=()=>performance.now()}={}){
+export function createPersistentScreenBatch(gl,image,crtSource,{hidden=()=>false,makeCanvas=(w,h)=>new OffscreenCanvas(w,h),makeProgram,now=()=>performance.now(),cropOnly=false}={}){
  demand(image?.width===771&&image?.height===287&&crtSource?.owns&&typeof makeProgram==="function"&&typeof gl.getError==="function"&&typeof gl.isContextLost==="function","invalid bitmap, source or GL ownership");
- demand(gl.getParameter(gl.MAX_TEXTURE_SIZE)>=W,"texture limit");
+ demand(gl.getParameter(gl.MAX_TEXTURE_SIZE)>=W&&typeof cropOnly==="boolean","texture limit or private crop mode");
+ if(cropOnly)demand(CROP_PIXELS===21979&&monitorRegions.length===3,"Exact original crop support");
  let texture=null,monitorSurface=null,crtSurface=null,monitorState=null,crtState=null,closed=false,pending=null,written=false;
  let monitorProgram=null,crtProgram=null,vao=null,mu=null,cu=null;
- let allocations=0,releases=0,monitorPaints=0,crtPaints=0,monitorUploads=0,crtUploads=0,monitorBytes=0,crtBytes=0,attempts=0,commits=0,guards=0,lostChecks=0,failures=0,lastFailure=null,checks=[];
+ let allocations=0,releases=0,monitorPaints=0,crtPaints=0,monitorUploads=0,monitorTransferCalls=0,crtUploads=0,monitorBytes=0,crtBytes=0,attempts=0,commits=0,guards=0,lostChecks=0,failures=0,lastFailure=null,checks=[];
  const stat=()=>{const a=checks.slice().sort((x,y)=>x-y),at=p=>a[Math.max(0,Math.ceil(a.length*p)-1)]??0;return {samples:a.length,p50:at(.5),p95:at(.95),p99:at(.99),max:a.at(-1)??0};};
  const source=createMonitorMotion(image,{makeCanvas(w,h){demand(!monitorSurface&&w===W&&h===H&&!hidden(),"monitor source cap");const c=makeCanvas(w,h);if(c?.width!==w||c.height!==h){if(c)c.width=c.height=1;throw Error("monitor source dimensions");}return monitorSurface=c;}});
  function clearSurfaces(){if(monitorSurface){source.release();monitorSurface=null;}if(crtSurface){crtSurface.width=crtSurface.height=1;crtSurface=null;}}
@@ -111,8 +113,8 @@ export function createPersistentScreenBatch(gl,image,crtSource,{hidden=()=>false
   let plan=null,crtKey=null;if(crt){plan=planPersistentCRT(projection);crtKey=Object.freeze([crt.state.serial,...projection,...plan.rect]);}
   const monitorDirty=!!mon&&(!texture||!monitorState||monitorState.revision!==mon.revision);
   const crtDirty=!!crt&&(!texture||!crtState||!same(crtState.key,crtKey)||!crtSurface);
-  const crtWrite=!!crt&&(crtDirty||monitorDirty);
-  const token=Object.freeze({mon,crt,plan,crtKey,monitorDirty,crtDirty,crtWrite,dirty:monitorDirty||crtWrite,bytes:(monitorDirty?MONITOR_BYTES:0)+(crtWrite?plan.bytes:0)});
+  const crtWrite=!!crt&&(crtDirty||!cropOnly&&monitorDirty);
+  const token=Object.freeze({mon,crt,plan,crtKey,monitorDirty,crtDirty,crtWrite,dirty:monitorDirty||crtWrite,bytes:(monitorDirty?(cropOnly?CROP_BYTES:MONITOR_BYTES):0)+(crtWrite?plan.bytes:0)});
   pending=token;written=false;return token;
  }
  function writePlan(token,beforeTransfer=()=>{}){
@@ -133,8 +135,21 @@ export function createPersistentScreenBatch(gl,image,crtSource,{hidden=()=>false
     demand(!hidden(),"hidden before transfer");stage="GL upload";beforeTransfer();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);
     try{
      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
-     if(monitorDirty){attempts++;gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,monitorSurface);}
-     // Full monitor upload replaces every pixel; restore even a frozen CRT.
+     if(monitorDirty){
+      if(cropOnly){
+       // Proven actual WebGL2 flipped TexImageSource addressing: skipRows is
+       // measured in flipped rows. The CRT reservation is disjoint from all
+       // three original, half-texel-clamped screen regions.
+       const keys=[gl.UNPACK_ROW_LENGTH,gl.UNPACK_SKIP_PIXELS,gl.UNPACK_SKIP_ROWS],saved=keys.map(k=>gl.getParameter(k));
+       demand(saved.every(v=>v===0),"Foreign unpack subregion state");
+       try{
+        gl.pixelStorei(gl.UNPACK_ROW_LENGTH,W);
+        for(const [x,y,w,h] of monitorRegions){const bottom=H-y-h;gl.pixelStorei(gl.UNPACK_SKIP_PIXELS,x);gl.pixelStorei(gl.UNPACK_SKIP_ROWS,bottom);attempts++;gl.texSubImage2D(gl.TEXTURE_2D,0,x,bottom,w,h,gl.RGBA,gl.UNSIGNED_BYTE,monitorSurface);}
+       }finally{for(let i=0;i<keys.length;i++)gl.pixelStorei(keys[i],saved[i]);}
+      }else{attempts++;gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,monitorSurface);}
+     }
+     // Legacy full upload overwrites the CRT. Crop mode only writes the
+     // three exact disjoint monitor supports, so a frozen CRT stays resident.
      if(crtWrite){attempts++;gl.texSubImage2D(gl.TEXTURE_2D,0,...plan.upload,gl.RGBA,gl.UNSIGNED_BYTE,crtSurface);}
     }finally{gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);}
    }
@@ -147,7 +162,7 @@ export function createPersistentScreenBatch(gl,image,crtSource,{hidden=()=>false
   demand(!closed&&token===pending&&written,"unverified pending screen commit");
   const {mon,crt,plan,crtKey,monitorDirty,crtDirty,crtWrite,dirty}=token;
   // Only pure metadata/counter publication after the shared guard.
-  if(monitorDirty){monitorPaints++;monitorUploads++;monitorBytes+=MONITOR_BYTES;}
+  if(monitorDirty){monitorPaints++;monitorUploads++;monitorTransferCalls+=cropOnly?3:1;monitorBytes+=cropOnly?CROP_BYTES:MONITOR_BYTES;}
   if(crtDirty)crtPaints++;
   if(crtWrite){crtUploads++;crtBytes+=plan.bytes;}
   monitorState=mon;crtState=crt?{key:crtKey,command:crt,plan}:null;if(dirty)commits++;pending=null;written=false;
@@ -176,5 +191,5 @@ export function createPersistentScreenBatch(gl,image,crtSource,{hidden=()=>false
   bind(crtProgram);const [x,y,w,h]=crtState.plan.rect,[ax,ay]=crtState.plan.atlas;
   gl.uniform2f(cu.uSize,width,height);gl.uniform2f(cu.uOrigin,x,y);gl.uniform2f(cu.uExtent,w,h);gl.uniform2i(cu.uStart,x,y);gl.uniform2i(cu.uAtlas,ax,ay);gl.uniform1i(cu.uHeight,height);gl.drawArrays(gl.TRIANGLES,0,6);
  }
- return Object.freeze({prepare,planFrame,writePlan,readyPlan,commitPlan,abortPlan,guardBatch:guard,sampleMonitor,sampleCRT,park,dispose,snapshot:()=>({textureCount:texture?1:0,allocatedPixels:texture?MONITOR_PIXELS:0,monitorSourcePixels:monitorSurface?MONITOR_PIXELS:0,crtSourcePixels:crtSurface?crtSurface.width*crtSurface.height:0,monitorRevision:pending?null:monitorState?.revision??null,crtSerial:pending?null:crtState?.command.state.serial??null,allocations,releases,monitorPaints,crtPaints,monitorUploads,crtUploads,monitorBytes,crtBytes,attempts,commits,guards,lostChecks,failures,lastFailure,cpuGuardCheckMs:stat(),qualified:false})});
+ return Object.freeze({prepare,planFrame,writePlan,readyPlan,commitPlan,abortPlan,guardBatch:guard,sampleMonitor,sampleCRT,park,dispose,snapshot:()=>({textureCount:texture?1:0,allocatedPixels:texture?MONITOR_PIXELS:0,monitorSourcePixels:monitorSurface?MONITOR_PIXELS:0,crtSourcePixels:crtSurface?crtSurface.width*crtSurface.height:0,monitorRevision:pending?null:monitorState?.revision??null,crtSerial:pending?null:crtState?.command.state.serial??null,allocations,releases,monitorPaints,crtPaints,monitorUploads,monitorTransferCalls,crtUploads,monitorBytes,crtBytes,cropOnly,attempts,commits,guards,lostChecks,failures,lastFailure,cpuGuardCheckMs:stat(),qualified:false})});
 }
