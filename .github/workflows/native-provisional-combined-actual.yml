@@ -39,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        gate: [puppy, combined]
+        gate: [puppy, combined, cat-recovery]
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
@@ -59,6 +59,8 @@ jobs:
           python -m playwright install chromium
           if test "${{ matrix.gate }}" = puppy; then
             python -u tools/world_native_puppy_actual.py _combined-stage _evidence
+          elif test "${{ matrix.gate }}" = cat-recovery; then
+            python -u tools/world_native_cat_recovery_combined.py _combined-stage _evidence
           else
             python -u tools/world_native_provisional_combined.py _combined-stage _evidence
           fi

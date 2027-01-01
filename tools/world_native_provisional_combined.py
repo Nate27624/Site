@@ -69,7 +69,7 @@ try:
      pet("catLeft")
      p.screenshot(path=str(out/"cat-return.png"))
      # Both mugs need original typed arm/cup, not merely hit counter.
-     for name,point in [("left",[463.5,450]),("right",[550.5,450])]:
+     for name,point in [("left",[463.5,449.5]),("right",[550.5,449.5])]:
       hit(point);wait("q.rooms['player-room']?.state?.state?.sipPose?.name===arg",name)
       record("mug "+name);wait("!q.rooms['player-room']?.state?.state?.sipPose")
      hit([896,631]);wait("q.sourceState.source.serial>=1 && q.sourceState.source.pose.hop>.04")
@@ -83,17 +83,18 @@ try:
      hit([590.5,292.5]);wait("q.rooms.library?.state?.state?.events>=1")
      record("journal flip")
      # Real trusted keyboard activation of the original protected scene button.
-     p.locator(".world-cat-action").press("Enter")
-     wait("q.host.arbiter.owner==='mailbox'");record("mailbox open")
-     p.keyboard.press("Escape");wait("q.host.arbiter.owner===null");record("mailbox close")
+     move([736.5,681.5],True)
+     wait("q.host.arbiter.owner==='mailbox'");record("mailbox scene open")
+     p.keyboard.press("Escape");wait("q.host.arbiter.owner===null && !q.host.arbiter.blocksScene");record("mailbox close")
+     p.locator(".world-cat-action").press("Enter");wait("q.host.arbiter.owner==='mailbox'");record("mailbox keyboard open");p.keyboard.press("Escape");wait("q.host.arbiter.owner===null && !q.host.arbiter.blocksScene");record("mailbox keyboard close")
      trigger=p.locator("#daily-deep-dive .trigger");trigger.click(timeout=15000)
      wait("q.host.arbiter.owner==='dailyDive'");record("Daily Dive open")
-     p.keyboard.press("Escape");wait("q.host.arbiter.owner===null");record("Daily Dive close")
-     # Observe known-held cursor & exhaust against exact user locations. They
-     # must not qualify until actual integrated source is certified separately.
-     row["pendingCursor"]=[]
-     for point in [[335,394],[335,419],[375,419],[615,419]]:
-      n=check()["runtime"]["submitted"];move(point);wait("q.runtime.submitted>arg",n);s=summarize(check());row["pendingCursor"].append({"point":point,"cursor":s["cursor"],"rider":s["ordinary"]})
+     p.keyboard.press("Escape");wait("q.host.arbiter.owner===null && !q.host.arbiter.blocksScene");record("Daily Dive close");move([660,570]);wait("q.rooms['player-room']?.state?.avatarPresented===true");record("Daily fresh pointer return")
+     # Exact user-reported cursor regressions must pass on this combined candidate.
+     row["cursorChecks"]=[]
+     for point in [[335,394],[335,419],[375,419],[615,419],[896,631]]:
+      n=check()["runtime"]["submitted"];move(point);wait("q.runtime.submitted>arg && q.rooms['player-room']?.state?.avatarPresented===true",n);s=check();v=s["view"];csscur=p.evaluate("p=>getComputedStyle(document.elementFromPoint(p[0],p[1])).cursor",[v["left"]+point[0]*v["unit"],v["top"]+point[1]*v["unit"]]);state=s["rooms"]["player-room"]["state"];need(csscur=="none" and state["state"]["riders"]==1 and state["avatarPresented"],"custom cursor visible and exactly one rider "+str(point));row["cursorChecks"].append({"point":point,"cursor":csscur,"riders":state["state"]["riders"],"depth":state["state"]["depthIds"]})
+     save();record("custom pointer over couch and active puppy")
      row["pendingExhaust"]=[]
      for point in [[230,300],[290,300],[360,300],[440,300],[520,300],[600,300]]:
       move(point);row["pendingExhaust"].append({"point":point,"commands":snap()["commands"]})
@@ -105,12 +106,6 @@ try:
      except PWTimeout:row["visibility"]={"actual":False,"reason":"Hosted visible Windows page did not become hidden"}
      p.bring_to_front();other.close()
      if row["visibility"]["actual"]:wait("!document.hidden && q.host.phase==='open' && !q.runtime.viewAuthority.inputLocked");record("real tab return")
-     # Genuine WebGL loss, restore and further actual action.
-     q=check();count=q["runtime"]["recoveryCount"];serial=q["sourceState"]["source"]["serial"]
-     p.evaluate("__COMBINED.lose()");p.wait_for_function("__COMBINED.snapshot().runtime.status==='context-lost'",timeout=20000)
-     p.evaluate("__COMBINED.restore()")
-     p.wait_for_function("n=>{const q=__COMBINED.snapshot();return q.runtime.status==='ready'&&q.runtime.recoveryCount>n&&q.host.phase==='open';}",arg=count,timeout=90000)
-     q=record("real context restored");need(q["sourceState"]["source"]["serial"]==serial,"Puppy room not preserved")
      pet("sofaRight")
     else:need(row.get("throttledOverrun"),"Real CPU-throttled pet did not witness observational overrun")
     record("final")
