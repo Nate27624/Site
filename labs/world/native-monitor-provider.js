@@ -12,6 +12,7 @@ export const MONITOR_SOURCE_SIZE=Object.freeze([771,287]);
 export const MONITOR_SOURCE_SHA="37bb7fcfc6e94d6186592321972b5a2440eab5ae8fb34829a6590c00b2ecea82";
 export const MONITOR_SLOT="effect:desk-monitors";
 export const MONITOR_CAPABILITIES=Object.freeze(["sprite","shape","native-target-group","native-target-reuse-multiple-outputs","native-target-local-stencil","native-linear-gradient"]);
+export const MONITOR_RASTER_CAPABILITIES=Object.freeze(["sprite","native-target-group","native-target-reuse-multiple-outputs","native-monitor-raster"]);
 export const MONITOR_ASSETS=Object.freeze(["worldMap","deskMonitors"]);
 export const MONITOR_MAX_TARGET_COMMANDS=128;
 const freeze=Object.freeze;
@@ -90,17 +91,17 @@ export function monitorTargetCommands(t,activation=-10){
  return freeze(out);
 }
 const outputBoxes=freeze(monitorRegions.map(([x,y,w,h])=>freeze([monitorBox[0]+x*monitorBox[2]/MONITOR_SIZE[0],monitorBox[1]+y*monitorBox[3]/MONITOR_SIZE[1],w*monitorBox[2]/MONITOR_SIZE[0],h*monitorBox[3]/MONITOR_SIZE[1]])));
-function targetOutputs(commands,revision){
+function targetOutputs(commands,revision,rasterPose=null){
  return freeze(monitorRegions.map((source,i)=>freeze({
-  kind:"native-target-group",key:MONITOR_TARGET,revision,size:MONITOR_SIZE,width:MONITOR_SIZE[0],height:MONITOR_SIZE[1],stencil:true,commands,
+  kind:"native-target-group",key:MONITOR_TARGET,revision,size:MONITOR_SIZE,width:MONITOR_SIZE[0],height:MONITOR_SIZE[1],stencil:!rasterPose,commands,...(rasterPose?{rasterPose}:{}),
   source,quad:freeze(rectQuad(outputBoxes[i])),alpha:1,parentLocal:null,painterSlot:MONITOR_SLOT
  })));
 }
 // Original c75 controller cadence: force first/activation/reduced transition,
 // then sample changed floor(t*15) at actual shared time (not rounded phase).
-export function createMonitorNativeController(map,{capabilities,textureSizes}={}){
+export function createMonitorNativeController(map,{capabilities,textureSizes,raster=false}={}){
  if(!map?.monitorMotion||JSON.stringify(textureSizes?.deskMonitors)!==JSON.stringify(MONITOR_SOURCE_SIZE))throw Error("Missing exact c75 monitor texture/map");
- const caps=new Set(capabilities);for(const k of MONITOR_CAPABILITIES)if(!caps.has(k))throw Error("HOLD missing monitor native capability "+k);
+ const caps=new Set(capabilities);for(const k of raster?MONITOR_RASTER_CAPABILITIES:MONITOR_CAPABILITIES)if(!caps.has(k))throw Error("HOLD missing monitor native capability "+k);
  let activation=-10,revision=0,lastStill=null,lastKey=null,force=true,latest=null,lastTime=null;
  function update(clock){
   if(clock.visible!==true)throw Error("Hidden native monitor update");
@@ -109,7 +110,7 @@ export function createMonitorNativeController(map,{capabilities,textureSizes}={}
   if(!changed)return latest;
   lastStill=still;lastKey=key;force=false;
   if(still){latest=freeze({commands:freeze([]),inactive:"original-reduced-monitor-static"});return latest;}
-  latest=freeze({commands:targetOutputs(monitorTargetCommands(t,activation),++revision)});return latest;
+  latest=freeze({commands:raster?targetOutputs(freeze([]),++revision,freeze({t,activation})):targetOutputs(monitorTargetCommands(t,activation),++revision)});return latest;
  }
  function activate(t,still){if(still)return false;if(!Number.isFinite(t)||lastTime!==null&&t<lastTime)throw Error("Invalid monitor activation clock");activation=t;force=true;return true;}
  return {update,activate,hit:(x,y)=>monitorHit(x,y),snapshot:()=>freeze({revision,activation,still:lastStill,latest})};
@@ -117,11 +118,11 @@ export function createMonitorNativeController(map,{capabilities,textureSizes}={}
 // Plug into native-world-runtime: all author work occurs in initialize/advance,
 // never draw. Registry owns the exact verified source texture; target owner
 // must render once/revision and sample three crops, no per-crop redraw.
-export function nativeMonitorBindings(owner="desk-monitor"){
- return freeze({effect:freeze({owner,requires:MONITOR_CAPABILITIES,assetKeys:MONITOR_ASSETS,maxCommands:MONITOR_MAX_TARGET_COMMANDS+3}),route:freeze({owner,assetKeys:freeze(["worldMap"])})});
+export function nativeMonitorBindings(owner="desk-monitor",{raster=false}={}){
+ return freeze({effect:freeze({owner,requires:raster?MONITOR_RASTER_CAPABILITIES:MONITOR_CAPABILITIES,assetKeys:MONITOR_ASSETS,maxCommands:raster?3:MONITOR_MAX_TARGET_COMMANDS+3}),route:freeze({owner,assetKeys:freeze(["worldMap"])})});
 }
-export function createMonitorRoomOwner({map,assets,capabilities}){
- const actor=createMonitorNativeController(map,{capabilities,textureSizes:assets.textureSizes});
+export function createMonitorRoomOwner({map,assets,capabilities,raster=false}){
+ const actor=createMonitorNativeController(map,{capabilities,textureSizes:assets.textureSizes,raster});
  let latest=null,reduced=false;
  const advance=({clock})=>{latest=actor.update(clock);reduced=clock.reduced;};
  return {initialize:advance,advance,wantsFrame:()=>!reduced,

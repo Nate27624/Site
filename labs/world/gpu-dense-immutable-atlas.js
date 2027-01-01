@@ -386,11 +386,11 @@ const layout=[
   ]
  ]
 ];
-export function planDenseImmutableTexturePages(sizes,{maxDim=4096,maxPixels=20_000_000,maxPages=2,includeBlossom=false}={}){
+export function planDenseImmutableTexturePages(sizes,{maxDim=4096,maxPixels=20_000_000,maxPages=2,includeBlossom=false,includeMonitor=false}={}){
  const gutter=2,locations=new Map(),seen=new Set(),pages=[];
- if(!sizes||typeof sizes!=="object"||Object.keys(sizes).length!==(includeBlossom?54:53)||maxPages<2)throw Error("Dense immutable texture catalog mismatch");
+ if(!sizes||typeof sizes!=="object"||Object.keys(sizes).length!==(includeMonitor?55:includeBlossom?54:53)||includeMonitor&&!includeBlossom||maxPages<2)throw Error("Dense immutable texture catalog mismatch");
  let sourcePixels=0;
- const selected=includeBlossom?[layout[0],[layout[1][0],2846,[...layout[1][2],["branches",0,2503,503,343]]]]:layout;
+ const selected=includeBlossom?[layout[0],[layout[1][0],2846,[...layout[1][2],["branches",0,2503,503,343],...(includeMonitor?[["deskMonitors",503,2503,775,291]]:[])]]]:layout;
  for(const [width,height,entries] of selected){
   if(width>maxDim||height>maxDim)throw Error("Dense immutable atlas dimension limit");
   const slots=new Map();

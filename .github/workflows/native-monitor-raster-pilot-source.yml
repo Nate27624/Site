@@ -1,0 +1,36 @@
+name: Optional fixed original monitor raster pilot source gate
+on:
+  push:
+    branches: [performance/native-monitor-raster-pilot-jan1]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Original source, strict bounded ownership and existing source gates
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir _monitor-raster-source
+          test "$(git rev-parse HEAD^)" = "858be798295d23e6b896ea8d1d8073e6b79a16a0"
+          test "$(git rev-parse HEAD:labs/world/monitor-motion.js)" = "$(git rev-parse HEAD^:labs/world/monitor-motion.js)"
+          git rev-parse HEAD HEAD^{tree} | tee _monitor-raster-source/source.txt
+          for f in labs/world/{native-multi-region,native-world-runtime,native-asset-registry,native-monitor-provider,native-monitor-raster,gpu-native-target-owner,gpu-dense-immutable-atlas,gpu-packed-backend}.js tests/native-monitor-raster-{pilot-source,lifecycle}.mjs; do node --check "$f"; done
+          for test in tests/native-world-runtime.mjs labs/world/native-input-delivery.test.mjs tests/native-multi-region.mjs tests/native-projected-cat-ui-assembly.mjs tests/native-projected-cat-ui-mug-assembly.mjs tests/native-library-assembly.mjs tests/native-pond-assembly-source.mjs tests/native-coherent-additive-source.mjs tests/native-original-atlas-coherent-source.mjs tests/native-dense-immutable-atlas-source.mjs tests/native-original-ambient-source.mjs tests/native-static-tree-locator-source.mjs tests/native-library-mark-support-source.mjs tests/native-tree-library-combined-source.mjs tests/native-monitor-provider-source.mjs tests/native-monitor-raster-lifecycle.mjs tests/native-monitor-raster-pilot-source.mjs; do
+            node "$test" | tee "_monitor-raster-source/$(basename "$test").txt"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-monitor-raster-pilot-source
+          path: _monitor-raster-source/
+          if-no-files-found: warn

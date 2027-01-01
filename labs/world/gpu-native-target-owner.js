@@ -39,8 +39,8 @@ export function planNativeTargets(specs,{maxPixels=450000,maxTargets=8,maxDim=20
  if(!specs||typeof specs!=="object"||Array.isArray(specs)||![maxPixels,maxTargets,maxDim,maxCommands,maxPixelsWithStencil].every(positiveInt))throw Error("Invalid native target budget");
  const table=new Map();let pixels=0,stencilPixels=0;
  for(const [key,s] of Object.entries(specs)){
-  if(!key||!s||!positiveInt(s.width)||!positiveInt(s.height)||s.width>maxDim||s.height>maxDim||s.stencil!==undefined&&typeof s.stencil!=="boolean")throw Error("Invalid native target spec "+key);
-  const shape=Object.freeze({width:s.width,height:s.height,stencil:!!s.stencil});
+  if(!key||!s||!positiveInt(s.width)||!positiveInt(s.height)||s.width>maxDim||s.height>maxDim||s.stencil!==undefined&&typeof s.stencil!=="boolean"||s.raster!==undefined&&typeof s.raster!=="boolean"||s.raster&&(key!=="desk-monitors-target"||s.width!==514||s.height!==191||s.stencil))throw Error("Invalid native target spec "+key);
+  const shape=Object.freeze({width:s.width,height:s.height,stencil:!!s.stencil,...(s.raster?{raster:true}:{})});
   pixels+=shape.width*shape.height;if(shape.stencil)stencilPixels+=shape.width*shape.height;table.set(key,shape);
  }
  if(table.size>maxTargets||pixels>maxPixels||stencilPixels>maxPixelsWithStencil)throw Error("Native target residency budget exceeded");
@@ -56,22 +56,24 @@ export function validateNativeTargetGroups(groups,plan,cache=new Map(),validateL
      g.size===undefined&&(g.width===undefined||g.height===undefined))throw Error("Unpinned native target resolution");
   if(typeof g.revision!=="string"&&!Number.isFinite(g.revision)||g.revision==="")throw Error("Invalid native target revision");
   if(!Array.isArray(g.commands)||g.commands.length>plan.maxCommands||g.commands.some(c=>!c||!allowedLocal(c)))throw Error("HOLD unsupported local target primitive");
+  if(spec.raster?(!g.rasterPose||!Object.isFrozen(g.rasterPose)||!Number.isFinite(g.rasterPose.t)||g.rasterPose.t<0||!Number.isFinite(g.rasterPose.activation)||g.rasterPose.activation>g.rasterPose.t||g.commands.length!==0||g.stencil!==false||!positiveInt(g.revision)):g.rasterPose!==undefined)throw Error("Unpinned original monitor raster descriptor");
   if(g.commands.some(scope)&&!spec.stencil)throw Error("HOLD target has no local stencil attachment");
   const [x,y,w,h]=g.source??[];
   if(!finite(g.source)||g.source.length!==4||x<0||y<0||w<1||h<1||x+w>spec.width||y+h>spec.height||
      !affine(g.quad)||!Number.isFinite(g.alpha)||g.alpha<0||g.alpha>1||
      g.parentLocal!=null&&!affine(g.parentLocal))throw Error("Invalid native target crop/affine/alpha");
   const same=seen.get(g.key);
-  if(same&&(same.revision!==g.revision||same.commands!==g.commands))throw Error("Conflicting target outputs in one frame");
+  if(same&&(same.revision!==g.revision||same.commands!==g.commands||same.rasterPose!==g.rasterPose))throw Error("Conflicting target outputs in one frame");
   const prior=cache.get(g.key);
-  if(prior?.revision===g.revision&&prior.commands!==g.commands)throw Error("Changed commands with unchanged target revision");
-  if(!same){seen.set(g.key,g);children+=g.commands.length;if(prior?.revision!==g.revision)validateLocal(g.commands,spec)}
+  if(prior?.revision===g.revision&&(prior.commands!==g.commands||prior.rasterPose!==g.rasterPose))throw Error("Changed commands with unchanged target revision");
+  if(!same){seen.set(g.key,g);children+=g.commands.length;if(prior?.revision!==g.revision&&!spec.raster)validateLocal(g.commands,spec)}
  }
  if(children>plan.maxCommands)throw Error("Native local target frame capacity");
  return {seen,children};
 }
-export function createNativeTargetOwner(gl,specs,{hidden=()=>false,validateLocal=()=>{},maxPixels,maxTargets,maxDim,maxCommands,maxPixelsWithStencil}={}){
+export function createNativeTargetOwner(gl,specs,{hidden=()=>false,validateLocal=()=>{},maxPixels,maxTargets,maxDim,maxCommands,maxPixelsWithStencil,monitorRaster=null}={}){
  const plan=planNativeTargets(specs,{maxPixels,maxTargets,maxDim:Math.min(maxDim??2048,gl.getParameter(gl.MAX_TEXTURE_SIZE)),maxCommands,maxPixelsWithStencil});
+ if(!!monitorRaster!==!!plan.table.get("desk-monitors-target")?.raster)throw Error("HOLD monitor raster owner/spec mismatch");
  const cache=new Map();let program=null,vao=null,uniforms=null,closed=false,builds=0,reuses=0,draws=0,allocations=0,released=0,residentPixels=0;
  function remove(target){
   if(target.stencil)gl.deleteRenderbuffer(target.stencil);
@@ -79,7 +81,7 @@ export function createNativeTargetOwner(gl,specs,{hidden=()=>false,validateLocal
   if(target.tex)gl.deleteTexture(target.tex);
   if(target.resident){residentPixels-=target.width*target.height;released++}
  }
- function park(){for(const v of cache.values())remove(v);cache.clear()}
+ function park(){for(const v of cache.values())remove(v);cache.clear();monitorRaster?.park()}
  function dispose(){if(closed)return;park();if(vao)gl.deleteVertexArray(vao);if(program)gl.deleteProgram(program);vao=program=null;closed=true}
  try{
   program=createSceneProgram(gl,NATIVE_TARGET_VERTEX,NATIVE_TARGET_FRAGMENT);vao=gl.createVertexArray();
@@ -91,11 +93,12 @@ export function createNativeTargetOwner(gl,specs,{hidden=()=>false,validateLocal
  function allocate(key){
   const spec=plan.table.get(key),target={width:spec.width,height:spec.height,tex:null,fbo:null,stencil:null,resident:false,revision:null,commands:null};
   try{
-   target.tex=gl.createTexture();target.fbo=gl.createFramebuffer();if(!target.tex||!target.fbo)throw Error("Native target FBO allocation");
+   target.tex=gl.createTexture();if(!spec.raster)target.fbo=gl.createFramebuffer();if(!target.tex||!spec.raster&&!target.fbo)throw Error("Native target FBO allocation");
    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,target.tex);
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,spec.width,spec.height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
    for(const p of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,p,gl.LINEAR);
    for(const p of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,p,gl.CLAMP_TO_EDGE);
+   if(spec.raster){target.resident=true;residentPixels+=spec.width*spec.height;allocations++;return target;}
    gl.bindFramebuffer(gl.FRAMEBUFFER,target.fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,target.tex,0);
    if(spec.stencil){
     target.stencil=gl.createRenderbuffer();if(!target.stencil)throw Error("Native target stencil allocation");
@@ -117,11 +120,12 @@ export function createNativeTargetOwner(gl,specs,{hidden=()=>false,validateLocal
   let touched=false;
   try{
    // A missing actor has no resident target; no hidden/reduced stale alpha plane.
-   for(const [key,v] of cache)if(!seen.has(key)){touched=true;remove(v);cache.delete(key)}
+   for(const [key,v] of cache)if(!seen.has(key)){touched=true;remove(v);cache.delete(key);if(plan.table.get(key).raster)monitorRaster.park()}
    for(const [key,g] of seen){
     if(hidden()){touched=true;park();return false}
     let v=cache.get(key);if(v?.revision===g.revision){reuses++;continue}
     touched=true;if(!v){v=allocate(key);cache.set(key,v)}
+    if(plan.table.get(key).raster){monitorRaster.paint(v.tex,g.rasterPose);v.revision=g.revision;v.commands=g.commands;v.rasterPose=g.rasterPose;builds++;continue}
     // Never sample the texture while rendering its framebuffer.
     gl.bindTexture(gl.TEXTURE_2D,null);gl.bindFramebuffer(gl.FRAMEBUFFER,v.fbo);
     gl.viewport(0,0,v.width,v.height);gl.disable(gl.SCISSOR_TEST);gl.disable(gl.STENCIL_TEST);gl.disable(gl.DEPTH_TEST);gl.colorMask(true,true,true,true);
@@ -136,7 +140,7 @@ export function createNativeTargetOwner(gl,specs,{hidden=()=>false,validateLocal
  }
  function sample(g,projection,width,height){
   if(closed||hidden())throw Error("Native target not visible");
-  const v=cache.get(g.key);if(!v||v.revision!==g.revision||v.commands!==g.commands)throw Error("Native target revision not prepared");
+  const v=cache.get(g.key);if(!v||v.revision!==g.revision||(v.commands!==g.commands||v.rasterPose!==g.rasterPose))throw Error("Native target revision not prepared");
   if(!finite(projection)||projection.length!==4||projection[0]<=0||projection[1]<=0||!positiveInt(width)||!positiveInt(height))throw Error("Invalid target projection");
   const [sx,sy,ox,oy]=projection,q=g.quad,p=g.parentLocal??[0,0,1,0,0,1,1,1];
   // Preserve current parent stencil/scissor/framebuffer. Draw only in its
@@ -151,6 +155,6 @@ export function createNativeTargetOwner(gl,specs,{hidden=()=>false,validateLocal
  // Borrowed texture for alpha-only consumers; caller owns its ordering/binding,
  // never deletes it. Handle valid only until park, next absent actor or dispose.
  function borrow(key,revision){const v=cache.get(key);if(!v||v.revision!==revision||closed||hidden())throw Error("Native alpha target revision unavailable");return {texture:v.tex,width:v.width,height:v.height,origin:"bottom-left",premultiplied:true}}
- return {capabilities:Object.freeze(["native-target-group","native-target-reuse-multiple-outputs",...(plan.stencilPixels?["native-target-local-stencil"]:[])]),rasterQualified:false,plan,
-  prepare,sample,borrow,park,dispose,snapshot:()=>({builds,reuses,draws,allocations,released,residentPixels,targetCount:cache.size,cpuPixelUploads:0,cpuReadbacks:0,closed})};
+ return {capabilities:Object.freeze(["native-target-group","native-target-reuse-multiple-outputs",...(plan.stencilPixels?["native-target-local-stencil"]:[]),...(monitorRaster?["native-monitor-raster"]:[])]),rasterQualified:false,plan,
+  prepare,sample,borrow,park,dispose,snapshot:()=>({builds,reuses,draws,allocations,released,residentPixels,targetCount:cache.size,cpuPixelUploads:monitorRaster?.snapshot().uploads??0,cpuReadbacks:0,...(monitorRaster?{monitorRaster:monitorRaster.snapshot()}:{}),closed})};
 }
