@@ -6,7 +6,9 @@ const need=(v,s)=>{if(!v)throw Error("Native UI host: "+s);};
 export function createNativeUiHostCoordinator({makeArbiter,eventClock=()=>performance.now(),admission,onHold=()=>{},acceptGuard}){
  need(typeof makeArbiter==="function"&&typeof acceptGuard==="function"&&["available","stage","mailbox","acceptedMotion"].every(k=>typeof admission?.[k]==="function"),"missing private ingress/guard");
  let publication=null,releaseToken=null,mail=null,daily=null,epoch=-1,phase="initial",ticket=null,queued=false,quiesced=false,layoutKey=null,layoutBox=null,lastFloor=-Infinity,terminal=false,disposed=false,layoutCount=0,publications=0;
- const arbiter=makeArbiter({viewSuspension:true,requireHostRelease:true,eventClock,authorizeHostPublication:(token,witness,e)=>phase==="sealing"&&token===releaseToken&&witness===publication&&e===epoch&&!!publication});
+ const motionSeen=new WeakSet();
+ const guardedEventClock=()=>{const at=eventClock();return Number.isFinite(at)&&at>=lastFloor?at:NaN;};
+ const arbiter=makeArbiter({viewSuspension:true,requireHostRelease:true,eventClock:guardedEventClock,authorizeHostPublication:(token,witness,e)=>phase==="sealing"&&token===releaseToken&&witness===publication&&e===epoch&&!!publication});
  const ap=arbiter.viewSuspension;
  const available=()=>!disposed&&!terminal&&phase==="open"&&ap.hostInputAllowed()&&admission.available()===true;
  const ownerPorts={authorizeViewRelease:(token,e)=>ap.ownsCommittedAuthority(token,e),hostInputAllowed:ap.hostInputAllowed,hostInputFloor:ap.hostInputFloor,onViewReadinessChange:notify,onViewTerminalHold:()=>hold("Owner terminal hold")};
@@ -54,13 +56,15 @@ export function createNativeUiHostCoordinator({makeArbiter,eventClock=()=>perfor
    need(mail.releasePrepared(mt,releaseToken)&&daily.releasePrepared(dt,releaseToken),"owner release");
    need(daily.startCommittedGuide(dt)&&mail.sealPrepared(mt)&&daily.sealPrepared(dt),"owner seal");
    publication=F({epoch});need(ap.publishHostRelease(releaseToken,publication),"host publish");
-   const floor=ap.hostInputFloor(epoch),now=eventClock();need(Number.isFinite(floor)&&Number.isFinite(now)&&floor>=lastFloor&&floor<=now,"final host receipt floor");
+   // The arbiter already sampled the finite monotonic event clock before
+   // opening its gate; no external callback runs after final publication.
+   const floor=ap.hostInputFloor(epoch);need(Number.isFinite(floor)&&floor>=lastFloor,"final host receipt floor");
    lastFloor=floor;publication=releaseToken=null;publications++;phase="open";return true;
   }catch(e){return hold(e);}
  }
  function stage(e){return available()&&admission.stage(e)===true;}
  function mailboxEvent(e){return available()&&admission.mailbox(e)===true;}
- function committedMotion(e,authority){return available()&&authority===ap.inputAuthority()&&ap.admitInput(authority,e)&&admission.acceptedMotion(e)===true;}
+ function committedMotion(e,authority){if(!available()||!e||motionSeen.has(e)||authority!==ap.inputAuthority()||!ap.admitInput(authority,e)||admission.acceptedMotion(e)!==true)return false;motionSeen.add(e);return true;}
  function noteCommittedMotion(e){return available()&&daily.noteCommittedWorldMotion(e,ap.inputAuthority())===true;}
  function dispose(){disposed=true;ticket=null;publication=releaseToken=null;}
  return F({arbiter,ownerPorts,attach,available,canSuspend,quiesce,suspend,layout,resume,hold,stage,mailboxEvent,committedMotion,noteCommittedMotion,dispose,ownerRecoveryAllowed:()=>!terminal&&phase==="locked",finalPublicationFloor:()=>phase==="open"&&!terminal?lastFloor:null,snapshot:()=>F({phase,epoch,terminal,layoutCount,publications,finalFloor:phase==="open"?lastFloor:null,arbiter:ap.snapshot(),mail:mail?.snapshot(),daily:daily?.snapshot()})});
