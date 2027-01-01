@@ -2,13 +2,13 @@
   "schema": "realm-qualification-evidence-v1",
   "purpose": "Unpublished evidence catalog. Correctness and hosted proxy measurements do not qualify physical Windows performance. No deployment authorization.",
   "preferred": {
-    "commit": "7828befd3f7a7a09ef71d52bc876b0c5a534ff2b",
-    "tree": "418bd25e62fb04d57046991e2022e28298cb1d8b",
-    "stageArtifact": 18410012609,
-    "stageManifestSHA256": "5b8b1562b09a961c3d2087d4fec4668b89b40836c528b7838ebeeca83b6ae3c0",
-    "stageArtifactSHA256": "0e031b46ef180a4b6c22a90e7faa48109f9fb2fe088f1e04551cc69175ac49b8",
-    "scope": "Five reported G5 regressions plus original beanbag and greenhouse seating. Hardware-only normal entry; optional profile=1.",
-    "publication": "unpublished",
+    "commit": "607ee5a03b0454346e5adce69d3cf59b968f63d5",
+    "tree": "4eb9d0fb0820eb7d36d478295e0e3e1c5750be8c",
+    "stageArtifact": 18432595595,
+    "stageManifestSHA256": "e98a84058533a1e46498b3e9feddead318b4e1defe6b40936c4ce77cd595857d",
+    "stageArtifactSHA256": "77b854001b4d1048b5ca8e2d275597b07e1936ea8e632ce154a5c5ac89ff9b3b",
+    "scope": "Previous frozen scoped G6 plus two-file browser history lifecycle correction; normal hardware-only entry; optional profile=1.",
+    "publication": "unpublished; user's separate-test choice pending",
     "physicalWindows60FPS": false,
     "physicalTenTabParking": false,
     "fullWorld": false
@@ -93,7 +93,31 @@
         "id": 18431061713,
         "sha256": "a42e565220de077bb798cd208aba4cdffdf619670d9da2fb4ae2021ca1439e8a"
       },
-      "decision": "Separate exact candidate pending normal packaging and restored-interaction gate; no promotion or publication."
+      "decision": "Eligible scoped separate test candidate, not published or production-qualified. Previous frozen G6 targeted checks remain evidence for unchanged source.",
+      "headedWindows": {
+        "run": 53216463954,
+        "job": 164796944604,
+        "artifact": 18430789588,
+        "sha256": "d75b42f1ca7550c19664a30e40777c3a15fb3f51aade34810fd3d923a6278455",
+        "scope": "Two real persisted warm returns; same tab/counters, zero observed parked work, first guarded CPU submission36.9 and138.4ms, no page errors. Hosted software graphics proxy."
+      },
+      "postRestore": {
+        "run": 53216553845,
+        "artifact": 18432821079,
+        "sha256": "a74cf4e82a54a2e95c61653c33cb9ca7656357d6499baf8c4c19056e12e6e475",
+        "scope": "cat pet/depart, dog hop, portal opening/expiry, couch cursor and Daily Dive after two genuine cached returns; actual hosted Linux browser."
+      },
+      "package": {
+        "run": 53216463954,
+        "guard": "pass",
+        "additive": "pass: old 2142 paths exact and prospective101 only; no deploy",
+        "artifact": 18432595595
+      }
+    },
+    "tenTabHeaded": {
+      "run": 53216744384,
+      "status": "pending",
+      "scope": "Actual headed hosted Windows/Linux, ten loaded opted-in native tabs; no physical GPU claim."
     }
   },
   "heldExperiments": [
@@ -173,5 +197,17 @@
       "compare real physical Windows and Mac rather than software-host timing as proof"
     ],
     "noPromotion": "Existing G5 and homepage preserved; separate test only with user choice."
+  },
+  "previousPreferred": {
+    "commit": "7828befd3f7a7a09ef71d52bc876b0c5a534ff2b",
+    "tree": "418bd25e62fb04d57046991e2022e28298cb1d8b",
+    "stageArtifact": 18410012609,
+    "stageManifestSHA256": "5b8b1562b09a961c3d2087d4fec4668b89b40836c528b7838ebeeca83b6ae3c0",
+    "stageArtifactSHA256": "0e031b46ef180a4b6c22a90e7faa48109f9fb2fe088f1e04551cc69175ac49b8",
+    "scope": "Five reported G5 regressions plus original beanbag and greenhouse seating. Hardware-only normal entry; optional profile=1.",
+    "publication": "unpublished",
+    "physicalWindows60FPS": false,
+    "physicalTenTabParking": false,
+    "fullWorld": false
   }
 }
