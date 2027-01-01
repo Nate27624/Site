@@ -38,7 +38,7 @@ async function registry(authority,generation,owner=null,{detach=true}={}){
   fetchBytes:async url=>{const path=new URL(url).pathname.slice("/stage/".length);return path==="manifest.json"?new Uint8Array(manifestRaw):read(path);},
   decode:async (bytes,path)=>{assert.equal(path,"test/puppy.png");assert.equal(hash(bytes),PUPPY_SOURCE_SHA);const im={width:80,height:65,closes:0,close(){this.closes++;events.push("close-"+generation);}};bitmaps.push(im);return im;}
  });
- const capabilities=["sprite",PUPPY_SOURCE_CAP],assets=await reg.load({fixture:{id:"puppy-source-only",inputKeys:["worldMap","depthBytes","puppy","puppyAlpha"],effects:["lab-puppy"],hooks:[]},effects:{"lab-puppy":{emit:()=>[],maxCommands:1,requires:[PUPPY_SOURCE_CAP],assetKeys:["puppy","puppyAlpha"]}},capabilities});
+ const capabilities=["sprite",PUPPY_SOURCE_CAP],assets=await reg.load({fixture:{id:"puppy-source-only",inputKeys:["worldMap","depthBytes","puppy","puppyAlpha"],effects:["lab-puppy"],hooks:[]},effects:{"lab-puppy":{emit:()=>[],maxCommands:1,requires:[PUPPY_SOURCE_CAP],assetKeys:["worldMap","puppy","puppyAlpha"]}},capabilities});
  assert.equal(assets.textureSizes.puppy[0],80);let lease=null;
  return {assets,reg,attach(o){assets.upload(({images,retainPuppySource})=>{
   assert.equal(images.puppy,bitmaps.at(-1));lease=retainPuppySource(authority,generation);o.bind(lease);
