@@ -1,0 +1,82 @@
+name: Exact successor normal-equivalent seat and user regression actual
+on:
+  push:
+    branches: [performance/g6-restored-seats-normal-actual-jan1]
+permissions:
+  contents: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    container: debian:13
+    timeout-minutes: 12
+    steps:
+      - run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates python3 libwebp7
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact original and fixed source, generated loopback software fixture only
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          for f in labs/world/native-world-runtime.js labs/world/native-tab-cohort-profile.js labs/world/native-entry-profile.js labs/world/native-packed-sky-regression-normal-entry.js; do node --check "$f"; done
+          python3 -c "import ast,pathlib;ast.parse(pathlib.Path('tools/world_native_g6_seat_successor_actual.py').read_text())"
+          node tests/native-tab-cohort-profile-source.mjs
+          node tests/native-g6-normal-option-source.mjs
+          npm ci --ignore-scripts
+          python3 -u tools/world_native_g6_seat_successor_actual.py stage _tab-cohort-stage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-tab-cohort-stage
+          path: _tab-cohort-stage/
+          if-no-files-found: error
+  actual:
+    needs: stage
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {case: desktop, os: windows-latest}
+          - {case: compact, os: windows-latest}
+          - {case: reduced, os: windows-latest}
+          - {case: cat-stress, os: windows-latest}
+          - {case: fast, os: ubuntu-latest}
+          - {case: profile, os: ubuntu-latest}
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-tab-cohort-stage
+          path: _tab-cohort-stage/
+      - name: Real Chromium pages, exact native trusted export and honest visibility
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          if test '${{ matrix.case }}' = fast; then
+            sudo apt-get install -y xvfb
+            xvfb-run -a -s '-screen 0 2700x1550x24' python -u tools/world_native_g6_seat_successor_actual.py actual _tab-cohort-stage _tab-cohort-evidence '${{ matrix.case }}'
+          else
+            python -u tools/world_native_g6_seat_successor_actual.py actual _tab-cohort-stage _tab-cohort-evidence '${{ matrix.case }}'
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-g6-successor-${{ matrix.case }}-evidence
+          path: _tab-cohort-evidence/
+          if-no-files-found: warn
