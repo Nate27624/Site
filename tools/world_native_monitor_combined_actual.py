@@ -64,10 +64,10 @@ def main(stage,out):
     def snapshot(p):return p.evaluate("()=>window.__COMBINED.snapshot()")
     def captures(p,label):
         a=p.evaluate("()=>window.__READ_MONITOR()")
-        assert a["witness"]==[True,False] and a["uploads"]==a["backend"]["monitorUploads"],(a["uploads"],a["backend"])
-        literal=p.evaluate("q=>window.__LITERAL_MONITOR(q)",a["pose"]);gpu,source,reference=map(raw,(a["gpu"],a["source"],literal["pixels"]))
+        assert a["witness"]==[True,True] and a["uploads"]==a["backend"]["monitorUploads"],(a["witness"],a["uploads"],a["backend"])
+        literal=p.evaluate("q=>window.__LITERAL_MONITOR(q)",a["pose"]);gpu0,source,reference=map(raw,(a["gpu"],a["source"],literal["pixels"]));gpu=gpu0.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
         screen=img64(a["screen"]);v=a["view"];sx,sy,ox,oy=v["projection"];vis=[]
-        row={"label":label,"pose":a["pose"],"response":literal["response"],"roomRevision":a["room"]["revision"],"actions":a["actions"],"cost":a["backend"],"regions":[]}
+        row={"label":label,"pose":a["pose"],"response":literal["response"],"roomRevision":a["room"]["revision"],"actions":a["actions"],"pixelStore":a["witness"],"cost":a["backend"],"regions":[]}
         for i,(x,y,w,h) in enumerate(REGIONS):
             crop=(x,y,x+w,y+h);xx=BOX[0]+x*BOX[2]/514;yy=BOX[1]+y*BOX[3]/191;ww=w*BOX[2]/514;hh=h*BOX[3]/191
             # Exact original monitor support; shrink to whole interior pixels to exclude surrounding desk.

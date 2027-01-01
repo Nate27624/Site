@@ -5,7 +5,7 @@ def git(*a):return subprocess.check_output(["git",*a],cwd=root,text=True).strip(
 def sha(b):return hashlib.sha256(b).hexdigest()
 def blob(b):return hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()
 COMBINED="4912ce6da2e8f4c931facf7c3e6b469d33fa7a5e";NORMAL="d29cb2bd1bccc08e48d3c46f6fbc9430a9327e0b"
-assert git("rev-parse","HEAD^^")==NORMAL and git("rev-parse","HEAD^")=="1919d004c23e44829df325f2af6728759b763a17"
+assert git("rev-parse","HEAD^^^")==NORMAL and git("rev-parse","HEAD^")=="b21e97f8e22e16f60de5b9b9a092e03bbe72fc06"
 assert set(git("diff","--name-only",NORMAL,"HEAD").splitlines())=={"tools/stage_native_monitor_combined_actual.py","tools/world_native_monitor_combined_actual.py",".github/workflows/native-monitor-combined-actual.yml"}
 entry="labs/world/native-packed-sky-regression-normal-entry.js"
 assert git("rev-parse","HEAD:"+entry)=="4304b8898a55f3245829e241a75b715146f3564b"
