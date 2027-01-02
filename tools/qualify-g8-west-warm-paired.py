@@ -9,10 +9,13 @@ for arm in order:
  env=dict(os.environ,WEST_WARM_ARM=arm)
  subprocess.run([sys.executable,"-u",f"tools/qualify-g8-full74-cohort-{host}.py",str(target),str(dest)],env=env,check=True)
  report=json.loads((dest/"report.json").read_text())
- assert report["pass"] and len(report["loaded"])==len(report["visits"])==10
- visits=[row["profile"] for row in report["visits"]]
+ assert report["pass"] and len(report["loaded"])==10 and len(report["visits"])==11
+ assert {row["ordinal"] for row in report["visits"]}==set(range(10))
+ unique={}
+ for row in report["visits"]:unique.setdefault(row["ordinal"],row["profile"])
+ visits=[unique[n] for n in range(10)]
  # exact per-tab return timings; names are established by native cohort export schema.
- summaries[arm]={"returns":[v["cohort"]["lastReturn"] for v in visits],"bodyUploads":[v["west"]["west-isle-body"]["uploads"] for v in visits],"bodyAllocatedPixels":[v["west"]["west-isle-body"]["allocatedPixels"] for v in visits],"flowUploads":[v["west"]["west-isle-flow"]["uploads"] for v in visits],"cohort":report["exports"][-1]["census"],"viewport":report["observedRealmViewport"]}
+ summaries[arm]={"returns":[v["cohort"]["lastReturn"] for v in visits],"bodyUploads":[v["west"]["west-isle-body"]["uploads"] for v in visits],"bodyAllocatedPixels":[v["west"]["west-isle-body"]["allocatedPixels"] for v in visits],"flowUploads":[v["west"]["west-isle-flow"]["uploads"] for v in visits],"cohort":report["exports"][-1]["census"],"viewport":report["observedRealmViewport"],"allElevenReturns":[row["profile"]["cohort"]["lastReturn"] for row in report["visits"]]}
  (output/"pair.json").write_text(json.dumps({"host":host,"order":order,"arms":summaries,"retainedBytesPerHiddenTab":92748*4,"maxNineParkedAdditionalBytes":92748*4*9},indent=2))
 assert summaries["base"]["viewport"]==summaries["patch"]["viewport"]
 assert summaries["patch"]["bodyUploads"]==[1]*10
