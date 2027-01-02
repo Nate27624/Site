@@ -46,9 +46,11 @@ export function createPersistentTvRoom({map,assets,doc,player,enableTypedWii=fal
   if(!enableOriginalSpeakers||!["left-speaker","right-speaker"].includes(target)||hit("media",p)!==target)return false;
   return controls.prepareGuitarAudio();
  }
+ function prepareKeyboardSpeaker(target){return !closed&&enableOriginalSpeakers&&["left-speaker","right-speaker"].includes(target)&&controls.prepareGuitarAudio();}
+ function activateKeyboardSpeaker(target){if(closed||!enableOriginalSpeakers||!["left-speaker","right-speaker"].includes(target))return false;controls.playGuitarRiff();actions++;return true;}
  function snapshot(){need(latest&&source.owns(latest),"stale original media snapshot");return {slots:{"effect:mountain-screen":{commands:[latest]}},state:{power:stage.dataset.loungeTv,actions,serial:latest.state.serial,revision:source.snapshot().revision,sourceTime:clock.t,wiiHeld:!enableTypedWii,wiiSourceHeld:enableTypedWii,speakerHeld:!enableOriginalSpeakers,keyboardFocusHeld:true}};}
  function wakeWii(){need(enableTypedWii&&!closed,"Wii source route held");if(stage.dataset.loungeTv==="off")controls.setLoungeTv(true);}
  function park(){if(!closed){source.park();latest=null;}}
  function dispose(){if(closed)return;closed=true;source.dispose();latest=null;}
- return {initialize:advance,advance,refresh:advance,snapshot,hit,activate,...(enableOriginalSpeakers?{prepareTrustedSpeaker}:{}),park,dispose,screenSource:source,wakeWii,keyboardPressed:()=>tvPressed,wantsFrame:frame=>stage.dataset.loungeTv!=="off"&&!frame.reduced};
+ return {initialize:advance,advance,refresh:advance,snapshot,hit,activate,...(enableOriginalSpeakers?{prepareTrustedSpeaker,prepareKeyboardSpeaker,activateKeyboardSpeaker}:{}),park,dispose,screenSource:source,wakeWii,keyboardPressed:()=>tvPressed,wantsFrame:frame=>stage.dataset.loungeTv!=="off"&&!frame.reduced};
 }

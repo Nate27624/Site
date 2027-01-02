@@ -6,7 +6,7 @@ import {createWorldDrive,paintDriveAvatar,paintDriveShadow} from "./player-drive
 import {createLoungeCat,petGeometry} from "./lounge-cat.js";
 import {mugs,mugPose} from "./mug-motion.js";
 import {cushionAt,beanbagSeat,seats} from "../../src/player/interactions/seats.js";
-import {sourceKeyboardSeat} from "./native-media-keyboard-focus.js";
+import {sourceKeyboardSeat,NATIVE_LOUNGE_KEYBOARD_TARGETS} from "./native-media-keyboard-focus.js";
 import {spriteHit} from "./sprite-hit.js";
 import {createNativeDeskController,deskAvatarEmission,DESK_EFFECT_SLOT,DESK_OCCLUDED_SLOT} from "./native-desk-provider.js";
 import {createSceneGeometry} from "../../src/engine/scene/placement-data.js";
@@ -167,6 +167,22 @@ export function createSharedPlayerRoom({map,assets,capabilities,roomId="player-r
   if(accepted){mug=null;parkTransientEffects();revisionActions++;}
   return accepted;
  }
+ function activateKeyboardLounge(id,ctx){
+  const c=time(ctx);if(overlay)return false;
+  const target=NATIVE_LOUNGE_KEYBOARD_TARGETS.find(x=>x.id===id);if(!target||target.route==="media")return false;
+  check(ctx.pointerBefore&&Object.hasOwn(ctx.pointerBefore,"player"),"Keyboard lounge requires shared prior pose");
+  const q=target.point,before=visibleOrigin(ctx.pointerBefore)??q;
+  if(target.route==="mugs"){
+   const m=mugs.find(x=>"mug-"+x.name===id);if(!m||!map.mugs[m.name])return false;
+   mug={mug:m,start:c.t,still:c.reduced,previous:[...before]};desk.detach(c.t);seat.leave();clearKeys();
+  }else{
+   if(!map.cat||petPose?.pet&&petPose.side==="left"&&petPose.kind!=="departing")return false;
+   const place=cushionAt(412,402);desk.detach(c.t);
+   if(!seat.sitAt(place,q,heading.angle,c.t,c.reduced,true,before))return false;
+   mug=null;
+  }
+  parkTransientEffects();revisionActions++;return true;
+ }
  function openOverlay(kind,ctx){
   const c=time(ctx);check(kind==="dailyDive"||kind==="mailbox","Unknown original UI overlay");
   if(overlay===kind)return false;check(!overlay,"Concurrent original overlay ownership");
@@ -298,6 +314,6 @@ export function createSharedPlayerRoom({map,assets,capabilities,roomId="player-r
   return freeze({...latest,slots});
  }
  function wantsFrame(){return !!latest&&(heading.turning||!!desk.active||!!mug||!!petPose||!!player);}
- return Object.freeze({initialize:advance,advance,pointer,captureBefore,hit,activate,...(includeOriginalSeatActions?{activateKeyboardSeat}:{}),openOverlay,closeOverlay,resumePointer,uiPort,
+ return Object.freeze({initialize:advance,advance,pointer,captureBefore,hit,activate,...(includeOriginalSeatActions?{activateKeyboardSeat,activateKeyboardLounge}:{}),openOverlay,closeOverlay,resumePointer,uiPort,
   snapshot:()=>latest,runtimeSnapshot,wantsFrame,...(exhaust?{parkTransientEffects}:{}),get state(){return latest;},get overlay(){return overlay;}});
 }

@@ -1,6 +1,7 @@
 // Original registered focus labels and rectangles; media uses its native hit
 // and seat focus uses its explicit source seat constructor, never pointer input.
 import {seats} from "../../src/player/interactions/seats.js";
+import {mugs} from "./mug-motion.js";
 const F=Object.freeze;
 export const NATIVE_MEDIA_KEYBOARD_TARGETS=F([
  F({id:"tv-power",label:"Toggle TV power",box:F([227,381,293,440]),point:F([266,411]),route:"media",target:"tv-power"}),
@@ -12,9 +13,16 @@ export const NATIVE_SEAT_KEYBOARD_TARGETS=F([
  ...seats.map((s,i)=>F({id:SEAT_IDS[i],label:SEAT_LABELS[i],box:F([...s.area]),point:F([s.x,s.y]),route:i===2?"desk":"lounge-seats",target:["beanbag","sofa","desk-chair-model","greenhouse"][i],seatIndex:i})),
  ...[[0,271,327],[1,304,320],[2,339,312]].map(([i,x,y])=>F({id:"seat-stool-"+i,label:"Sit on kitchen stool "+(i+1),box:F([x-17,y-11,x+17,y+20]),route:"lounge-seats",target:"stool-"+i,stoolIndex:i}))
 ]);
-// Keep the relative authoring order of all available controls. Speaker,
-// mug and cat keyboard actions remain a separate held scope.
+// Exact original focus order. The five source actions use dedicated owner
+// entry points, not a synthetic pointer event or a fabricated hit.
 export const NATIVE_SEAT_MEDIA_KEYBOARD_TARGETS=F([...NATIVE_SEAT_KEYBOARD_TARGETS.slice(0,4),...NATIVE_MEDIA_KEYBOARD_TARGETS,...NATIVE_SEAT_KEYBOARD_TARGETS.slice(4)]);
+export const NATIVE_LOUNGE_KEYBOARD_TARGETS=F([
+ F({id:"left-speaker",label:"Play guitar riff on left speaker",box:F([207,409,237,453]),route:"media",target:"left-speaker"}),
+ F({id:"right-speaker",label:"Play guitar riff on right speaker",box:F([293,394,312,437]),route:"media",target:"right-speaker"}),
+ ...mugs.map(m=>F({id:"mug-"+m.name,label:"Drink from the "+m.name+" coffee mug",box:F([...m.box]),point:F([...m.center]),route:"mugs",target:"mug-"+m.name})),
+ F({id:"pet-cat",label:"Sit beside and pet the cat",box:F([403,365,425,410]),point:F([412,402]),route:"cat",target:"pet-cat"})
+]);
+export const NATIVE_ALL_KEYBOARD_TARGETS=F([...NATIVE_SEAT_KEYBOARD_TARGETS.slice(0,4),NATIVE_MEDIA_KEYBOARD_TARGETS[0],...NATIVE_LOUNGE_KEYBOARD_TARGETS.slice(0,2),NATIVE_MEDIA_KEYBOARD_TARGETS[1],...NATIVE_SEAT_KEYBOARD_TARGETS.slice(4),...NATIVE_LOUNGE_KEYBOARD_TARGETS.slice(2)]);
 export function sourceKeyboardSeat(id,map){
  const q=NATIVE_SEAT_KEYBOARD_TARGETS.find(r=>r.id===id);
  if(!q)return null;
