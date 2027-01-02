@@ -96,8 +96,8 @@ void main(){color=texture(uTexture,uv);}
 export function createPrivatePortalOpeningGpu(gl,port,{hidden=()=>false,resident=false,makeCanvas=(w,h)=>{const c=document.createElement("canvas");c.width=w;c.height=h;return c;}}={}){
  need(isPortalOpeningPort(port)&&typeof hidden==="function","Exact original source port required");
  let residentOwner=null,passageOwner=null,residentDraws=0,residentMaskUploads=0,program=null,vao=null,tex=null,scratch=null,g=null,path=null,closed=false,painted=-1,prepared=null,paints=0,uploads=0,samples=0;
- function park(){prepared=null;painted=-1;passageOwner?.park();if(residentOwner){residentOwner.dispose();residentOwner=null;}else if(tex)gl.deleteTexture(tex);tex=null;if(scratch){scratch.width=scratch.height=1;}scratch=g=path=null;}
- function dispose(){if(closed)return;closed=true;park();passageOwner?.dispose();passageOwner=null;if(vao)gl.deleteVertexArray(vao);if(program)gl.deleteProgram(program);program=vao=null;}
+ function park(){prepared=null;painted=-1;passageOwner?.park();if(residentOwner)residentOwner.parkTargets();else if(tex)gl.deleteTexture(tex);tex=null;if(scratch){scratch.width=scratch.height=1;}scratch=g=path=null;}
+ function dispose(){if(closed)return;closed=true;park();passageOwner?.dispose();passageOwner=null;residentOwner?.dispose();residentOwner=null;if(vao)gl.deleteVertexArray(vao);if(program)gl.deleteProgram(program);program=vao=null;}
  try{
   program=createSceneProgram(gl,VERT,resident?FRAG.replace("texture(uTexture,uv)","texture(uTexture,vec2(uv.x,1.-uv.y))"):FRAG);vao=gl.createVertexArray();need(program&&vao,"Source projection GPU program");
   const rectLoc=gl.getUniformLocation(program,"uRect"),sizeLoc=gl.getUniformLocation(program,"uSize"),texLoc=gl.getUniformLocation(program,"uTexture");
@@ -106,8 +106,9 @@ export function createPrivatePortalOpeningGpu(gl,port,{hidden=()=>false,resident
    need(!closed&&!hidden()&&port.owns(frame)&&frame.pose,"Current original source receipt");
    const p=frame.pose;need(Number.isSafeInteger(p.paintSerial)&&p.paintSerial>0&&p.t>=0&&p.pull>=0&&p.pull<=1&&p.paintSerial>=painted,"Current source paint serial");
    if(resident){
-    if(!residentOwner){residentOwner=createGpuResidentPortalPrototype(gl);tex=residentOwner.texture;residentMaskUploads++;}
+    if(!residentOwner){residentOwner=createGpuResidentPortalPrototype(gl);residentMaskUploads++;}
     if(p.paintSerial!==painted){residentOwner.draw(p.t,p.pull);painted=p.paintSerial;residentDraws++;}
+    tex=residentOwner.texture;need(tex,"Current resident portal transient target");
     if(frame.passage){passageOwner??=createPortalPassageGpu(gl,{hidden});need(passageOwner.prepare(frame.passage,frame.wall),"Current authored passage source");}else passageOwner?.park();
     prepared=frame;return true;
    }
@@ -139,6 +140,6 @@ export function createPrivatePortalOpeningGpu(gl,port,{hidden=()=>false,resident
    need(gl.getError()===gl.NO_ERROR&&!gl.isContextLost(),"Portal ordered GPU sample");
   }
   function samplePassage(projection,w,h){need(!closed&&!hidden()&&prepared&&port.owns(prepared)&&prepared.passage&&passageOwner,"Current owned passage required");passageOwner.sample(prepared.passage,projection,w,h);return true;}
-  return freeze({prepare,sample,samplePassage,park,dispose,snapshot:()=>freeze({paints,uploads,samples,uploadedBytes:uploads*111*239*4,allocatedBytes:tex?(resident?residentOwner.snapshot().allocatedPixels:111*239)*4:0,resident,residentDraws,residentMaskUploads,residentUniformBytes:residentDraws*74*16,residentGeometryPasses:residentOwner?.snapshot().gpuPasses??null,scratchPixels:scratch?185*300:0,painted,preparedRevision:prepared?.revision??null,closed,...(passageOwner?{passage:passageOwner.snapshot()}:{}),passageQualified:false,thresholdQualified:false,flightQualified:false})});
+  return freeze({prepare,sample,samplePassage,park,dispose,snapshot:()=>freeze({paints,uploads,samples,uploadedBytes:uploads*111*239*4,allocatedBytes:resident?(residentOwner?.snapshot().allocatedPixels??0)*4:tex?111*239*4:0,resident,residentDraws,residentMaskUploads,residentImmutableMaskBytes:(residentOwner?.snapshot().immutableMaskPixels??0)*4,residentTransientBytes:(residentOwner?.snapshot().transientTargetPixels??0)*4,residentPrograms:residentOwner?.snapshot().programs??0,residentTargetAllocations:residentOwner?.snapshot().targetAllocations??0,residentTargetParks:residentOwner?.snapshot().targetParks??0,residentUniformBytes:residentDraws*74*16,residentGeometryPasses:residentOwner?.snapshot().gpuPasses??null,scratchPixels:scratch?185*300:0,painted,preparedRevision:prepared?.revision??null,closed,...(passageOwner?{passage:passageOwner.snapshot()}:{}),passageQualified:false,thresholdQualified:false,flightQualified:false})});
  }catch(e){dispose();throw e;}
 }
