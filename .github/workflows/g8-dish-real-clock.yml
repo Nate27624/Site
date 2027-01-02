@@ -1,0 +1,40 @@
+name: G8 original dish real clock and context recovery
+on:
+  push:
+    branches: [performance/g8-dish-native-cels-jan1]
+    paths: [.github/workflows/g8-dish-real-clock.yml, tools/qualify-g8-dish-real-clock.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  actual:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact previously staged software proof artifact
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18443001188/zip" -o dish.zip
+          python -c "import hashlib,pathlib,zipfile; p=pathlib.Path('dish.zip'); assert hashlib.sha256(p.read_bytes()).hexdigest()=='39a9d27e0103f757344e1c4e3b9dbf956adc40f7a2b72434ab28dc1dbb636276'; zipfile.ZipFile(p).extractall('_ab')"
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g8-dish-real-clock.py _ab _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-dish-real-clock-${{ runner.os }}
+          path: _evidence/
+          if-no-files-found: warn
