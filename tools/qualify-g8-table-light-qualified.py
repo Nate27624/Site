@@ -6,6 +6,7 @@ P=pathlib.Path
 BASE="834460ab854ff4cb91627a2579e9885f214a9b30"
 CAND="8faa9b305798a1f8568ba9acbc264d125486b36c"
 class Quiet(http.server.SimpleHTTPRequestHandler):
+ protocol_version="HTTP/1.1"
  def log_message(self,*a):pass
 class LoopbackServer(http.server.ThreadingHTTPServer):
  request_queue_size=32
