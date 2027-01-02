@@ -9,7 +9,8 @@ const numeric=n=>Number.isSafeInteger(n)&&n>=0;
 function counterCopy(v){if(!v||typeof v!=="object")return null;const q={};for(const k of COUNTERS){if(!numeric(v[k]))return null;q[k]=v[k];}return q;}
 function cleanSample(v){
  if(!v||typeof v.hidden!=="boolean"||typeof v.pending!=="boolean"||typeof v.targetsParked!=="boolean"||!STATUS.has(v.status))return null;
- const counters=counterCopy(v.counters);return counters?{hidden:v.hidden,pending:v.pending,targetsParked:v.targetsParked,status:v.status,counters}:null;
+ if(v.skyViewCachePixels!==undefined&&(!numeric(v.skyViewCachePixels)||v.skyViewCachePixels>2100000))return null;
+ const counters=counterCopy(v.counters);return counters?{hidden:v.hidden,pending:v.pending,targetsParked:v.targetsParked,status:v.status,counters,...(v.skyViewCachePixels!==undefined?{skyViewCachePixels:v.skyViewCachePixels}:{})}:null;
 }
 function delta(a,b){if(!a||!b)return null;const out={};for(const k of COUNTERS){const n=b[k]-a[k];if(!numeric(n))return null;out[k]=n;}return out;}
 const zero=d=>!!d&&COUNTERS.every(k=>d[k]===0);
@@ -39,7 +40,7 @@ export function createNativeTabCohortProfile({doc,win,buildKey,read=()=>null,mak
  function compact(row){
   const s=row.sample,base=row.parked?.sample,d=row.hidden&&s?.hidden&&base?delta(base.counters,s.counters):null;
   const parkedVerified=row.phase==="parked"&&row.firstDraw&&row.hidden&&s?.hidden&&s.status==="ready"&&!s.pending&&s.targetsParked&&!!base&&zero(d);
-  return {...row,hiddenWorkDelta:d,parkedVerified,readinessScope:"Native runtime counters; no physical frame presentation or GPU completion proof"};
+  return {...row,hiddenWorkDelta:d,parkedVerified,...(s?.skyViewCachePixels!==undefined?{skyCacheReleased:!!parkedVerified&&s.skyViewCachePixels===0&&base?.skyViewCachePixels===0}:{}),readinessScope:"Native runtime counters; no physical frame presentation or GPU completion proof"};
  }
  function transition(kind,sampleRaw){
   if(closed||!["visible","parked","draw"].includes(kind))return;
@@ -97,7 +98,7 @@ export function createNativeTabCohortProfile({doc,win,buildKey,read=()=>null,mak
   const own=compact(state()),rows=[own,...[...p.rows.values()].map(compact)];
   const live=rows.filter(x=>x.phase!=="closed"),visible=live.filter(x=>!x.hidden),verified=live.filter(x=>x.parkedVerified);
   const unknown=[...peers.values()].filter(x=>x.state.phase!=="closed"&&!p.rows.has(x.state.tabId)).map(x=>x.state.tabId);
-  lastCensus={id:p.id,reason,requestedAtMs:p.at,completedAtMs:wallNow(),responsiveTabs:live.length,observedVisibleTabs:visible.length,observedHiddenTabs:live.length-visible.length,observedParkedReadyZeroWorkTabs:verified.length,unknownPeerIds:unknown,observedWarmReturns:live.filter(x=>x.lastReturn?.warm&&x.lastReturn.zeroObservedWork).length,
+  lastCensus={id:p.id,reason,requestedAtMs:p.at,completedAtMs:wallNow(),responsiveTabs:live.length,observedVisibleTabs:visible.length,observedHiddenTabs:live.length-visible.length,observedParkedReadyZeroWorkTabs:verified.length,unknownPeerIds:unknown,observedWarmReturns:live.filter(x=>x.lastReturn?.warm&&x.lastReturn.zeroObservedWork).length,...(live.some(x=>x.sample?.skyViewCachePixels!==undefined)?{observedSkyCacheReleasedHiddenTabs:verified.filter(x=>x.skyCacheReleased).length}:{}),
     tenTabParkEvidence:reason==="deadline"&&overflow===0&&unknown.length===0&&own.hidden===false&&visible.length===1&&live.length>=10&&verified.length>=9,
     scope:"Only responding opted-in documents on this build; no claim of total browser tabs, physical FPS, measured VRAM/RAM, GPU completion or independently authenticated peers",rows};
   p.resolve(lastCensus);

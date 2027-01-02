@@ -431,7 +431,7 @@ export function createNativeWorldRuntime(options){
  // Profile-only compact event snapshot: no GL calls, readback or new scheduler.
  function tabDiagnosticSnapshot(){
   const s=scheduler.snapshot();let b=null;try{b=backend?.snapshot()??null;}catch{}if(status==="ready"&&(!b||![b.frames,b.calls,b.uploads].every(Number.isSafeInteger)))return null;
-  return {hidden:!!hidden(),status,targetsParked,pending:s.pending,counters:{requested:s.requested,callbacks:s.callbacks,simulated:s.simulated,schedulerSubmitted:s.submitted,hiddenCallbacks:s.hiddenCallbacks,submitted,updateCount,bootCount,recoveryCount,gpuFrames:b?.frames??0,gpuCalls:b?.calls??0,gpuUploads:b?.uploads??0}};
+  return {hidden:!!hidden(),status,targetsParked,pending:s.pending,...(b?.packedSky?.viewCache?{skyViewCachePixels:b.packedSky.viewCache.allocatedPixels}:{}),counters:{requested:s.requested,callbacks:s.callbacks,simulated:s.simulated,schedulerSubmitted:s.submitted,hiddenCallbacks:s.hiddenCallbacks,submitted,updateCount,bootCount,recoveryCount,gpuFrames:b?.frames??0,gpuCalls:b?.calls??0,gpuUploads:b?.uploads??0}};
  }
  function tabEvent(kind){if(tabObserver)try{tabObserver(kind,tabDiagnosticSnapshot());}catch{/* Diagnostic failures cannot affect the world. */}}
  function readyTabDraw(){if(tabDrawNeeded&&status==="ready"&&!hidden()&&!viewBlocked&&!viewInputLocked){tabDrawNeeded=false;tabEvent("draw");}}
