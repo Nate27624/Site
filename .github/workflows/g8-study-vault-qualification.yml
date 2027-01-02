@@ -1,4 +1,4 @@
-name: G8 actual original study bookshelf qualification
+name: G8 actual original study vault qualification
 on:
   push:
     branches: [performance/g8-study-vault-jan1]
@@ -22,7 +22,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 67733f664d8ebd093d7007592946e6b1150f76ed
+          ref: 31ddca4e99223af0107b4773597e384a69617e62
           path: patch
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -38,7 +38,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C base rev-parse HEAD)" = b1b2a0000532cba6e8a7434e7dbf2255800b25ab
-          test "$(git -C patch rev-parse HEAD)" = 67733f664d8ebd093d7007592946e6b1150f76ed
+          test "$(git -C patch rev-parse HEAD)" = 31ddca4e99223af0107b4773597e384a69617e62
           python -m pip install pillow==13.0.0
           (cd base && npm ci --ignore-scripts)
           (cd patch && npm ci --ignore-scripts && node tests/native-mounted-responsive-runtime-source.mjs)
