@@ -1,0 +1,28 @@
+name: Transfer exact sparse active roof source asset for repository commit
+on:
+  push:
+    branches: [performance/g9-dome-rib-sparse-pack-proof-jan2]
+    paths: [.github/workflows/g9-dome-rib-pack-transfer.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  transfer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18453142948/zip" -o exact.zip
+          python - <<'PY'
+          import base64,hashlib,zipfile,pathlib
+          p=pathlib.Path("exact.zip")
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=="976806de121fc0898f1967cc32951508a080029b573040152be4af3129c6ecc2"
+          data=zipfile.ZipFile(p).read("dome-ribs-projected.bin.gz")
+          assert len(data)==198999 and hashlib.sha256(data).hexdigest()=="5a0f546f6ef5527b0526f2ccdb56447a4106b6c4e4be26fe9b210cf9704fd110"
+          b=base64.b64encode(data).decode()
+          for i in range(0,len(b),12000):print(f"DOME_RIB_CHUNK {i//12000:03d} {b[i:i+12000]}",flush=True)
+          PY
