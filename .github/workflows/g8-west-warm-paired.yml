@@ -1,0 +1,139 @@
+name: G8 west immutable warm retention paired native and exact contextual
+on:
+  push:
+    branches: [performance/g8-full76-west-warm-retention-jan2]
+    paths: [.github/workflows/g8-west-warm-paired.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: cb32a668030b67c8d506b1e27d89f0acac59473d
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: f35247ffd60677d6624e358168c7fdd63cb4c91c
+          path: patch
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact same full76 selected assets, one source file only
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C base rev-parse HEAD^{tree})" = c9bae76c4427ff45a4cc9dad65eaf794335890d1
+          test "$(git -C patch rev-parse HEAD^{tree})" = f7522ab6a1679078b27e7bb01029a633370e20aa
+          test "$(git -C patch diff --name-only cb32a668030b67c8d506b1e27d89f0acac59473d HEAD)" = labs/world/native-original-west-isle.js
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18450467355/zip" -o exact.zip
+          python - <<'PY'
+          import hashlib,pathlib,zipfile,shutil
+          P=pathlib.Path;sha=lambda q:hashlib.sha256(q.read_bytes()).hexdigest()
+          assert sha(P("exact.zip"))=="87a3f17d04d4c3c1ccc1fa26f00cca8e44a356b1359bae3ed54ff336da3a6abf"
+          zipfile.ZipFile("exact.zip").extractall("_previous")
+          for arm in ("base","patch"):
+              d=P("_ab")/arm;shutil.copytree(P("_previous/patch"),d)
+              assert sha(d/"test/west-isle-variant/base-0.webp")=="4a9e24d7e288032d15fedd862ce4dba73942bb1423e04a39fbedb8748f824129"
+              assert sha(d/"test/roof-variant/dome-rail-endpoints.webp")=="5c6b26cb08ceb2d69184d1fcb28e117d352eb8907d74ec30d93692d0426a8537"
+              assert not (d/"test/base-0.webp").exists()
+          PY
+          for arm in base patch; do
+            (
+              cd "$arm"
+              npm ci --ignore-scripts
+              node tests/native-mounted-responsive-runtime-source.mjs
+              node tests/native-world-runtime.mjs
+              COMMIT=$(git rev-parse HEAD);TREE=$(git rev-parse HEAD^{tree})
+              python ../harness/tools/stage-g8-full74-cohort-portal-warm.py .
+              node_modules/.bin/esbuild labs/world/.g8-enhanced67-warm-entry.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__="\"$COMMIT\"" --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile="../_ab/$arm/test/g7-coalesce.js"
+              python ../harness/tools/stage-g8-full75-west-isle-proof.py
+              node_modules/.bin/esbuild labs/world/.g7-coalesce-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__="\"$COMMIT\"" --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile="../_ab/$arm/test/g8-west.js"
+            )
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: g8-west-warm-paired-stage
+          path: _ab/
+  native:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            host: win32
+          - os: macos-15
+            host: macos
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: g8-west-warm-paired-stage
+          path: _ab/
+      - shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt pyautogui==0.9.54 pyperclip==1.9.0
+          if [[ "${{ matrix.host }}" == macos ]]; then python -m pip install pyobjc-framework-Quartz pyobjc-framework-Cocoa; fi
+          python -m playwright install chromium
+          python -u tools/qualify-g8-west-warm-paired.py _ab _native ${{ matrix.host }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-west-warm-native-${{ matrix.host }}
+          path: _native/
+          if-no-files-found: warn
+  context:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: g8-west-warm-paired-stage
+          path: _ab/
+      - shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          mkdir _context
+          python -u tools/qualify-g8-sakura-warm-context.py _ab _context/normal
+          python -u tools/qualify-g8-sakura-warm-context.py _ab _context/reduced reduced
+          python -u tools/qualify-g8-full75-west-isle.py _ab _context/visible
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-west-warm-context-${{ runner.os }}
+          path: _context/
+          if-no-files-found: warn
