@@ -1,0 +1,45 @@
+name: Original cabinet drawer source and overlapping foreground capture
+on:
+  push:
+    branches: [performance/g8-cabinet-drawers-source-jan2]
+    paths: [.github/workflows/g8-cabinet-drawer-hit.yml, tools/capture-g8-cabinet-drawer-hit.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          path: native
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact original source, actual browser and selected triple table
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C native rev-parse HEAD)" = 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          python -m pip install -r native/requirements-dev.txt
+          python -m playwright install --with-deps chrome
+          (cd native && npm ci --ignore-scripts && python tools/build_site.py --output candidate-site)
+          python -u harness/tools/capture-g8-cabinet-drawer-hit.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-cabinet-hit-evidence
+          path: _cabinet/
+          if-no-files-found: warn
