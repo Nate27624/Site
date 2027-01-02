@@ -57,7 +57,7 @@ jobs:
               cd "$arm"
               COMMIT=$(git rev-parse HEAD);TREE=$(git rev-parse HEAD^{tree})
               python ../harness/tools/stage-g8-gpu-elapsed-proof.py
-              node_modules/.bin/esbuild labs/world/.g7-coalesce-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__=""$COMMIT"" --define:__G6_BUILD_TREE__=""$TREE"" --outfile="../_ab/$arm/test/g7-coalesce.js"
+              node_modules/.bin/esbuild labs/world/.g7-coalesce-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__="\"$COMMIT\"" --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile="../_ab/$arm/test/g7-coalesce.js"
             )
           done
           python - <<'PY'
