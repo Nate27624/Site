@@ -95,10 +95,10 @@ def main(root,out):
       assert initial[id+"-body"]["uploads"]==1 and initial[id+"-flow"]["allocatedPixels"]==({"west-isle":2125}[id]),initial
       probe_request(p,id,"reduced" if reduced else "idle");p.mouse.move(*world(p,(650,570)));result["probes"].append(probe(p,id,"reduced" if reduced else "idle",result["viewport"]+"-initial"));save()
      if reduced:
-      for pt in [(52,140),(1279,627),(739,284),(754,240),(1125.359375,587.4434375),(1178,447),(1090.5,595.5)]:click(p,pt)
+      for pt in [(52,140),(1279,627),(739,284),(754,240),(1125.359375,587.4434375),(1178,447),(1082.5,597.484375)]:click(p,pt)
       p.wait_for_timeout(300);assert p.evaluate("Object.values(__outerWitness).every(s=>s.serial===0)&&__sakuraWitness.serial===0&&__projectorWitness.serial===0&&__beamWitness.serial===0&&__gearWitness.serial===0&&__cabinetWitness.serial.every(s=>s===0)&&__ivyWitness.serial===0")
      else:
-      click(p,(1125.359375,587.4434375));wait(p,"__gearWitness.serial===1&&__gearWitness.active");click(p,(1178,447));wait(p,"__cabinetWitness.serial[0]===1");click(p,(1090.5,595.5));wait(p,"__ivyWitness.serial===1")
+      click(p,(1125.359375,587.4434375));wait(p,"__gearWitness.serial===1&&__gearWitness.active");click(p,(1178,447));wait(p,"__cabinetWitness.serial[0]===1");click(p,(1082.5,597.484375));wait(p,"__ivyWitness.serial===1")
       for id,pt in [("west-isle",(52,140))]:
        result["actions"].append({id:action(p,pt)});wait(p,"__outerWitness["+json.dumps(id)+"].serial===1")
        p.mouse.move(*world(p,(650,570)));probe_request(p,id,"active");row=probe(p,id,"active",result["viewport"]);result["probes"].append(row);assert row["state"]["serial"]==1 and row["state"]["pose"]["age"]<2.6 and row["gear"]["serial"]==1 and row["cabinet"]["serial"][0]==1 and row["dial"] is not None and row["ivy"]["serial"]==1

@@ -1,0 +1,39 @@
+name: G8 west warm actual context corrected stable original Ivy click
+on:
+  push:
+    branches: [performance/g8-west-warm-context-requalification-jan2]
+    paths: [.github/workflows/g8-west-warm-context-requalification.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  actual:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18451725947/zip" -o exact.zip
+          python -c "import hashlib,pathlib,zipfile; p=pathlib.Path('exact.zip'); assert hashlib.sha256(p.read_bytes()).hexdigest()=='cf6cdc7673d824f58387fc146877ba786caf5a5627b3201af7c1f903ce32adc9'; zipfile.ZipFile(p).extractall('_ab')"
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g8-full75-west-isle.py _ab _context
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-west-warm-context-corrected-${{ runner.os }}
+          path: _context/
+          if-no-files-found: warn
