@@ -1,0 +1,30 @@
+name: Original full animation and interaction inventory
+on:
+  push:
+    branches: [performance/g8-original-animation-inventory-jan1]
+    paths: [.github/workflows/g8-original-animation-inventory.yml]
+permissions:
+  contents: read
+jobs:
+  source-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: bf4403f370b237eb77d8baf7e0f2520a9bf731c6
+      - run: |
+          git grep -n -i -E 'antenna|satellite|radar|telemetry|star-projector|dome-crown' -- src labs/world ':!labs/world/art' ':!*.webp' ':!*.png' | head -160 || true
+          git grep -n -E 'server-rack|lab-displays|lab-scope|rocket|printer|cat-dreams' -- src/engine/animation src/app src/rooms | head -140 || true
+          git grep -n -E 'paintScheduler|paintSchedule|nextPaintTime|period:|cadence:' -- src/engine/animation src/app | head -160 || true
+          python - <<'PY'
+          import json
+          m=json.load(open("labs/world/art/frozen-c75/world.json"))
+          selected={s.get("effect") for band in m["painterBands"].values() for s in band if s.get("effect")}
+          print("Authored world effect slots",sorted(selected))
+          print("Captured original browser sprites not present as separate effect sources")
+          effect={s.get("id") for s in m['effectSources']}
+          for s in m['captureMembers']:
+           if s.get("id") and s["id"] not in effect and s["id"].startswith("layered-"):print(s["id"],s["originalBand"],s["capture"])
+          PY
