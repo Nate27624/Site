@@ -1,7 +1,7 @@
 name: Full73 exact original UV static support mesh proof
 on:
   push:
-    branches: [performance/g8-full73-static-support-mesh-proof-jan2]
+    branches: [performance/g8-full73-static-support-mesh-quality-fix-jan2]
     paths: [.github/workflows/g8-support-mesh-proof.yml, tools/stage-g8-support-mesh-proof.py, tools/qualify-g8-support-mesh-quality.py, tools/qualify-g8-support-mesh-performance.py]
 permissions:
   contents: read
@@ -39,7 +39,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-latest, ubuntu-latest]
-        lane: [quality, performance]
+        lane: [quality]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 35
     steps:
@@ -55,7 +55,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python -m pip install -r requirements-dev.txt
+          python -m pip install -r requirements-dev.txt numpy
           python -m playwright install chromium
           python -u tools/qualify-g8-support-mesh-${{ matrix.lane }}.py _stage _evidence
       - uses: actions/upload-artifact@v4

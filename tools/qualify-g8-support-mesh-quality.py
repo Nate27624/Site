@@ -20,7 +20,7 @@ try:
     c=b.new_context(viewport=v,device_scale_factor=dpr);p=c.new_page();err=[];p.on("pageerror",lambda e:err.append(str(e)));p.add_init_script("window.__supportProof=true")
     p.goto(url+(f"&supportMesh={grid}" if grid else ""),wait_until="domcontentloaded")
     p.wait_for_function("window.__supportProofReceipt&&!window.__supportProofReceipt.pending||window.__NATIVE_ERROR",timeout=120000)
-    assert not p.evaluate("window.__NATIVE_ERROR??null")
+    assert not p.evaluate("window.__NATIVE_ERROR??null"),p.evaluate("window.__NATIVE_ERROR??null")
     data=p.evaluate("__supportProofReceipt");q0=p.evaluate("__nativeWorldProfile()");assert q0["sourceSeal"]["buildCommit"]=="f5daf47c1c133c5eefe2c5c9f4ae9963724976e5"
     raw=np.frombuffer(base64.b64decode(data.pop("raw")),np.uint8);w,h=data["viewport"];raw=raw.reshape(h,w,4)
     mode=q0["sourceCounters"]["privateResponsiveAtlas"]["activeMode"]
