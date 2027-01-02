@@ -1,0 +1,81 @@
+name: Exact G8 full70 versus full73 restored effects matched visible performance proxy
+on:
+  push:
+    branches: [performance/g8-full70-full73-matched-benchmark-jan2]
+    paths: [.github/workflows/g8-full70-full73-benchmark.yml, tools/stage-g8-full70-full73-benchmark.py, tools/qualify-g8-full70-full73-benchmark.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 4a367796e1068f6583742a725f5238a834fa59d4
+          path: prior
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: cb4e56c7bf644fc6bd96b082558b78c66900e2fb
+          path: latest
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact sealed asset arms; only loopback hardware witness
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18447096372/zip" -o prior.zip
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18447892298/zip" -o latest.zip
+          (cd prior && npm ci --ignore-scripts)
+          (cd latest && npm ci --ignore-scripts)
+          python -u harness/tools/stage-g8-full70-full73-benchmark.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exact-full70-full73-matched-arms
+          path: _ab/
+          if-no-files-found: error
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: exact-full70-full73-matched-arms
+          path: _ab/
+      - name: Visible actual trusted matched ABBA trials
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g8-full70-full73-benchmark.py _ab _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: matched-full70-full73-proxy-${{ runner.os }}
+          path: _evidence/
+          if-no-files-found: warn
