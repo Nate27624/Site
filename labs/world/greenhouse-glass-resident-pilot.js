@@ -9,26 +9,27 @@ export function literalGlass(g,a){const f=Math.min(a/1.2,1);if(f<1){g.save();g.c
 const need=(ok,m)=>{if(!ok)throw Error(m);};
 function sourceCanvas(){const c=document.createElement('canvas');c.width=281;c.height=196;const g=c.getContext('2d',{alpha:true,willReadFrequently:true});return {c,g,paint(age){g.resetTransform();g.clearRect(0,0,281,196);g.scale(281/340,196/238);g.translate(-1215,-110);literalGlass(g,age);return g.getImageData(0,0,281,196).data;}};}
 export function makeAlphaAtlas(fps){
- const count=Math.round(1.2*fps)+1,src=sourceCanvas(),cells=[],W=2048;
- let x=0,y=0,rowHeight=0;
+ const count=Math.round(1.2*fps)+1,src=sourceCanvas(),cells=[],blockW=26,blockH=176,cols=78,W=blockW*cols,H=Math.ceil(count/cols)*blockH,pixels=new Uint8Array(W*H);
+ need(H<=3695,"Resident row atlas hardware limit");let maxRun=0;
  for(let i=0;i<count;i++){
-  const a=src.paint(i/fps);let l=281,t=196,r=0,b=0;
-  for(let yy=0;yy<196;yy++)for(let xx=0;xx<281;xx++)if(a[(yy*281+xx)*4+3]){l=Math.min(l,xx);t=Math.min(t,yy);r=Math.max(r,xx+1);b=Math.max(b,yy+1);}
+  const a=src.paint(i/fps),ax=(i%cols)*blockW,ay=Math.floor(i/cols)*blockH;let l=281,t=196,r=0,b=0;
+  for(let yy=0;yy<196;yy++){
+   let x0=281,x1=0;for(let xx=0;xx<281;xx++)if(a[(yy*281+xx)*4+3]){x0=Math.min(x0,xx);x1=Math.max(x1,xx+1);}
+   if(x0>=x1)continue;need(yy<blockH&&x1-x0<=24,"Exact original source row support");
+   l=Math.min(l,x0);r=Math.max(r,x1);t=Math.min(t,yy);b=Math.max(b,yy+1);maxRun=Math.max(maxRun,x1-x0);
+   const k=(ay+yy)*W+ax;pixels[k]=x0&255;pixels[k+1]=x0>>>8;for(let xx=x0;xx<x1;xx++)pixels[k+2+xx-x0]=a[(yy*281+xx)*4+3];
+  }
   if(l>=r||t>=b){l=t=0;r=b=1;}
-  const w=r-l,h=b-t;if(x+w>W){x=0;y+=rowHeight;rowHeight=0;}
-  const bytes=new Uint8Array(w*h);for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++)bytes[yy*w+xx]=a[((yy+t)*281+xx+l)*4+3];
-  cells.push({row:[l,t,w,h,x,y],bytes});x+=w;rowHeight=Math.max(rowHeight,h);
+  cells.push([l,t,r-l,b-t,ax,ay]);
  }
- const H=y+rowHeight,pixels=new Uint8Array(W*H);need(H<=3695,'Resident atlas exceeds hardware limit');
- for(const {row,bytes} of cells){const [l,t,w,h,x,y]=row;for(let i=0;i<h;i++)pixels.set(bytes.subarray(i*w,(i+1)*w),(y+i)*W+x);}
- return {width:W,height:H,fps,rows:cells.map(c=>c.row),pixels};
+ return {width:W,height:H,fps,rows:cells,pixels,maxRun};
 }
 const vertex=`#version 300 es
 precision highp float;uniform vec4 uRect,uUv;uniform vec2 uSize;out vec2 uv;
 void main(){int n=gl_VertexID;vec2 c=vec2(n==1||n==4||n==5?1.:0.,n==2||n==3||n==5?1.:0.);vec2 p=uRect.xy+c*uRect.zw;gl_Position=vec4(p/uSize*vec2(2.,-2.)+vec2(-1.,1.),0.,1.);uv=uUv.xy+c*uUv.zw;}`;
 const frag=`#version 300 es
 precision highp float;uniform sampler2D uAtlas;uniform ivec4 uBounds0,uBounds1;uniform ivec2 uOrigin0,uOrigin1;uniform float uMix;in vec2 uv;out vec4 color;
-float cell(ivec2 p,ivec4 b,ivec2 o){ivec2 q=p-b.xy;if(any(lessThan(q,ivec2(0)))||any(greaterThanEqual(q,b.zw)))return 0.;return texelFetch(uAtlas,o+q,0).r;}
+float cell(ivec2 p,ivec4 b,ivec2 o){ivec2 q=p-b.xy;if(any(lessThan(q,ivec2(0)))||any(greaterThanEqual(q,b.zw)))return 0.;ivec2 row=o+ivec2(0,p.y);int origin=int(round(texelFetch(uAtlas,row,0).r*255.))+256*int(round(texelFetch(uAtlas,row+ivec2(1,0),0).r*255.));int x=p.x-origin;if(x<0||x>=24)return 0.;return texelFetch(uAtlas,row+ivec2(x+2,0),0).r;}
 float alphaAt(ivec2 p){return mix(cell(p,uBounds0,uOrigin0),cell(p,uBounds1,uOrigin1),uMix);}
 void main(){vec2 q=uv*vec2(281.,196.)-.5;ivec2 p=ivec2(floor(q));vec2 f=fract(q);float a=mix(mix(alphaAt(p),alphaAt(p+ivec2(1,0)),f.x),mix(alphaAt(p+ivec2(0,1)),alphaAt(p+ivec2(1,1)),f.x),f.y);color=vec4(vec3(1.,248./255.,205./255.)*a,a);}`;
 function makeRaster(gl,atlas,bitmap=null){
@@ -58,7 +59,7 @@ export async function proveResident(fps,emit=false){
   let outside=0;const dif=[];for(let y=0;y<196;y++)for(let x=0;x<281;x++){let i=(y*281+x)*4,j=((195-y)*281+x)*4;let ea=ref[i+3],aa=out[j+3];let d=Math.max(Math.abs(ea-aa),...Array.from({length:3},(_,k)=>Math.abs(Math.round(ref[i+k]*ea/255)-out[j+k])));if(ea||aa){dif.push(d);}else outside+=d>0;}
   dif.sort((a,b)=>a-b);rows.push({age,support:dif.length,outside,mean:dif.reduce((a,b)=>a+b,0)/Math.max(1,dif.length),p95:dif[Math.floor(.95*(dif.length-1))]??0,peak:dif.at(-1)??0});
  }
- const res={fps,size:[atlas.width,atlas.height],pixels:atlas.pixels.length,rows,error:gl.getError(),renderer:gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL)};
+ const res={fps,size:[atlas.width,atlas.height],pixels:atlas.pixels.length,maxRun:atlas.maxRun,rows,error:gl.getError(),renderer:gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL)};
  if(emit){const chunks=[];for(let i=0;i<atlas.pixels.length;i+=8192)chunks.push(String.fromCharCode(...atlas.pixels.subarray(i,i+8192)));res.raw=btoa(chunks.join(''));res.table=atlas.rows;}
  gpu.dispose();return res;
 }

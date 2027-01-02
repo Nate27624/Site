@@ -13,10 +13,10 @@ with sync_playwright() as pw:
  b=pw.chromium.launch(channel="chrome",args=["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"])
  p=b.new_page();p.goto(f"http://127.0.0.1:{server.server_port}/labs/world/")
  winner=None
- for fps in [240,320,400,480]:
+ for fps in [480,560,640,720]:
   d=p.evaluate("""async n=>{const m=await import('./greenhouse-glass-resident-pilot.js');return m.proveResident(n,false)}""",fps)
   red=[r for r in d["rows"] if r["outside"] or r["mean"]>1.5 or r["p95"]>6]
-  print("RESULT",json.dumps({"fps":fps,"size":d["size"],"pixels":d["pixels"],"mean":max(r["mean"] for r in d["rows"]),"p95":max(r["p95"] for r in d["rows"]),"peak":max(r["peak"] for r in d["rows"]),"red":red,"error":d["error"]}),flush=True)
+  print("RESULT",json.dumps({"fps":fps,"size":d["size"],"pixels":d["pixels"],"maxRun":d["maxRun"],"mean":max(r["mean"] for r in d["rows"]),"p95":max(r["p95"] for r in d["rows"]),"peak":max(r["peak"] for r in d["rows"]),"red":red,"error":d["error"]}),flush=True)
   if not red and d["error"]==0:
    winner=fps;break
  assert winner,"No exact resident source fidelity"
