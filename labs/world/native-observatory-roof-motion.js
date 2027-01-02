@@ -11,7 +11,7 @@ export const ROOF_PARENT="9e59ed9db971ce8520e76303c9c9ef44200d59c557fcadc9f201ef
 export const ROOF_CROP=F([811/1.5-28,76/1.5-53,716/1.5,427/1.5]);
 export const ROOF_SUPPORT=F([(811+52)/1.5-28,(76+1)/1.5-53,(671-52)/1.5,(402-1)/1.5]);
 const ROOT_ROWS=F([{id:"layered-dome-lights",z:80,order:76,originalBand:"base",capture:"base-1"},{id:"layered-observatory-rail",z:100,order:80,originalBand:"base",capture:"base-1"}]);
-const metadata=()=>({native:"465a3e0416a4e32a55339a77a1b290f27d6ffcc1",canonicalBaseSHA256:ROOF_PARENT,endpointSHA256:ROOF_ASSET.sha256,sourceProofRun:53255995996,maskProofRun:53256787597,plateRect:[750,54,1466,481],rows:ROOT_ROWS,opacity:[.94,1],railAlpha:[.52,.60]});
+const metadata=()=>({native:"465a3e0416a4e32a55339a77a1b290f27d6ffcc1",canonicalBaseSHA256:ROOF_PARENT,endpointSHA256:ROOF_ASSET.sha256,sourceProofRun:53255995996,maskProofRun:53256787597,sourceEdgeProofRun:53257576092,plateRect:[750,54,1466,481],rows:ROOT_ROWS,opacity:[.94,1],railAlpha:[.52,.60]});
 const effectRow=()=>({id:"layered-dome-lights+layered-observatory-rail",band:"base",z:80,order:76,box:[...ROOF_CROP],visible:true,originallyHidden:false,axisAligned:true,nativeSmallMotion:ROOF_ID});
 const deep=x=>{if(x&&typeof x==="object"&&!Object.isFrozen(x)){for(const v of Object.values(x))deep(v);F(x);}return x;};
 export function reverseRoofMap(map){
@@ -50,7 +50,7 @@ void main(){int n=gl_VertexID;vec2 c=vec2(n==1||n==4||n==5?1.:0.,n==2||n==3||n==
 const FRAG=`#version 300 es
 precision highp float;uniform sampler2D uTexture;uniform vec3 uMix;in vec2 q;out vec4 color;
 vec4 at(vec2 p){return texture(uTexture,p/vec2(853.,858.));}
-void main(){vec4 a=at(vec2(1.,1.)+q),b=at(vec2(1.,430.)+q);vec2 h=q-vec2(205.,310.);if(h.x>=0.&&h.x<64.&&h.y>=0.&&h.y<62.){a=mix(a,at(vec2(721.,1.)+clamp(h,vec2(.5),vec2(63.5,61.5))),uMix.y);b=mix(b,at(vec2(721.,65.)+clamp(h,vec2(.5),vec2(63.5,61.5))),uMix.y);}h=q-vec2(415.,310.);if(h.x>=0.&&h.x<64.&&h.y>=0.&&h.y<62.){a=mix(a,at(vec2(787.,1.)+clamp(h,vec2(.5),vec2(63.5,61.5))),uMix.z);b=mix(b,at(vec2(787.,65.)+clamp(h,vec2(.5),vec2(63.5,61.5))),uMix.z);}color=mix(a,b,uMix.x);}`;
+void main(){vec4 a=at(vec2(1.,1.)+q),b=at(vec2(1.,430.)+q);vec2 h=q-vec2(205.,310.);if(h.x>=1.&&h.x<63.&&h.y>=1.&&h.y<61.){a=mix(a,at(vec2(721.,1.)+h),uMix.y);b=mix(b,at(vec2(721.,65.)+h),uMix.y);}h=q-vec2(415.,310.);if(h.x>=1.&&h.x<63.&&h.y>=1.&&h.y<61.){a=mix(a,at(vec2(787.,1.)+h),uMix.z);b=mix(b,at(vec2(787.,65.)+h),uMix.z);}color=mix(a,b,uMix.x);}`;
 const MARK=`#version 300 es
 precision highp float;precision highp int;uniform sampler2D uTexture;in vec2 q;out vec4 color;
 void main(){ivec2 p=ivec2(floor(q));if(p.x<0||p.y<0||p.x>=716||p.y>=427)discard;int bits=int(round(texelFetch(uTexture,ivec2(721+p.x/8,131+p.y),0).r*255.));if((bits&(1<<(p.x%8)))==0)discard;color=vec4(0.);}
