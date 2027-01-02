@@ -232,7 +232,26 @@ with sync_playwright() as pw:
  print("ISOLATED_ALPHA",json.dumps({"normalProjectedBounds":normal_projected.getchannel("A").getbbox(),"normalSourceBounds":frames[0].getchannel("A").getbbox(),"reducedBounds":reduced_ivy.getchannel("A").getbbox(),"reducedOutsidePixels":sum(x!=0 for x in ImageChops.multiply(reduced_ivy.getchannel("A"),am.point(lambda x:255-x)).getdata())}),flush=True)
  assert reduced_ivy.size==(105,135)
  report["reduced"]["originalZeroClockSourceExact"]=True;report["reduced"]["originalZeroSourceRGBA256"]=sha(fz.tobytes());report["reduced"]["normalRawEqualsReducedRaw"]=fz.tobytes()==nz.tobytes()
- assert ImageChops.multiply(reduced_ivy.getchannel("A"),am.point(lambda x:255-x)).getbbox() is None,"Reduced source escapes exact clean mask"
+ # The original reduced raster has exactly three additional antialias
+ # support pixels (alpha <=4) inside the existing tight crop. This is an
+ # independently measured original source support, not arbitrary dilation.
+ extra=ImageChops.multiply(reduced_ivy.getchannel("A"),am.point(lambda x:255-x))
+ extra_count=sum(x!=0 for x in extra.getdata());assert extra_count==3 and max(extra.getdata())==4,{"count":extra_count,"max":max(extra.getdata()),"bounds":extra.getbbox()}
+ union2=ImageChops.lighter(am,reduced_ivy.getchannel("A")).point(lambda x:255 if x else 0)
+ assert union2.getbbox()==am.getbbox(),"No geometry or crop changes permitted"
+ clean_local2=base.copy();clean_local2.paste(mix(under,post),(0,0),union2)
+ clean2=selected.copy();clean2.paste(clean_local2,(reg[0],reg[1]))
+ global2=Image.new("L",selected.size);global2.paste(union2,(reg[0],reg[1]))
+ d=ImageChops.difference(clean2,selected);assert all(ImageChops.multiply(c,global2.point(lambda x:255-x)).getbbox() is None for c in d.split()),"Unrelated selected table changed"
+ clean2.save(clean_path,lossless=True,method=2,exact=True);assert Image.open(clean_path).convert("RGBA").tobytes()==clean2.tobytes()
+ full_max=[]
+ for ii,own in enumerate(atlas_frames):
+  q=clean_local2.copy();q.alpha_composite(own)
+  expected=base.copy();expected.paste(mix(under,own,post),(0,0),union2)
+  dif=ImageChops.difference(q,expected);full_max.append(max(max(ch.getextrema()) for ch in dif.split()))
+ assert max(full_max)==0,full_max
+ report["directExperiment"].update({"cleanPlateSHA256":sha(clean_path.read_bytes()),"cleanPlateBytes":clean_path.stat().st_size,"cleanPlateDecodedSHA256":sha(clean2.tobytes()),"maskSupportPixels":sum(x!=0 for x in union2.getdata()),"changedPixels":diff_pixels(clean2,selected),"outsideChanged":0,"all138DirectRecompositionMax":max(full_max),"reducedAdditionalSupportPixels":extra_count,"reducedAdditionalSupportAlphaMax":max(extra.getdata())})
+ union2.crop(tight).save(out/"ivy-direct-mask.png")
  reduced_cell=reduced_ivy.crop(tight);direct_cells.append(reduced_cell);j=count;x=(j%cols)*stride[0]+pad;y=(j//cols)*stride[1]+pad;cw,ch=cell
  direct.paste(reduced_cell,(x,y));direct.paste(reduced_cell.crop((0,0,1,ch)).resize((pad,ch)),(x-pad,y));direct.paste(reduced_cell.crop((cw-1,0,cw,ch)).resize((pad,ch)),(x+cw,y))
  direct.paste(direct.crop((x-pad,y,x+cw+pad,y+1)).resize((cw+2*pad,pad)),(x-pad,y-pad));direct.paste(direct.crop((x-pad,y+ch-1,x+cw+pad,y+ch)).resize((cw+2*pad,pad)),(x-pad,y+ch))
