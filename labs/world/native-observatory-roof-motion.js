@@ -82,7 +82,20 @@ export function createRoofGpu(gl,image,{hidden=()=>false,ribPack=null}={}){
  const a=gl.getParameter(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL),b=gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL);
  try{gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,image);}finally{gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,a);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,b);}
  need(!gl.isContextLost()&&gl.getError()===gl.NO_ERROR,"verified immutable endpoint upload");if(ribPack)ribOwner=createRibGpu(gl,ribPack,{vert:VERT,frag:FRAG,vao,baseTexture:tex,hidden});
- function sample(c,box,w,h){need(!closed&&!hidden()&&ownsRoof(c,c.revision,c.state.time,c.state.reduced),"current roof receipt");if(c.state.active){need(ribOwner,"active original dome source missing");ribOwner.sample(c,box,w,h);samples++;return;}ribOwner?.park();gl.useProgram(program);gl.bindVertexArray(vao);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniform1i(loc.uTexture,0);gl.uniform2f(loc.uSize,w,h);gl.uniform4f(loc.uRect,...box);gl.uniform3f(loc.uMix,c.state.mix,...c.state.rail);gl.drawArrays(gl.TRIANGLES,0,6);samples++;}
+ function ambientSample(c,box,w,h){gl.useProgram(program);gl.bindVertexArray(vao);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniform1i(loc.uTexture,0);gl.uniform2f(loc.uSize,w,h);gl.uniform4f(loc.uRect,...box);gl.uniform3f(loc.uMix,c.state.mix,...c.state.rail);gl.drawArrays(gl.TRIANGLES,0,6);}
+ function sample(c,box,w,h){need(!closed&&!hidden()&&ownsRoof(c,c.revision,c.state.time,c.state.reduced),"current roof receipt");
+  if(c.state.active){
+   need(ribOwner,"active original dome source missing");const old=128,extra=64,both=old|extra;
+   // The original roof remains on bit 128. Bit 64 is a transient local
+   // rank-support split only at this verified depth-zero base painter.
+   try{
+    gl.stencilMask(extra);gl.clearStencil(0);gl.clear(gl.STENCIL_BUFFER_BIT);gl.colorMask(false,false,false,false);gl.stencilFunc(gl.EQUAL,both,old);gl.stencilOp(gl.KEEP,gl.KEEP,gl.REPLACE);ribOwner.mark(c,box,w,h);
+    gl.colorMask(true,true,true,true);gl.stencilMask(0);gl.stencilOp(gl.KEEP,gl.KEEP,gl.KEEP);gl.stencilFunc(gl.EQUAL,old,both);ambientSample(c,box,w,h);
+    gl.stencilFunc(gl.EQUAL,both,both);ribOwner.sample(c,box,w,h);
+   }finally{gl.colorMask(true,true,true,true);gl.stencilMask(extra);gl.clearStencil(0);gl.clear(gl.STENCIL_BUFFER_BIT);gl.stencilMask(0);gl.stencilFunc(gl.EQUAL,old,old);gl.stencilOp(gl.KEEP,gl.KEEP,gl.KEEP);}
+  }else{ribOwner?.park();ambientSample(c,box,w,h);}
+  samples++;
+ }
  function mark(c,box,w,h){need(!closed&&!hidden()&&ownsRoof(c,c.revision,c.state.time,c.state.reduced),"current original roof mask receipt");gl.useProgram(markProgram);gl.bindVertexArray(vao);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniform1i(maskLoc.uTexture,0);gl.uniform2f(maskLoc.uSize,w,h);gl.uniform4f(maskLoc.uRect,...box);gl.drawArrays(gl.TRIANGLES,0,6);marks++;}
  return F({sample,mark,park:()=>ribOwner?.park(),dispose,snapshot:()=>F({uploads:1,allocatedPixels:closed?0:853*858,samples,marks,closed,...(ribOwner?{ribs:ribOwner.snapshot()}: {})})});
  }catch(e){dispose();throw e;}

@@ -56,7 +56,7 @@ export function admitRibData(c,data){need(c.state.active&&data?.byteLength===COL
 const rgb=(frag)=>frag.replace("void main(){","vec4 ambient(vec2 q){").replace("color=mix(a,b,uMix.x);}","return mix(a,b,uMix.x);}");
 export function activeRibFragment(frag){
  return rgb(frag).replace("precision highp float;","precision highp float;precision highp int;")+ `
-uniform highp usampler2D uRibMap;uniform sampler2D uRibMatte,uRibActive;uniform int uRibCount;
+uniform highp usampler2D uRibMap;uniform sampler2D uRibMatte,uRibActive;uniform int uRibCount;uniform vec4 uRect;uniform vec2 uSize;
 vec4 tile(sampler2D s,int n){return texelFetch(s,ivec2(n%256,n/256),0);}
 int rank(ivec2 i){if(i.x<0||i.y<0||i.x>=716||i.y>=427)return 0;return int(texelFetch(uRibMap,i,0).r);}
 vec4 over(vec4 f,vec4 b){return f+(1.-f.a)*b;}
@@ -64,24 +64,35 @@ vec4 activePixel(ivec2 i){int n=rank(i)-1;if(n<0)return ambient(vec2(i)+.5);
  vec4 a=tile(uRibMatte,n),b=tile(uRibMatte,n+uRibCount),c=tile(uRibMatte,n+2*uRibCount);
  float k=0.;if(i.x>=205&&i.x<269&&i.y>=310&&i.y<372)k=uMix.y;else if(i.x>=415&&i.x<479&&i.y>=310&&i.y<372)k=uMix.z;
  return over(mix(b,c,k),over(tile(uRibActive,n)*(.94+.06*uMix.x),a));}
-void main(){vec2 p=q-.5;ivec2 i=ivec2(floor(p));vec2 f=fract(p);ivec2 x=ivec2(1,0),y=ivec2(0,1);if(rank(i)+rank(i+x)+rank(i+y)+rank(i+x+y)==0){color=ambient(q);return;}
+void main(){vec2 p=(vec2(gl_FragCoord.x,uSize.y-gl_FragCoord.y)-uRect.xy)/uRect.zw*vec2(716.,427.)-.5;ivec2 i=ivec2(floor(p));vec2 f=fract(p);ivec2 x=ivec2(1,0),y=ivec2(0,1);if(rank(i)+rank(i+x)+rank(i+y)+rank(i+x+y)==0){color=ambient(q);return;}
  color=mix(mix(activePixel(i),activePixel(i+x),f.x),mix(activePixel(i+y),activePixel(i+x+y),f.x),f.y);}`;
 }
+const RIB_MARK=`#version 300 es
+precision highp float;precision highp int;
+uniform highp usampler2D uRibMap;uniform vec4 uRect;uniform vec2 uSize;out vec4 color;
+int rank(ivec2 i){if(i.x<0||i.y<0||i.x>=716||i.y>=427)return 0;return int(texelFetch(uRibMap,i,0).r);}
+void main(){vec2 p=(vec2(gl_FragCoord.x,uSize.y-gl_FragCoord.y)-uRect.xy)/uRect.zw*vec2(716.,427.)-.5;ivec2 i=ivec2(floor(p));if(rank(i)+rank(i+ivec2(1,0))+rank(i+ivec2(0,1))+rank(i+ivec2(1,1))==0)discard;color=vec4(0.);}
+`;
 export function createRibGpu(gl,pack,{vert,frag,vao,baseTexture,hidden=()=>false}){
- need(validRibPack(pack),"verified original sparse GPU source");let program=null,map=null,matte=null,active=null,loc=null,closed=false,signature=null,activeUploads=0,activeBytes=0,staticUploads=0,samples=0;
+ need(validRibPack(pack),"verified original sparse GPU source");let program=null,markProgram=null,markLoc=null,map=null,matte=null,active=null,loc=null,closed=false,signature=null,activeUploads=0,activeBytes=0,staticUploads=0,samples=0,marks=0;
  function park(){if(!map&&!matte&&!active)return;for(const t of [map,matte,active])if(t)gl.deleteTexture(t);map=matte=active=null;signature=null;}
- function dispose(){if(closed)return;closed=true;park();if(program)gl.deleteProgram(program);program=null;}
+ function dispose(){if(closed)return;closed=true;park();if(program)gl.deleteProgram(program);if(markProgram)gl.deleteProgram(markProgram);program=markProgram=null;}
  function withUpload(fn){
   const keys=[gl.UNPACK_ALIGNMENT,gl.UNPACK_FLIP_Y_WEBGL,gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,gl.UNPACK_ROW_LENGTH,gl.UNPACK_SKIP_PIXELS,gl.UNPACK_SKIP_ROWS],saved=keys.map(k=>gl.getParameter(k));try{keys.forEach((k,i)=>gl.pixelStorei(k,i===0?1:0));fn();}finally{keys.forEach((k,i)=>gl.pixelStorei(k,saved[i]));gl.activeTexture(gl.TEXTURE0);}
   need(!gl.isContextLost()&&gl.getError()===gl.NO_ERROR,"bounded exact projected source transfer");
  }
  function allocate(unit,format,w,h,source,format2,type){const tex=gl.createTexture();need(tex,"active sparse allocation");gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,tex);for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);gl.texImage2D(gl.TEXTURE_2D,0,format,w,h,0,format2,type,source);return tex;}
- function sample(c,box,w,h){
+ function prepare(c){
   need(!closed&&!hidden()&&c.state.active&&activeData.has(c),"current active projected source");if(!program){program=createSceneProgram(gl,vert,activeRibFragment(frag));need(program,"sparse original source shader");loc=Object.fromEntries(["uRect","uSize","uTexture","uMix","uRibMap","uRibMatte","uRibActive","uRibCount"].map(k=>[k,gl.getUniformLocation(program,k)]));need(Object.values(loc).every(Boolean),"exact original active shader ABI");}
   if(!map)withUpload(()=>{map=allocate(1,gl.R16UI,W,H,pack.map,gl.RED_INTEGER,gl.UNSIGNED_SHORT);matte=allocate(2,gl.RGBA8,COLS,roundup(pack.pixels*3),pack.matte,gl.RGBA,gl.UNSIGNED_BYTE);active=allocate(3,gl.RGBA8,COLS,roundup(pack.pixels),null,gl.RGBA,gl.UNSIGNED_BYTE);staticUploads+=2;});
   const bytes=activeData.get(c);if(signature!==c.state.signature)withUpload(()=>{gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,active);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,COLS,roundup(pack.pixels),gl.RGBA,gl.UNSIGNED_BYTE,bytes);signature=c.state.signature;activeUploads++;activeBytes+=bytes.byteLength;});
+ }
+ function mark(c,box,w,h){prepare(c);if(!markProgram){markProgram=createSceneProgram(gl,vert,RIB_MARK);need(markProgram,"original sparse support shader");markLoc=Object.fromEntries(["uRect","uSize","uRibMap"].map(k=>[k,gl.getUniformLocation(markProgram,k)]));need(Object.values(markLoc).every(Boolean),"exact sparse mask shader ABI");}
+  gl.useProgram(markProgram);gl.bindVertexArray(vao);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,map);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(markLoc.uRibMap,1);gl.uniform2f(markLoc.uSize,w,h);gl.uniform4f(markLoc.uRect,...box);gl.drawArrays(gl.TRIANGLES,0,6);marks++;
+ }
+ function sample(c,box,w,h){need(!closed&&!hidden()&&activeData.has(c)&&signature===c.state.signature,"exact current original sparse source");
   gl.useProgram(program);gl.bindVertexArray(vao);for(const [unit,t] of [baseTexture,map,matte,active].entries()){gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);}gl.activeTexture(gl.TEXTURE0);
   gl.uniform1i(loc.uTexture,0);gl.uniform1i(loc.uRibMap,1);gl.uniform1i(loc.uRibMatte,2);gl.uniform1i(loc.uRibActive,3);gl.uniform1i(loc.uRibCount,pack.pixels);gl.uniform2f(loc.uSize,w,h);gl.uniform4f(loc.uRect,...box);gl.uniform3f(loc.uMix,c.state.mix,...c.state.rail);gl.drawArrays(gl.TRIANGLES,0,6);samples++;
  }
- return F({sample,park,dispose,snapshot:()=>F({activeUploads,activeBytes,staticUploads,samples,allocatedPixels:map?W*H+COLS*(roundup(pack.pixels*3)+roundup(pack.pixels)):0,allocatedBytes:map?W*H*2+COLS*(roundup(pack.pixels*3)+roundup(pack.pixels))*4:0,closed})});
+ return F({sample,mark,park,dispose,snapshot:()=>F({activeUploads,activeBytes,staticUploads,samples,marks,allocatedPixels:map?W*H+COLS*(roundup(pack.pixels*3)+roundup(pack.pixels)):0,allocatedBytes:map?W*H*2+COLS*(roundup(pack.pixels*3)+roundup(pack.pixels))*4:0,closed})});
 }

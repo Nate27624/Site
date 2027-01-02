@@ -364,7 +364,7 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
        gl.colorMask(true,true,true,true);gl.stencilMask(0);gl.stencilFunc(gl.EQUAL,0,bit);gl.stencilOp(gl.KEEP,gl.KEEP,gl.KEEP);
        if(cuts.length)runs+=drawFlat([c],projection,cuts,canvas.width,canvas.height,false);
        gl.stencilFunc(gl.EQUAL,bit,bit);
-       for(const inside of insides){scissor(inside);roofOwner.sample(roofActive,projectRoof(projection),canvas.width,canvas.height);calls++;runs++;}
+       for(const inside of insides){scissor(inside);roofOwner.sample(roofActive,projectRoof(projection),canvas.width,canvas.height);calls++;runs++;if(roofActive.state.active){calls+=2;runs+=2;}}
       }finally{
        gl.colorMask(true,true,true,true);gl.stencilMask(bit);gl.clearStencil(0);for(const inside of insides){scissor(inside);gl.clear(gl.STENCIL_BUFFER_BIT);}
        gl.stencilMask(0xff);gl.stencilOp(gl.KEEP,gl.KEEP,gl.KEEP);gl.disable(gl.STENCIL_TEST);gl.disable(gl.SCISSOR_TEST);
