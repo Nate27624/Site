@@ -26,7 +26,7 @@ import {createPrivateResponsiveAtlasOwner} from "./native-private-responsive-atl
 import {preparePrivateBootProjection,transformPrivateBootProjection,measurePrivateBootView} from "./native-static-projected-boot.js";
 import {planDenseImmutableTexturePages} from "./gpu-dense-immutable-atlas.js";
 import {packAtlas} from "../../src/engine/render/scene-v2/atlas-pack.js";
-import {createStaticSupportMesh} from "./native-static-support-mesh.js";
+import {createStaticSupportMask,staticSupportMaskUniforms} from "./native-static-support-mask.js";
 import {createSceneProgram,createAnalyticClipSceneProgram,sceneInstanceStride} from "../../src/engine/render/scene-v2/gpu-backend.js";
 import {slicePreflight} from "./native-gpu-slice.js";
 import {createShapeGpuProgram} from "./gpu-native-shapes.js";
@@ -62,7 +62,7 @@ export function planTexturePages(sizes,{maxDim=4096,maxPixels=12_000_000,maxPage
  pages.forEach((page,index)=>{for(const [key,s] of page.slots)locations.set(key,{page:index,x:s.x+GUTTER,y:s.y+GUTTER,width:s.width-GUTTER*2,height:s.height-GUTTER*2});});
  return {pages,locations,pixels:pages.reduce((n,p)=>n+p.area,0),sourcePixels:Object.values(sizes).reduce((n,[w,h])=>n+w*h,0)};
 }
-export function compilePackedCommands(commands,plan,project,buffer,clipFor=null){
+export function compilePackedCommands(commands,plan,project,buffer,supportIndex=null){
  if(sceneInstanceStride!==34||commands.length*sceneInstanceStride>buffer.length)throw Error("Command ABI/capacity");
  const [sx,sy,ox,oy]=project;if(project.some(v=>!Number.isFinite(v))||sx<=0||sy<=0)throw Error("Invalid projection");
  const runs=[];
@@ -72,11 +72,11 @@ export function compilePackedCommands(commands,plan,project,buffer,clipFor=null)
   if(w<=0||h<=0||x<0||y<0||x+w>loc.width||y+h>loc.height||!Number.isFinite(c.alpha)||c.alpha<0||c.alpha>1)throw Error("Invalid instance");
   const q=c.quad.map((v,j)=>j%2===0?v*sx+ox:v*sy+oy),[x0,y0,x1,y1,x2,y2,x3,y3]=q;
   if(q.some(v=>!Number.isFinite(v))||Math.abs(x3-x1-x2+x0)>1e-5||Math.abs(y3-y1-y2+y0)>1e-5)throw Error("Unsupported non-affine quad");
-  const u=loc.x+x,v=loc.y+y,tw=page.width,th=page.height,p=c.parentLocal??[0,0,1,0,0,1,1,1],local=clipFor?.(c)??[0,0,1,1];
+  const u=loc.x+x,v=loc.y+y,tw=page.width,th=page.height,p=c.parentLocal??[0,0,1,0,0,1,1,1],mask=supportIndex?.(c)??0;
   if(c.parentLocal!=null&&(!Array.isArray(p)||p.length!==8||p.some(n=>!Number.isFinite(n))||Math.abs(p[6]-p[2]-p[4]+p[0])>1e-6||Math.abs(p[7]-p[3]-p[5]+p[1])>1e-6))throw Error("Unsupported affine sprite parent clip");
   buffer.set([x0,y0,x1-x0,y1-y0,x2-x0,y2-y0,
    u/tw,v/th,(u+w)/tw,(v+h)/th,(u+.5)/tw,(v+.5)/th,(u+w-.5)/tw,(v+h-.5)/th,
-   ...local,c.alpha,0,c.parentLocal?1:0,0,0,0,0,0,1,1,
+   0,0,1,1,c.alpha,mask?-mask:0,c.parentLocal?1:0,0,0,0,0,0,1,1,
    p[0],p[1],p[2]-p[0],p[3]-p[1],p[4]-p[0],p[5]-p[1]],i*sceneInstanceStride);
   const last=runs.at(-1);
   // Consecutive identical atlas pages only; painter ordering is immutable.
@@ -138,6 +138,7 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
  let program=null,vao=null,vbo=null,shapeProgram=null,meshProgram=null,depthProgram=null,stencilProgram=null,targetOwner=null,screenOwner=null,projectedOwner=null,typedOwner=null,puppyOwner=null,actorTransaction=null,shadowOwner=null,bootProjectionOwner=null,responsiveAtlasOwner=null,packedSkyOwner=null,portalOwner=null,thresholdOwner=null,thresholdPrepared=null,thresholdBoundary=null,thresholdSamples=0,thresholdWasActive=false,printerOwner=null,catDreamOwner=null,shoreOwner=null,constellationOwner=null,beamOwner=null,projectorOwner=null,sakuraOwner=null,dialOwner=null,studyBooksOwner=null,workshopOwner=null,cabinetOwner=null,cabinetActive=null,cabinetBox=null,cabinetSamples=0,vaultOwner=null,vaultPatchOwner=null,vaultActive=null,vaultBox=null,vaultSamples=0,gearOwner=null,dishOwner=null,dishActive=null,dishBox=null,dishSamples=0,portalBoundary=null,portalSamples=0,closed=false,listening=false,plan=null,samplePlan=null,puppySlot=null,uploads=0,uploadedPixels=0,frames=0,calls=0,geometryBytes=0,lastCommands=0,lastRuns=0,lastStrips=0;
  let gpuElapsed=null;
  const supportSourcePins=privateStaticSupportMesh&&privateResponsiveProjection?Object.freeze({map:privateResponsiveProjection.map,manifestBytes:privateResponsiveProjection.manifestBytes}):null;
+ const supportUniforms=supportSourcePins?staticSupportMaskUniforms(privateStaticSupportMesh):null;
  let buffer=new Float32Array(sceneInstanceStride*maxCommands);
  let analyticClipUniforms=null,analyticClipDraws=0,analyticClipReason=null;
  let textureReady=false;const supplied=deferTextureUploads?new Set():null;
@@ -200,16 +201,16 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
   // program for ordinary and clipped sprites to avoid a second vertex ABI.
   if(analyticSingleSpriteClips&&enableStencilScopes){
    let trial=null;
-   try{trial=createAnalyticClipSceneProgram(gl);const u=Object.fromEntries(["uClipEnabled","uProj","uClipEdges[0]"].map(k=>[k,gl.getUniformLocation(trial,k)]));
+   try{trial=createAnalyticClipSceneProgram(gl,supportUniforms);const u=Object.fromEntries(["uClipEnabled","uProj","uClipEdges[0]"].map(k=>[k,gl.getUniformLocation(trial,k)]));
     if(Object.values(u).some(x=>x===null))throw Error("Analytic clip ABI");program=trial;trial=null;analyticClipUniforms=u;
    }catch(e){if(trial)gl.deleteProgram(trial);analyticClipReason=String(e);}
   }
-  if(!program)program=createSceneProgram(gl);vao=gl.createVertexArray();vbo=gl.createBuffer();
+  if(supportUniforms&&!program)throw Error("Native support mask shader unavailable: "+analyticClipReason);if(!program)program=createSceneProgram(gl);vao=gl.createVertexArray();vbo=gl.createBuffer();
   if(!program||!vao||!vbo)throw Error("GPU geometry allocation");
   gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,buffer.byteLength,gl.DYNAMIC_DRAW);
   locations=attributes.map(([key,n,o])=>[gl.getAttribLocation(program,key),n,o]);if(locations.some(x=>x[0]<0))throw Error("GPU instance ABI");
   for(const [l] of locations){gl.enableVertexAttribArray(l);gl.vertexAttribDivisor(l,1);}
-  gl.useProgram(program);gl.uniform1i(gl.getUniformLocation(program,"uAtlas"),0);if(analyticClipUniforms)gl.uniform1i(analyticClipUniforms.uClipEnabled,0);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  gl.useProgram(program);gl.uniform1i(gl.getUniformLocation(program,"uAtlas"),0);if(analyticClipUniforms)gl.uniform1i(analyticClipUniforms.uClipEnabled,0);if(supportUniforms){const a=gl.getUniformLocation(program,"uSupportWords[0]"),l=gl.getUniformLocation(program,"uSupportLayout[0]");if(a===null||l===null)throw Error("Native support mask ABI");gl.uniform4uiv(a,supportUniforms.words);gl.uniform4iv(l,supportUniforms.layout);}gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   shapeProgram=shapeFactory(gl,maxCommands);
   if(!Number.isSafeInteger(maxMeshVertices)||maxMeshVertices<0)throw Error("Invalid mesh budget");
   if(maxMeshVertices)meshProgram=createTexturedMeshProgram(gl,maxMeshVertices);
@@ -244,13 +245,13 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
   if(packedSkyEnabled&&commands.some(c=>c.key==="sky"))throw Error("HOLD typed sky cannot use ordinary sprite path");
   if(clipEdges!==null&&(!analyticClipUniforms||clear||commands.length!==1||mixedCommandKind(commands[0])!=="sprite"||!(clipEdges instanceof Float32Array)||clipEdges.length!==16||rects.length!==1))throw Error("Invalid analytic clip submission");
   if(!commands.length&&!clear)return 0;
-   let supportClip=null;if(activeSupportMesh&&clipEdges===null&&targetWidth===canvas.width&&targetHeight===canvas.height){const q=activeSupportMesh.transformBatch(commands);commands=q.commands;supportClip=q.clipFor;}
+   const supportIndex=activeSupportMesh&&clipEdges===null&&targetWidth===canvas.width&&targetHeight===canvas.height?activeSupportMesh.indexFor:null;
    if(commands.length>maxCommands)throw Error("Mixed command capacity");
    const sprites=[],shapes=[],meshes=[];
    for(const c of commands){const kind=mixedCommandKind(c);(kind==="sprite"?sprites:kind==="shape"?shapes:meshes).push(c);}
    if(meshes.length&&!meshProgram)throw Error("Textured mesh capability unavailable");
    const count=sprites.length*sceneInstanceStride;
-   compilePackedCommands(sprites,samplePlan,projection,buffer,supportClip);
+   compilePackedCommands(sprites,samplePlan,projection,buffer,supportIndex);
    gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.useProgram(program);
    gl.viewport(0,0,targetWidth,targetHeight);gl.uniform2f(gl.getUniformLocation(program,"uSize"),targetWidth,targetHeight);
    if(analyticClipUniforms){gl.uniform1i(analyticClipUniforms.uClipEnabled,clipEdges!==null?1:0);if(clipEdges!==null){gl.uniform4fv(analyticClipUniforms.uProj,projection);gl.uniform4fv(analyticClipUniforms["uClipEdges[0]"],clipEdges);}}
@@ -433,7 +434,7 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
     if(n<0||commands.filter(c=>c.key==="base-consolidated-0").length!==1||!([0,3].includes(monitor.length))||monitor.some((c,i)=>commands[n+i+1+Number(!!dishActive)]!==c))throw Error("Original portal opening root/monitor order");
    }else if(portalOpeningFrame!==null)throw Error("Unowned original portal opening receipt");
    elapsed=gpuElapsed?.beginFrame(!!portalOwner);
-   if(responsiveAtlasOwner){genDraw=responsiveAtlasOwner.beginDraw(commands,projection,rects,canvas);commands=genDraw.commands;if(privateStaticSupportMesh&&genDraw.token.source.mode==="linear"){let mesh=supportPlans.get(genDraw.token.source);if(!mesh){mesh=createStaticSupportMesh({source:genDraw.token.source,map:supportSourcePins.map,manifestBytes:supportSourcePins.manifestBytes,grid:privateStaticSupportMesh,maxCommands});supportPlans.set(genDraw.token.source,mesh);}activeSupportMesh=mesh;supportDebug=mesh;}}else if(bootProjectionOwner)commands=transformPrivateBootProjection(commands,bootProjectionOwner.plan,projection,rects,canvas,maxCommands);
+   if(responsiveAtlasOwner){genDraw=responsiveAtlasOwner.beginDraw(commands,projection,rects,canvas);commands=genDraw.commands;if(privateStaticSupportMesh&&genDraw.token.source.mode==="linear"){let mesh=supportPlans.get(genDraw.token.source);if(!mesh){mesh=createStaticSupportMask({source:genDraw.token.source,map:supportSourcePins.map,manifestBytes:supportSourcePins.manifestBytes,grid:privateStaticSupportMesh,maxCommands});supportPlans.set(genDraw.token.source,mesh);}activeSupportMesh=mesh;supportDebug=mesh;}}else if(bootProjectionOwner)commands=transformPrivateBootProjection(commands,bootProjectionOwner.plan,projection,rects,canvas,maxCommands);
    if(packedSkyEnabled){if(!genDraw||commands.length>maxCommands)throw Error("Missing private packed sky generation");commands=packedSkyOwner.prepare(commands,genDraw.token.plan.view);}
    const puppyGroups=commands.filter(c=>c.kind==="native-owned-puppy-raster"),avatarGroup=commands.find(c=>c.kind==="avatar-depth")??null;
    if(puppyOwner?puppyGroups.length!==1:puppyGroups.length!==0)throw Error("HOLD exact native puppy descriptor");

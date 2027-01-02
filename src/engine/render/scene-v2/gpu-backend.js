@@ -89,9 +89,22 @@ export const SCENE_ANALYTIC_CLIP_FRAGMENT=fragment.replace(
   if(wind==0)discard;
  }
 `);
-export function createAnalyticClipSceneProgram(gl){
+export function createAnalyticClipSceneProgram(gl,support=null){
  let v=null,f=null,p=null;
- try{v=shader(gl,gl.VERTEX_SHADER,vertex);f=shader(gl,gl.FRAGMENT_SHADER,SCENE_ANALYTIC_CLIP_FRAGMENT);p=gl.createProgram();
+ try{const fs=support?SCENE_ANALYTIC_CLIP_FRAGMENT.replace("uniform int uClipEnabled;",`uniform int uClipEnabled;\nuniform highp uvec4 uSupportWords[${support.wordVecs}];\nuniform highp ivec4 uSupportLayout[9];`).replace("vec4 t=texture(uAtlas,clamp(vUv,vMin,vMax));",`
+ if(vGrade<-.5){
+  int id=int(-vGrade+.5)-1;
+  ivec4 a=uSupportLayout[id];
+  ivec2 hi=(a.xy+ivec2(${support.grid-1}))/${support.grid}-ivec2(1);
+  ivec2 cell=clamp(ivec2(floor(vLocal*vec2(a.xy)/${support.grid}.0)),ivec2(0),hi);
+  int bitIndex=cell.y*a.z+cell.x;
+  int word=a.w+(bitIndex>>5);
+  uint mask=uSupportWords[word>>2][word&3];
+  if((mask&(1u<<uint(bitIndex&31)))==0u)discard;
+ }
+ vec4 t=texture(uAtlas,clamp(vUv,vMin,vMax));
+ `):SCENE_ANALYTIC_CLIP_FRAGMENT;
+ v=shader(gl,gl.VERTEX_SHADER,vertex);f=shader(gl,gl.FRAGMENT_SHADER,fs);p=gl.createProgram();
   if(!p)throw Error('Analytic clip program allocation');
   gl.attachShader(p,v);gl.attachShader(p,f);gl.linkProgram(p);
   if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p)||'Analytic clip link');
