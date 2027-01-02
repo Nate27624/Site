@@ -77,6 +77,16 @@ with sync_playwright() as pw:
   p.wait_for_timeout(34)
   img=Image.open(io.BytesIO(p.screenshot(omit_background=True,**({"clip":css} if clip else {})))).convert("RGBA")
   style.evaluate("e=>e.remove()");return img
+ # Browser pointer action through the original DOM, not dispatchEvent.
+ hit=p.locator('#kitchen-sprites [data-kitchen-part="satellite-dish"]').bounding_box()
+ assert hit
+ p.mouse.click(hit["x"]+hit["width"]/2,hit["y"]+hit["height"]/2)
+ started=p.evaluate("window.__dishOriginalCapture.started()")
+ assert isinstance(started,(int,float)),started
+ # Record same trusted click's idle state at age zero. This removes
+ # unrelated hover/pointer CSS state changes from the dish paint delta;
+ # all actual animation phases are compared to this exact clicked baseline.
+ p.evaluate("window.__dishOriginalCapture.step(0)")
  before1=capture("base-1")
  before2=capture("base-2")
  before3=capture("base-3")
@@ -95,12 +105,6 @@ with sync_playwright() as pw:
  before_crop.save(out/"native-idle.png")
 
  canonical.save(out/"idle.png")
- # Browser pointer action through the original DOM, not dispatchEvent.
- hit=p.locator('#kitchen-sprites [data-kitchen-part="satellite-dish"]').bounding_box()
- assert hit
- p.mouse.click(hit["x"]+hit["width"]/2,hit["y"]+hit["height"]/2)
- started=p.evaluate("window.__dishOriginalCapture.started()")
- assert isinstance(started,(int,float)),started
  cells=[canonical];records=[]
  fixed2=before2.crop(rect);fixed3=before3.crop(rect)
  max_extent=[rect[2],rect[3],rect[0],rect[1]]
