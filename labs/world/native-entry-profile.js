@@ -4,6 +4,25 @@ export function createNativeEntryBootClock(doc,{now=()=>performance.now()}={}){
  if(!doc||typeof doc.addEventListener!=="function")throw Error("Missing native profile document");
  const entryObserved=now();
  let firstVisible=doc.hidden?null:entryObserved,hiddenAt=null,hiddenMs=0,hiddenTransitions=0,firstSubmission=null,disposed=false;
+ const labels=new Set(["preflight-attempt","hardware-preflight","canonical-map","rack-map","coffee-map","gear-map","manifest","study-image","projector-image","threshold-images","sakura-images","preflight-complete","assembly-complete","runtime-constructed","runtime-start","registry-start","backend-start","backend-ready","ui-ready"]);
+ const marks=[];let attempt=0,discardedMarks=0,rejectedMarks=0;
+ function mark(name){
+  if(disposed||firstSubmission!==null)return;
+  const t=now();if(!labels.has(name)||!Number.isFinite(t)||t<entryObserved||(marks.length&&t<marks.at(-1).atMs)){rejectedMarks++;return;}
+  if(name==="preflight-attempt")attempt++;
+  if(marks.length===48){marks.shift();discardedMarks++;}
+  marks.push(Object.freeze({name,attempt,atMs:t,visible:!doc.hidden}));
+ }
+ function phaseIntervals(){
+  const last=marks.filter(r=>r.attempt===attempt&&(firstSubmission===null||r.atMs<=firstSubmission)),out={};
+  if(last.length){
+   out.entryToLastPreflightAttemptMs=Math.max(0,last[0].atMs-entryObserved);
+   for(let i=1;i<last.length;i++){const a=last[i-1],b=last[i];out[b.name]=(out[b.name]??0)+Math.max(0,b.atMs-a.atMs);}
+   if(firstSubmission!==null)out.lastStageToFirstSubmitMs=Math.max(0,firstSubmission-last.at(-1).atMs);
+  }
+  return Object.freeze(out);
+ }
+
  function visibility(){
   if(disposed||firstSubmission!==null)return;
   const t=now();
@@ -17,6 +36,7 @@ export function createNativeEntryBootClock(doc,{now=()=>performance.now()}={}){
  function detach(){if(!disposed){disposed=true;doc.removeEventListener("visibilitychange",visibility);}}
  doc.addEventListener("visibilitychange",visibility);
  return Object.freeze({
+  mark,
   submitted(at){
    if(disposed||firstSubmission!==null||!Number.isFinite(at)||firstVisible===null||at<firstVisible||at<entryObserved)throw Error("Invalid native entry first submission clock");
    firstSubmission=at;if(hiddenAt!==null){hiddenMs+=Math.max(0,at-hiddenAt);hiddenAt=null;}detach();
@@ -26,7 +46,9 @@ export function createNativeEntryBootClock(doc,{now=()=>performance.now()}={}){
    entryModuleObservedAtMs:entryObserved,entryFirstVisibleObservedAtMs:firstVisible,firstSubmissionAtMs:firstSubmission,
    visibleToFirstSubmissionWallMs:firstSubmission===null||firstVisible===null?null:firstSubmission-firstVisible,
    hiddenTransitionsBeforeSubmit:hiddenTransitions,hiddenTimeBeforeSubmitMs:hiddenMs,
-   activeVisibleBootMs:firstSubmission===null||firstVisible===null?null:Math.max(0,firstSubmission-firstVisible-hiddenMs)
+   activeVisibleBootMs:firstSubmission===null||firstVisible===null?null:Math.max(0,firstSubmission-firstVisible-hiddenMs),
+   phaseScope:"Wall-clock intervals ending at named source boundaries in last preflight attempt, includes async and driver waits; previous attempts and hidden time not attributed to individual stages.",
+   preflightAttempts:attempt,phaseMarks:Object.freeze(marks.slice()),phaseIntervalsMs:phaseIntervals(),discardedMarks,rejectedMarks
   }),
   dispose:detach
  });
