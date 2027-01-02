@@ -1,0 +1,43 @@
+name: G8 exact Daily Dive compositor diagnostic 
+on:
+  push:
+    branches: [performance/g8-daily-compositor-audit-jan1]
+    paths: [.github/workflows/g8-daily-compositor-audit.yml, tools/audit-g8-daily-compositor.py]
+permissions: {contents: read, actions: read}
+jobs:
+  actual:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Actual immutable G8 native source, layer tree and browser compositor trace
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18441380084/zip" -o g8.zip
+          python - <<'PY'
+          import hashlib,pathlib,zipfile
+          p=pathlib.Path("g8.zip");assert hashlib.sha256(p.read_bytes()).hexdigest()=="10ced12da07d5ec50049694fe7896c68cc6fd6f153c5857e8aa6adec3f173746"
+          zipfile.ZipFile(p).extractall("_original")
+          assert pathlib.Path("_original/patch/test/g7-coalesce.html").is_file()
+          PY
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/audit-g8-daily-compositor.py _original/patch _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-daily-compositor-audit-${{ runner.os }}
+          path: _evidence/
+          if-no-files-found: warn
