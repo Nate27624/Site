@@ -20,7 +20,7 @@ export function paintProjectorGlass(g,chart,t,a,crop=PROJECTOR_GLASS_CROP){
  g.globalAlpha=.48+.52*reveal;g.translate(-8,1.4*sin(t)-5*Math.exp(-a));
  const ramp=g.createLinearGradient(0,270,0,327);["#32bdff4f","#1465c788","#285fb15e"].forEach((c,i)=>ramp.addColorStop(i/2,c));g.fillStyle=ramp;g.fillRect(906,272,114,54);
  g.globalCompositeOperation="lighter";g.drawImage(chart,906,272);
- g.lineJoin=g.lineCap="round";g.beginPath();g.moveTo(906,274+(t*7)%50);g.lineTo(1020,274+(t*7)%50);g.strokeStyle="#7bffff70";g.lineWidth=.65;g.stroke();
+ g.beginPath();g.lineTo(906,274+(t*7)%50);g.lineTo(1020,274+(t*7)%50);g.strokeStyle="#7bffff70";g.lineWidth=.65;g.stroke();
  for(let i=0;i<3;i++){
   const x=924+i*34+9*cos(t+i),y=300+10*sin(t+i),r=1.6;
   g.save();g.translate(x,y);g.fillStyle="#a5fbff";g.beginPath();for(let j=0;j<8;j++){const d=j%2?r*.23:r;g.lineTo(d*cos(j*PI/4),d*sin(j*PI/4)*1.38);}g.fill();g.restore();
