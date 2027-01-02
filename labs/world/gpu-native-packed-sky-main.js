@@ -113,7 +113,8 @@ export function createNativePackedSkyMainOwner(gl,texture,atlas,{hidden,cacheOpa
   // and original immutable luma/chroma sampler bounds. No CPU raster.
   const w=canvas.width,h=canvas.height,key=JSON.stringify([w,h,projection,pending.root.quad,pending.plan.inwardF32SamplerBounds]);
   if(cache&&cache.key!==key)releaseCache();
-  if(!cache){
+  const rebuild=!cache;
+  if(rebuild){
    const next=makeCache(key,w,h);
    try{
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,next.fbo);
@@ -134,7 +135,7 @@ export function createNativePackedSkyMainOwner(gl,texture,atlas,{hidden,cacheOpa
    need(!gl.isContextLost()&&gl.getError()===gl.NO_ERROR,"sky cache blit guard");
   }finally{gl.bindFramebuffer(gl.READ_FRAMEBUFFER,null);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,null);if(scissor)gl.enable(gl.SCISSOR_TEST);else gl.disable(gl.SCISSOR_TEST);}
   need(!gl.isContextLost()&&gl.getError()===gl.NO_ERROR,"sky cache state restore guard");
-  cacheBlits++;pending.drawn=true;draws++;return 1;
+  cacheBlits++;pending.drawn=true;draws++;return rebuild?2:1;
  }
  return F({prepare,draw,finish(){need(pending?.drawn,"sky was not drawn exactly once");pending=null;},abort(){pending=null;},park(){if(cacheOpaqueSky)releaseCache();},dispose(){if(closed)return;closed=true;pending=null;releaseCache();gl.deleteProgram(p);gl.deleteVertexArray(vao);},snapshot:()=>F({draws,closed,pending:!!pending,shader:"isolated-qualified-highp-two-sample",sourceOnlyFullWorld:true,...(cacheOpaqueSky?{opaqueCache:{resident:!!cache,pixels:cache?cache.w*cache.h:0,bytes:cache?cache.w*cache.h*4:0,builds:cacheBuilds,releases:cacheReleases,blits:cacheBlits,shaderDraws}}:{})})});
 }
