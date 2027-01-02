@@ -1,0 +1,98 @@
+name: G8 original Daily Dive priority task qualification
+on:
+  push:
+    branches: [performance/g8-daily-hover-priority-task-jan1]
+    paths: [.github/workflows/g8-daily-hover-early.yml, tools/qualify-g8-daily-hover-early.py, tools/stage-g8-daily-hover-early.py, tests/g8-daily-hover-early.mjs]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 4aaed90b81951b1f25b461b1ee3f1455f0a7b17b
+          path: patch
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Pin exact qualified G8 package and scoped task priority patch
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C patch rev-parse HEAD)" = 4aaed90b81951b1f25b461b1ee3f1455f0a7b17b
+          test "$(git -C patch rev-parse HEAD^)" = e948d16eb96b1e65dc2a00a2a2e248c1eb6e2569
+          test "$(git -C patch rev-parse HEAD^{tree})" = 8d6de3f0fe53272990c7d4a7ea38892e4fc7a19d
+          diff -u <(printf '%s\n' labs/world/native-daily-dive.js labs/world/native-event-profiler.js labs/world/native-packed-sky-regression-normal-entry.js labs/world/native-ui-bridge.js labs/world/native-ui-runtime-port.js src/ui/daily-deep-dive.js src/ui/daily-dive-view-suspension.js) <(git -C patch diff --name-only HEAD^ HEAD | sort)
+          (cd patch && npm ci --ignore-scripts && node tests/daily-dive-view-suspension-source.mjs && node tests/native-mounted-responsive-runtime-source.mjs)
+          cp harness/tests/g8-daily-hover-early.mjs patch/tests/
+          (cd patch && node tests/g8-daily-hover-early.mjs)
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18441380084/zip" -o g8.zip
+          python - <<'PY'
+          import hashlib,pathlib,zipfile,shutil
+          P=pathlib.Path
+          assert hashlib.sha256(P("g8.zip").read_bytes()).hexdigest()=="10ced12da07d5ec50049694fe7896c68cc6fd6f153c5857e8aa6adec3f173746"
+          zipfile.ZipFile("g8.zip").extractall("_original")
+          src=P("_original/patch")
+          assert (src/"test/g7-coalesce.html").is_file() and (src/"test/g7-coalesce.js").is_file()
+          for arm in ("base","patch"):shutil.copytree(src,P("_ab")/arm)
+          PY
+          (
+            cd patch
+            python ../harness/tools/stage-g8-daily-hover-early.py
+            node_modules/.bin/esbuild labs/world/.g7-coalesce-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__='"4aaed90b81951b1f25b461b1ee3f1455f0a7b17b"' --define:__G6_BUILD_TREE__='"8d6de3f0fe53272990c7d4a7ea38892e4fc7a19d"' --outfile=../_ab/patch/test/g7-coalesce.js
+          )
+          python - <<'PY'
+          import hashlib,pathlib
+          P=pathlib.Path;sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          def inventory(arm):return {x.relative_to(arm).as_posix():sha(x) for x in arm.rglob("*") if x.is_file()}
+          a,b=inventory(P("_ab/base")),inventory(P("_ab/patch"));assert a.keys()==b.keys()
+          assert {x for x in a if a[x]!=b[x]}=={"test/g7-coalesce.js"}
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-g8-daily-hover-priority-ab
+          path: _ab/
+          if-no-files-found: error
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-g8-daily-hover-priority-ab
+          path: _ab/
+      - name: Exact world comparison and trusted real-clock modal behavior/phase
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g8-daily-hover-early.py _ab _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-daily-hover-priority-evidence-${{ runner.os }}
+          path: _evidence/
+          if-no-files-found: warn
