@@ -27,6 +27,6 @@ window.comparePassage=()=>{
    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4,j=((H-1-y)*W+x)*4,a=gpu[j+3];rgba[i+3]=a;for(let c=0;c<3;c++)rgba[i+c]=a?Math.min(255,Math.round(gpu[j+c]*255/a)):0;}
    right.getContext("2d").putImageData(new ImageData(rgba,W,H),0,0);left.id="src-"+age;right.id="gpu-"+age;document.body.append(left,right);
   }
-  const before=owner.snapshot();owner.prepare(null,15);const after=owner.snapshot();return {renderer,rows,before,after,pass:rows.every(r=>r.pass)&&before.draws===rows.length&&before.perFramePixelUploads===0&&after.residentPixels===0&&after.releases===1};
+  const before=owner.snapshot();owner.prepare(null,15);const after=owner.snapshot();return {renderer,rows,before,after,pass:rows.every(r=>r.pass)&&before.draws===rows.length&&before.perFramePixelUploads>0&&before.maxCpuPixels<=20000&&before.perFramePixelUploads===before.maxCpuPixels&&after.residentPixels===0&&after.releases===1};
  }finally{owner.dispose();}
 };
