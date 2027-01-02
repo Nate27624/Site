@@ -10,6 +10,7 @@ import {ownsPrinterRaster,PRINTER_RASTER_CAP} from "./native-printer-raster.js";
 import {ownsTableConstellation,TABLE_CONSTELLATION_CAP} from "./native-coffee-table-light.js";
 import {ownsShoreRaster,SHORE_CAP,SHORE_KEYS} from "./native-shore-raster.js";
 import {ownsCatDreamRaster,CAT_DREAM_RASTER_CAP} from "./native-cat-dream-raster.js";
+import {ownsStew,STEW_CAP,STEW_ID} from "./native-kitchen-stew-room.js";
 import {ownsRoof,ROOF_CAP} from "./native-observatory-roof-motion.js";
 import {ownsStarDial,DIAL_CAP} from "./native-star-dial-room.js";
 import {ownsSakura,SAKURA_CAP,SAKURA_KEYS} from "./native-sakura-isle-room.js";
@@ -137,6 +138,7 @@ function compilePlan(map,plan,{textureSizes,effects={},hooks={},capabilities=["s
      if(s.kind!=="effect"||!caps.has("projected-authored-target")||!s.requires?.includes("projected-authored-target")||!c.state||!Object.isFrozen(c.state)||typeof c.key!=="string")throw Error("Undeclared or mutable projected authored target at "+s.key);
     }
     if(c.kind===PRINTER_RASTER_CAP&&!(s.kind==="effect"&&s.id==="printer"&&s.band==="table"&&sourceIndex===0&&emitted.length===1&&caps.has(PRINTER_RASTER_CAP)&&s.requires?.includes(PRINTER_RASTER_CAP)&&ownsPrinterRaster(c,state.revision,state.t,state.reduced)))throw Error("Original current printer painter witness");
+    if(c.kind===STEW_CAP&&!(s.kind==="effect"&&s.id===STEW_ID&&s.band==="base"&&sourceIndex===0&&emitted.length===1&&caps.has(STEW_CAP)&&s.requires?.includes(STEW_CAP)&&ownsStew(c,state.revision,state.t,state.reduced)))throw Error("Original current kitchen stew painter witness");
     if(c.kind===ROOF_CAP&&!(s.kind==="effect"&&s.id==="observatory-roof-motion"&&s.band==="base"&&sourceIndex===0&&emitted.length===1&&caps.has(ROOF_CAP)&&s.requires?.includes(ROOF_CAP)&&ownsRoof(c,state.revision,state.t,state.reduced)))throw Error("Original current roof base painter witness");
     if(c.kind===DIAL_CAP&&!(s.kind==="effect"&&s.id==="star-dial"&&s.band==="house"&&sourceIndex===0&&emitted.length===1&&caps.has(DIAL_CAP)&&s.requires?.includes(DIAL_CAP)&&ownsStarDial(c,state.revision,state.t,state.reduced)))throw Error("Original current star dial painter witness");
     if(c.kind===PROJECTOR_CAP&&!(s.kind==="effect"&&PROJECTOR_IDS.includes(s.id)&&s.band==="house"&&sourceIndex===0&&emitted.length===1&&caps.has(PROJECTOR_CAP)&&s.requires?.includes(PROJECTOR_CAP)&&ownsStarProjector(c,s.id,state.revision,state.t,state.reduced)))throw Error("Original current projector painter witness");

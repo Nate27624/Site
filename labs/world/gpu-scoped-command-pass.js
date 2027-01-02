@@ -7,7 +7,7 @@ import {validateNativeShadowGroup} from './gpu-native-sprite-shadow.js';
 import {libraryForegroundMarkSupport} from './gpu-native-library-mark-support.js';
 import {colorPremultiplied} from './gpu-native-shapes.js';
 import {packCompoundClip,packStrokeUnion} from './gpu-native-stencil-scopes.js';
-export function validateScopedCommands(commands,{maxDepth=6,allowTargetGroups=false,allowProjectedTargets=false,allowTypedGesture=false,allowPrinterRaster=false,allowCatDream=false,allowStudyBooks=false,allowWorkshop=false,allowShoreRaster=false,allowStarBeam=false,allowStarProjector=false,allowSakura=false,allowWestIsle=false,allowStarDial=false,allowRoofMotion=false,allowTableConstellation=false,allowVault=false,allowDishCels=false,allowCabinetDrawers=false,allowIvy=false,allowGear=false,allowShadowGroups=false}={}){
+export function validateScopedCommands(commands,{maxDepth=6,allowTargetGroups=false,allowProjectedTargets=false,allowTypedGesture=false,allowPrinterRaster=false,allowCatDream=false,allowStudyBooks=false,allowWorkshop=false,allowStew=false,allowShoreRaster=false,allowStarBeam=false,allowStarProjector=false,allowSakura=false,allowWestIsle=false,allowStarDial=false,allowRoofMotion=false,allowTableConstellation=false,allowVault=false,allowDishCels=false,allowCabinetDrawers=false,allowIvy=false,allowGear=false,allowShadowGroups=false}={}){
  let depth=0,scoped=false;
  for(const c of commands){
   if(c.kind==='clip-push'){packCompoundClip(c.scope);if(++depth>maxDepth)throw Error('Scoped command depth budget');scoped=true;}
@@ -23,6 +23,7 @@ export function validateScopedCommands(commands,{maxDepth=6,allowTargetGroups=fa
   else if(c.kind==='native-original-lab-gear-cels'){if(!allowGear||depth!==0)throw Error('HOLD original gear inside unqualified clip scope');}
   else if(c.kind==='native-original-dish-cels'){if(!allowDishCels||depth!==0)throw Error('HOLD original dish inside unqualified clip scope');}
   else if(c.kind==='native-original-study-books'){if(!allowStudyBooks||depth!==0)throw Error('HOLD original study bookshelf inside unqualified clip scope');}
+  else if(c.kind==='native-original-kitchen-stew'){if(!allowStew||depth!==0)throw Error("HOLD original kitchen stew inside unqualified clip scope");}
   else if(c.kind==='native-original-workshop-display-scope'){if(!allowWorkshop||depth!==0)throw Error('HOLD original workshop display/scope inside unqualified clip scope');}
   else if(c.kind==='native-original-workshop-ivy'){if(!allowIvy||depth!==0)throw Error('HOLD original ivy clip scope');}
   else if(c.kind==='native-original-cabinet-drawers'){if(!allowCabinetDrawers||depth!==0)throw Error('HOLD original cabinet clip scope');}
@@ -41,8 +42,8 @@ export function validateScopedCommands(commands,{maxDepth=6,allowTargetGroups=fa
  if(depth!==0)throw Error('Unbalanced native clip scope');
  return scoped;
 }
-export function drawScopedCommands(commands,{gl,scopes,width,height,projection,rect,drawFlat,allowTargetGroups=false,allowProjectedTargets=false,allowTypedGesture=false,allowPrinterRaster=false,allowCatDream=false,allowStudyBooks=false,allowWorkshop=false,allowShoreRaster=false,allowStarBeam=false,allowStarProjector=false,allowSakura=false,allowWestIsle=false,allowStarDial=false,allowRoofMotion=false,allowTableConstellation=false,allowVault=false,allowDishCels=false,allowCabinetDrawers=false,allowIvy=false,allowGear=false,allowShadowGroups=false,boundedLibraryStencilMarks=false,drawAnalyticSprite=null}){
- if(!validateScopedCommands(commands,{allowTargetGroups,allowProjectedTargets,allowTypedGesture,allowPrinterRaster,allowCatDream,allowStudyBooks,allowWorkshop,allowShoreRaster,allowStarBeam,allowStarProjector,allowSakura,allowWestIsle,allowStarDial,allowRoofMotion,allowTableConstellation,allowVault,allowDishCels,allowCabinetDrawers,allowIvy,allowGear,allowShadowGroups}))return {runs:drawFlat(commands)??0,stencilCalls:0};
+export function drawScopedCommands(commands,{gl,scopes,width,height,projection,rect,drawFlat,allowTargetGroups=false,allowProjectedTargets=false,allowTypedGesture=false,allowPrinterRaster=false,allowCatDream=false,allowStudyBooks=false,allowWorkshop=false,allowStew=false,allowShoreRaster=false,allowStarBeam=false,allowStarProjector=false,allowSakura=false,allowWestIsle=false,allowStarDial=false,allowRoofMotion=false,allowTableConstellation=false,allowVault=false,allowDishCels=false,allowCabinetDrawers=false,allowIvy=false,allowGear=false,allowShadowGroups=false,boundedLibraryStencilMarks=false,drawAnalyticSprite=null}){
+ if(!validateScopedCommands(commands,{allowTargetGroups,allowProjectedTargets,allowTypedGesture,allowPrinterRaster,allowCatDream,allowStudyBooks,allowWorkshop,allowStew,allowShoreRaster,allowStarBeam,allowStarProjector,allowSakura,allowWestIsle,allowStarDial,allowRoofMotion,allowTableConstellation,allowVault,allowDishCels,allowCabinetDrawers,allowIvy,allowGear,allowShadowGroups}))return {runs:drawFlat(commands)??0,stencilCalls:0};
  if(!scopes||typeof drawFlat!=='function')throw Error('HOLD native stencil scope unavailable');
  const [l,t,r,b]=rect;
  if(!rect.every(Number.isInteger)||l<0||t<0||r>width||b>height||l>=r||t>=b)throw Error('Invalid scope scissor');
