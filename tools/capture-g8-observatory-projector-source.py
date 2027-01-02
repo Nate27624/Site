@@ -59,7 +59,7 @@ def freeze(p):
 def registration(p):
  return p.evaluate("""()=>{const s=document.querySelector('#layered-stage'),q=s.getBoundingClientRect();return {stage:[q.x,q.y,q.width,q.height],rows:['layered-star-beam','layered-star-projector','layered-star-projector-glass'].map(id=>{const e=document.getElementById(id),r=e.getBoundingClientRect(),c=getComputedStyle(e);return {id,box:[r.x-q.x,r.y-q.y,r.width,r.height],size:[e.width,e.height],z:+c.zIndex,opacity:c.opacity,display:c.display,visibility:c.visibility,hidden:e.hidden,pointer:c.pointerEvents,source:e.toDataURL('image/png').split(',')[1]}}),capture:window.projectorCapture};}""")
 def screenshot(p,only=None):
- p.evaluate("""ids=>{for(const e of document.querySelectorAll('#layered-stage > [data-projector-capture="house-3"]'))e.style.setProperty('opacity',!ids||ids.includes(e.id)?'1':'0','important')}""",only)
+ p.evaluate("""ids=>{for(const e of document.querySelectorAll('#layered-stage > [data-projector-capture="house-3"]'))e.dataset.projectorShow=(!ids||ids.includes(e.id))?"yes":"no"}""",only)
  p.wait_for_timeout(100)
  return Image.open(io.BytesIO(p.screenshot(omit_background=True))).convert("RGBA").crop(region)
 with sync_playwright() as pw:
@@ -70,12 +70,12 @@ with sync_playwright() as pw:
  assert data["rows"][1]["box"]==[663,232,152,120] and data["rows"][1]["size"]==[152,120] and data["rows"][2]["box"]==[663,231.984375,151.984375,119.984375] and data["rows"][2]["size"]==[304,240],data
  assert data["rows"][2]["pointer"]=="none"
  for r in data["rows"]:save(r["id"]+".png",im(r.pop("source")))
- chart=im(bridge.pop("chart"));save("projector-chart-source.png",chart);print("REGISTRATION",json.dumps(data),"DRAW",json.dumps(bridge),"CHART",chart.size,flush=True)
+ chart=im(bridge.pop("chart"));save("projector-chart-source.png",chart);print("CHART_BASE64",base64.b64encode((out/"projector-chart-source.png").read_bytes()).decode(),flush=True);print("REGISTRATION",json.dumps(data),"DRAW",json.dumps(bridge),"CHART",chart.size,flush=True)
  # Capture the actual group at one immutable native phase. Isolated layers
  # and original ordering must be verified from source, not inferred from bounds.
  p.evaluate("""rows=>{const s=document.querySelector('#layered-stage'),groups=new Map(rows.filter(x=>x.id).map(x=>[x.id,x.capture]));for(const e of document.querySelectorAll('body *'))if(!e.contains(s)&&!s.contains(e))e.style.setProperty('display','none','important');document.querySelector('#daily-deep-dive')?.remove();for(const e of s.children)e.dataset.projectorCapture=groups.get(e.id)??'none';}""",m["captureMembers"])
  p.add_style_tag(content="html,body,body *:has(#layered-stage),#layered-stage{background:transparent!important}")
- p.add_style_tag(content='#layered-stage > :not([data-projector-capture="house-3"]){opacity:0!important}')
+ p.add_style_tag(content='#layered-stage > :not([data-projector-capture="house-3"]),#layered-stage > [data-projector-show="no"]{opacity:0!important}')
  ids=[x["id"] for x in members];beam,base,glass=ids[:3];later=ids[3:]
  variants={"group":ids,"without-projector":[beam]+later,"without-beam":[base,glass]+later,"later":later,"beam":[beam],"base":[base],"glass":[glass],"base-glass":[base,glass]}
  imgs={}
@@ -84,10 +84,13 @@ with sync_playwright() as pw:
  supports={"beam":diffbox(imgs["group"],imgs["without-beam"]),"projector":diffbox(imgs["group"],imgs["without-projector"]),"all":diffbox(imgs["group"],imgs["later"])}
  # Count actual nonzero contribution intersection, not only bounding boxes.
  overlap=sum(a!=z and a!=y for a,z,y in zip(imgs["group"].getdata(),imgs["without-beam"].getdata(),imgs["without-projector"].getdata()))
+ assert count(imgs["base"],imgs["base-glass"])>0 and imgs["glass"].getchannel("A").getbbox(),"independent glass witness"
+ composite=imgs["beam"].copy();composite.alpha_composite(imgs["base"]);composite.alpha_composite(imgs["glass"]);composite.alpha_composite(imgs["later"])
+ d=ImageChops.difference(composite,imgs["group"]);errors=[v for px in d.getdata() for v in px];nonzero=[v for v in errors if v];print("ORDER_PROOF",json.dumps({"mean":sum(errors)/len(errors),"p99":sorted(errors)[int(.99*(len(errors)-1))],"max":max(errors),"mismatch":count(composite,imgs["group"])}),flush=True);assert sum(errors)/len(errors)<.1 and sorted(errors)[int(.99*(len(errors)-1))]<=2
  print("SUPPORT",json.dumps({"bboxHouse3":supports,"actualOverlapPixels":overlap,"baseGlassSeparate":count(imgs["base"],imgs["base-glass"])}),flush=True)
  p.close()
  p=open_page(b,skip=True);freeze(p);no=registration(p);w=no.pop("capture");assert w["skipped"]>0 and w["chart"]
- static=im(no["rows"][1]["source"]);save("projector-base-static.png",static)
+ static=im(no["rows"][1]["source"]);save("projector-base-static.png",static);assert static.getchannel("A").getbbox() is None,"base is only the original halo"
  print("STATIC_BASE",json.dumps({"size":static.size,"bbox":static.getchannel("A").getbbox(),"skipped":w["skipped"],"halo":w["halo"][-1],"chartDraw":w["draws"][-1]}),flush=True)
  p.close()
  p=open_page(b);freeze(p);r=registration(p);src=im(r["rows"][1]["source"]);rect=p.locator("#layered-star-projector").bounding_box();assert rect
@@ -96,9 +99,10 @@ with sync_playwright() as pw:
  for y in range(16,src.height-16,4):
   for x in range(16,src.width-16,4):
    wx=r["rows"][1]["box"][0]+x*rect["width"]/src.width;wy=r["rows"][1]["box"][1]+y*rect["height"]/src.height
-   if src.getpixel((x,y))[3]>245 and not(712<=wx<=796 and 192<=wy<=329):candidates.append((x,y,wx,wy))
+   if src.getpixel((x,y))[3]>=12:candidates.append((x,y,wx,wy,src.getpixel((x,y))[3]))
  assert candidates
- x,y,wx,wy=min(candidates,key=lambda v:(v[0]-src.width*.28)**2+(v[1]-src.height*.7)**2)
+ x,y,wx,wy,alpha=min(candidates,key=lambda v:((v[0]-75)**2+(v[1]-51)**2,-v[4]))
+ print("CLICK_CANDIDATE",json.dumps({"point":[wx,wy],"alpha":alpha}),flush=True)
  p.evaluate("window.stopFrames=false");p.mouse.click(rect["x"]+x*rect["width"]/src.width,rect["y"]+y*rect["height"]/src.height)
  p.wait_for_timeout(140);hit=p.evaluate("document.querySelector('#layered-stage').staticAtlasLastInteraction??null")
  print("TRUSTED",json.dumps({"point":[wx,wy],"hit":hit}),flush=True);assert hit and hit["id"]=="star-projector",hit
