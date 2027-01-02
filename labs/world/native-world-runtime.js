@@ -130,7 +130,7 @@ export function createNativeWorldRuntime(options){
   if(explicitBarrier&&viewInputLocked){clearGesture();if(uiTransition||viewDeferred){uiDirty=true;uiReconcilePending=true;return;}fail(Error("UI ownership changed outside locked owner transition"));return;}
   if(viewAuthority&&viewBlocked&&!viewCommitInProgress){fail(Error("UI ownership changed during suspended view transaction"));return;}clearGesture();uiDirty=true;scheduler.wake();
  }
- function capture(c,view){
+ function capture(c,view,portalFrame=null){
   require(!deferredVisual||deferredVisual.c.revision<=c.revision,"Stale deferred visual capture");deferredVisual=null;visualCaptures++;
   const ctx=context(c,view),rooms=Object.create(null);
   for(const [id,room] of Object.entries(roomInstances)){
@@ -139,9 +139,9 @@ export function createNativeWorldRuntime(options){
    for(const key of owned){const row=snap.slots[key];require(row&&Array.isArray(row.commands)&&(row.commands.length||typeof row.inactive==="string"&&row.inactive),"Unexplained room painter omission "+key);}
    rooms[id]=plainFrozen(snap);
   }
-  frame=freeze({revision:c.revision,t:c.t,wallMs:c.wallMs,reduced:c.reduced,rooms:freeze(rooms),...(portalOpeningSource?{portalOpening:portalOpeningSource.capture(c)}:{})});if(viewAuthority)capturedView=view;uiDirty=false;
+  frame=freeze({revision:c.revision,t:c.t,wallMs:c.wallMs,reduced:c.reduced,rooms:freeze(rooms),...(portalOpeningSource?{portalOpening:portalFrame??portalOpeningSource.capture(c)}:{})});if(viewAuthority)capturedView=view;uiDirty=false;
  }
- function finishVisualAdvance(){if(deferredVisual){const {c,view}=deferredVisual;deferredVisual=null;capture(c,view);}}
+ function finishVisualAdvance(){if(deferredVisual){const {c,view,portalFrame}=deferredVisual;deferredVisual=null;capture(c,view,portalFrame);}}
  function validateView(v){require(v&&Number.isFinite(v.skyScale)&&v.skyScale>0&&Array.isArray(v.projection)&&Array.isArray(v.rects)&&v.rects.length,"Invalid native view");return plainFrozen(v);}
  // Optional view owner separates desired CSS/backing geometry from committed
  // authority. Ordinary entries retain their existing immediate view path.
@@ -388,7 +388,9 @@ export function createNativeWorldRuntime(options){
   // the last undrawn snapshot is composed on the shared RAF.
   if(coalesceVisualCapture&&!c.reduced&&!frame?.reduced&&!uiDirty&&!events.some(e=>e.type!=="pointermove")){
    if(deferredVisual)coalescedVisualSteps++;
-   deferredVisual={c,view};
+   // Portal's authored wall-clock quantization is stateful across steps;
+   // advance only its small source receipt on every step, as before.
+   deferredVisual={c,view,portalFrame:portalOpeningSource.capture(c)};
   }else{if(deferredVisual)coalescedVisualSteps++;capture(c,view);}
  }
  function submitCaptured(view,{pendingView=false}={}){
