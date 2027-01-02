@@ -4,15 +4,16 @@
 // presentation, display refresh, or physical FPS. Khronos extension contract:
 // https://registry.khronos.org/webgl/extensions/EXT_disjoint_timer_query_webgl2/
 const EXTENSION="EXT_disjoint_timer_query_webgl2";
+export const NATIVE_GPU_PASS_LANES=Object.freeze({actor:"Shared screen/typed gesture/puppy transfer preparation",printer:"Original printer raster preparation",catDream:"Original cat sleep raster preparation",projector:"Original projector preparation",sakura:"Original cherry tree preparation",beam:"Original star beam preparation",dial:"Original star dial preparation",constellation:"Original coffee-table constellation preparation",shore:"Original shoreline effects preparation",study:"Original vault and study-books preparation",workshop:"Original two workshop display/scope preparations",shadows:"Native sprite shadow body/filter preparation",world:"Complete main ordered scene render, avatar depth and active portal passage/flight",sky:"Packed sky first painter draw and state restoration",avatarDepth:"Avatar depth-mask and local avatar target preparation; if unmasked, just mask preparation",beforeAvatar:"Masked avatar path: ordered pre-avatar scene draw only",avatarComposite:"Masked avatar path: final depth compositing only",afterAvatar:"Masked avatar path: ordered post-avatar scene draw only"});
 export const NATIVE_GPU_ELAPSED_LIMITS=Object.freeze({sampleEvery:4,pollEvery:2,maxPending:8,maxAgeDraws:240,historyPerLane:256});
 function distribution(rows){
  const v=rows.slice().sort((a,b)=>a-b),q=p=>v.length?v[Math.max(0,Math.ceil(p*v.length)-1)]:null;
  return Object.freeze({count:v.length,p50:q(.5),p95:q(.95),p99:q(.99),worst:v.length?v.at(-1):null});
 }
-export function createNativeGpuElapsedProfiler(gl,{hidden=()=>document.hidden,sampleEvery=NATIVE_GPU_ELAPSED_LIMITS.sampleEvery,pollEvery=NATIVE_GPU_ELAPSED_LIMITS.pollEvery,maxPending=NATIVE_GPU_ELAPSED_LIMITS.maxPending,maxAgeDraws=NATIVE_GPU_ELAPSED_LIMITS.maxAgeDraws,historyPerLane=NATIVE_GPU_ELAPSED_LIMITS.historyPerLane}={}){
- if(![sampleEvery,pollEvery,maxPending,maxAgeDraws,historyPerLane].every(Number.isSafeInteger)||sampleEvery<1||pollEvery<1||maxPending<1||maxPending>16||maxAgeDraws<1||historyPerLane<1||historyPerLane>1024)throw Error("Invalid native GPU timing bounds");
+export function createNativeGpuElapsedProfiler(gl,{hidden=()=>document.hidden,sampleEvery=NATIVE_GPU_ELAPSED_LIMITS.sampleEvery,pollEvery=NATIVE_GPU_ELAPSED_LIMITS.pollEvery,maxPending=NATIVE_GPU_ELAPSED_LIMITS.maxPending,maxAgeDraws=NATIVE_GPU_ELAPSED_LIMITS.maxAgeDraws,historyPerLane=NATIVE_GPU_ELAPSED_LIMITS.historyPerLane,passTiming=false}={}){
+ if(typeof passTiming!=="boolean"||![sampleEvery,pollEvery,maxPending,maxAgeDraws,historyPerLane].every(Number.isSafeInteger)||sampleEvery<1||pollEvery<1||maxPending<1||maxPending>16||maxAgeDraws<1||historyPerLane<1||historyPerLane>1024)throw Error("Invalid native GPU timing bounds");
  let ext=null,bits=null,supported=false,status="unsupported",reason=null,closed=false,parked=false,frame=null,active=null,attempts=0,opportunities=0,polls=0,peakPending=0,disjointEvents=0,parks=0;
- const pending=[],whole=[],portal=[],indices={frame:0,portal:0},counts={frame:0,portal:0},started={frame:0,portal:0},skipped={capacity:0,foreignQuery:0,disjoint:0,allocation:0},discarded={disjoint:0,hidden:0,failed:0,expired:0,invalid:0,contextLost:0,disposed:0,error:0,missingPortal:0};
+ const laneNames=["frame","portal",...(passTiming?Object.keys(NATIVE_GPU_PASS_LANES):[])],pending=[],rings=Object.fromEntries(laneNames.map(k=>[k,[]])),indices=Object.fromEntries(laneNames.map(k=>[k,0])),counts=Object.fromEntries(laneNames.map(k=>[k,0])),started=Object.fromEntries(laneNames.map(k=>[k,0])),skipped={capacity:0,foreignQuery:0,disjoint:0,allocation:0},discarded={disjoint:0,hidden:0,failed:0,expired:0,invalid:0,contextLost:0,disposed:0,error:0,missingPortal:0,...(passTiming?{missingPass:0}:{})};
  const live=()=>gl.isContextLost()!==true;
  // Only the explicitly enabled profile path creates an instance; unsupported
  // extensions never allocate a query and are reported without invented times.
@@ -65,7 +66,7 @@ export function createNativeGpuElapsedProfiler(gl,{hidden=()=>document.hidden,sa
  }
  function push(row,ns){
   if(!Number.isSafeInteger(ns)||ns<0){discarded.invalid++;return;}
-  const lane=row.mode,values=lane==="frame"?whole:portal;
+  const lane=row.mode,values=rings[lane];
   values[indices[lane]]=ns/1e6;indices[lane]=(indices[lane]+1)%historyPerLane;counts[lane]++;
  }
  // Poll ONLY a query from a prior draw after the browser has regained control.
@@ -99,7 +100,7 @@ export function createNativeGpuElapsedProfiler(gl,{hidden=()=>document.hidden,sa
    release(row,"error");fault();return false;
   }
  }
- function beginFrame(hasPortal=false){
+ function beginFrame(hasPortal=false,availablePasses=[]){
   if(closed||!supported||status!=="ready")return null;
   try{
    if(hidden()){park();return null;}
@@ -117,30 +118,34 @@ export function createNativeGpuElapsedProfiler(gl,{hidden=()=>document.hidden,sa
    // Portal-preparation sampling alternates on eligible sampled draws; never
    // nest it inside the whole-frame query. This captures the resident portal
    // shader preparation, not its final texture painter or other world draws.
-   const mode=hasPortal&&opportunities%2===0?"portal":"frame",row={mode,attempt:attempts,query:null,ended:false};
+   const lanes=passTiming?["frame",...(hasPortal?["portal"]:[]),...availablePasses.filter((k,i,a)=>Object.hasOwn(NATIVE_GPU_PASS_LANES,k)&&a.indexOf(k)===i)]:null;
+   const mode=lanes?lanes[(opportunities-1)%lanes.length]:hasPortal&&opportunities%2===0?"portal":"frame",row={mode,attempt:attempts,query:null,ended:false,passAttempted:false,passEnded:false};
    frame=row;
    if(mode==="frame"&&!start(row)){if(frame===row)frame=null;return null;}
    return row;
   }catch(_){fault();return null;}
  }
- function beginPortal(){
-  if(closed||status!=="ready"||frame?.mode!=="portal"||frame.query||frame.portalAttempted)return null;
-  const row=frame;row.portalAttempted=true;
+ function beginPass(mode){
+  if(closed||status!=="ready"||frame?.mode!==mode||mode==="frame"||frame.query||frame.passAttempted)return null;
+  const row=frame;row.passAttempted=true;
   try{return start(row)?row:null;}catch(_){fault();return null;}
  }
- function endPortal(row){
-  if(!row||row!==frame||row.mode!=="portal")return;
-  try{if(!endActive(row)){if(!live())contextLost();else fault();}}catch(_){fault();}
+ function endPass(row){
+  if(!row||row!==frame||row.mode==="frame"||row.passEnded)return;
+  try{if(!endActive(row)){if(!live())contextLost();else fault();}else row.passEnded=true;}catch(_){fault();}
  }
+ function beginPortal(){return beginPass("portal");}
+ function endPortal(row){endPass(row);}
  function finishFrame(row,accepted){
   if(!row||frame!==row)return;
   try{
    if(!live()){contextLost();return;}
    if(active===row&&!endActive(row)){fault();return;}
-   if(!row.query){if(accepted&&row.mode==="portal"&&!row.portalAttempted)discarded.missingPortal++;frame=null;return;}
+   if(!row.query){if(accepted&&!row.passAttempted){if(row.mode==="portal")discarded.missingPortal++;else if(row.mode!=="frame")discarded.missingPass++;}frame=null;return;}
    frame=null;
    if(hidden()){release(row,"hidden");park();return;}
    if(!accepted||!row.ended){release(row,"failed");return;}
+   if(row.mode!=="frame"&&!row.passEnded){release(row,row.mode==="portal"?"missingPortal":"missingPass");return;}
    pending.push(row);peakPending=Math.max(peakPending,pending.length);
   }catch(_){fault();}
  }
@@ -155,7 +160,7 @@ export function createNativeGpuElapsedProfiler(gl,{hidden=()=>document.hidden,sa
   if(supported){if(canDelete)retire("disposed",true);else contextLost();if(status==="ready"){status="disposed";reason="Backend disposed";}}
  }
  function snapshot(){
-  return Object.freeze({schema:"realm-native-gpu-elapsed-v1",scope:"Current native backend lifetime; sampled WebGL GPU command interval elapsed milliseconds, not active GPU utilization, presentation, GPU scanout, or physical FPS; no timer queries outside explicit profile mode",extension:EXTENSION,supported,status,reason,counterBits:bits,parked,attemptedVisibleDraws:attempts,sampleOpportunities:opportunities,sampleEvery,pollEvery,maxPending,maxAgeDraws,historyPerLane,polls,pending:pending.length,peakPending,active:!!active,parks,disjointEvents,started:Object.freeze({...started}),accepted:Object.freeze({...counts}),skipped:Object.freeze({...skipped}),discarded:Object.freeze({...discarded}),wholeFrameGpuElapsedMs:distribution(whole),portalPreparationGpuElapsedMs:distribution(portal),portalScope:"Alternating sampled draws; only original portal GPU preparation (including resident shader), excludes final painter sample and other world draws. Not additive to whole-frame samples."});
+  return Object.freeze({schema:passTiming?"realm-native-gpu-elapsed-v2":"realm-native-gpu-elapsed-v1",scope:"Current native backend lifetime; sampled WebGL GPU command interval elapsed milliseconds, not active GPU utilization, presentation, GPU scanout, or physical FPS; no timer queries outside explicit profile mode",extension:EXTENSION,supported,status,reason,counterBits:bits,parked,attemptedVisibleDraws:attempts,sampleOpportunities:opportunities,sampleEvery,pollEvery,maxPending,maxAgeDraws,historyPerLane,polls,pending:pending.length,peakPending,active:!!active,parks,disjointEvents,started:Object.freeze({...started}),accepted:Object.freeze({...counts}),skipped:Object.freeze({...skipped}),discarded:Object.freeze({...discarded}),wholeFrameGpuElapsedMs:distribution(rings.frame),portalPreparationGpuElapsedMs:distribution(rings.portal),...(passTiming?{passTiming:true,passMode:"One nonnested query per sampled draw, rotating available authored contiguous intervals; missing intervals are not measurements. Intervals are independent and not additive; may overlap logically across different draws.",passGpuElapsedMs:Object.freeze(Object.fromEntries(Object.entries(NATIVE_GPU_PASS_LANES).map(([k,description])=>[k,Object.freeze({description,...distribution(rings[k])})])))}:{}),portalScope:"Alternating sampled draws; only original portal GPU preparation (including resident shader), excludes final painter sample and other world draws. Not additive to whole-frame samples."});
  }
- return Object.freeze({beginFrame,beginPortal,endPortal,finishFrame,park,dispose,snapshot});
+ return Object.freeze({beginFrame,beginPortal,endPortal,beginPass,endPass,finishFrame,park,dispose,snapshot});
 }
