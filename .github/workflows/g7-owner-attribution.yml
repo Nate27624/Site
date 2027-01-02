@@ -1,0 +1,81 @@
+name: Physical-profile-led G7 owner simulation attribution
+on:
+  push:
+    branches: [performance/g7-owner-attribution-jan1]
+    paths: [.github/workflows/g7-owner-attribution.yml, tools/instrument-g7-owner-attribution.py, tools/run-g7-owner-attribution.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 4
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact G7 world and private instrumentation only
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD~3)" = 9ce96dcdcde5836d88d95d021e5dc19822e32a3a
+          test "$(git rev-parse HEAD:labs/world/native-world-runtime.js)" = "$(git rev-parse HEAD~3:labs/world/native-world-runtime.js)"
+          npm ci --ignore-scripts
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18437160132/zip" -o g7.zip
+          python - <<'PY'
+          import hashlib,pathlib,zipfile
+          P=pathlib.Path;assert hashlib.sha256(P("g7.zip").read_bytes()).hexdigest()=="8072f3c49065c1eab3f5d4808436de6c772288dc0ec345a310040b6e8b7adcdb"
+          zipfile.ZipFile("g7.zip").extractall("_normal")
+          p=P("_normal");raw=(p/"stage.sha256").read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=="3d7a6012e15ee121dcc7b004bb7d44e72325258285cf7f1c3e265f276ea60fa6"
+          expected={r.split("  ",1)[1]:r.split("  ",1)[0] for r in raw.decode().splitlines()}
+          actual={f.relative_to(p).as_posix():hashlib.sha256(f.read_bytes()).hexdigest() for f in (p/"stage").rglob("*") if f.is_file()}
+          assert actual==expected and len(actual)==100
+          html=P("labs/world/native-packed-sky-regression-normal.html").read_text()
+          P("_normal/stage/test/g7-owner-attribution.html").write_text(html.replace("native-packed-sky-regression-normal-entry.js","g7-owner-attribution.js"))
+          PY
+          python tools/instrument-g7-owner-attribution.py
+          node_modules/.bin/esbuild labs/world/.g7-owner-attribution.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__='"9ce96dcdcde5836d88d95d021e5dc19822e32a3a"' --define:__G6_BUILD_TREE__='"9c0a26e5519e74f06f6eae9714b92220907e218e"' --outfile=_normal/stage/test/g7-owner-attribution.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-g7-owner-attribution-stage
+          path: _normal/stage/
+          if-no-files-found: error
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-g7-owner-attribution-stage
+          path: _stage/
+      - name: Actual browser owner timing, physical viewport and desktop
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/run-g7-owner-attribution.py _stage _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g7-owner-attribution-${{ runner.os }}
+          path: _evidence/
+          if-no-files-found: warn
