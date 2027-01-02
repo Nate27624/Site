@@ -50,12 +50,12 @@ e=e[:a]+'''function identity(){
  witness={physicalCandidate:false,correctnessOnly:true,renderer,vendor,reason:null};return {ok:true,gl,renderer};
 }
 '''+e[b:]
-old=' runtime=createNativeWorldRuntime({...assembly,'
+old=' entryBoot?.mark("assembly-complete");runtime=createNativeWorldRuntime({...assembly,'
 assert e.count(old)==1
 e=e.replace(old,''' let fixedTs=0;
  const controlled=globalThis.__coalesceProofMode===true;
  const fixedOptions=controlled?{request:cb=>requestAnimationFrame(()=>{if(!window.__pixelStop){fixedTs+=50;cb(fixedTs);}}),now:()=>10000+fixedTs,wallNow:()=>1798850000000+fixedTs}:{};
  window.__ownerBuild={commit:BUILD_COMMIT,tree:BUILD_TREE};window.__full64ProofSeal={buildCommit:BUILD_COMMIT,buildTree:BUILD_TREE};window.__hostDiagnostic=()=>hostPort.privateHostSnapshot();
- runtime=createNativeWorldRuntime({...assembly,...fixedOptions,''')
+ entryBoot?.mark("assembly-complete");runtime=createNativeWorldRuntime({...assembly,...fixedOptions,''')
 e=e.replace("await runtime.start();","await runtime.start();window.__shoreDebug=()=>runtime.snapshot();window.__ownerRuntimeSnapshot=()=>runtime.snapshot();")
 P("labs/world/.g7-coalesce-actual.js").write_text(e)
