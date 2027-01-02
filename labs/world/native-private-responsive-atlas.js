@@ -2,6 +2,7 @@
 // frozen measurement plans and opaque prepared tokens, never GL or bitmaps.
 // No entry or DOM adapter is wired by this module.
 import {NATIVE_PLATES} from "./native-asset-contract.js";
+import {createLinearSparsePlatePlan} from "./native-linear-sparse-plates.js";
 import {assertComposedTableSeal} from "./native-study-workshop-table.js";
 import {planProjectedStaticPlates,plateViewKey,prepareStaticPlateGeneration,validatePreparedStaticPlateGeneration,createVerifiedPlateAcquirer} from "./native-static-projected-plates.js";
 import {measurePrivateBootView,transformPrivateBootProjection} from "./native-static-projected-boot.js";
@@ -18,27 +19,27 @@ function exactMeasurement(m){
 // The backend supplies the exact preflight-verified dense atlas, original
 // frozen map and synchronous borrowed boot plan. Internal callbacks are
 // owner-scoped; write cannot be called from the returned publicPort.
-export function createPrivateResponsiveAtlasOwner({map,atlas,initialMeasurement,initialPlan,manifestBytes,fetchBytes,hidden,write,guard,maxCommands,privateRackVariant=false,privateStudyBooksVariant=false,privateWorkshopVariant=false}){
+export function createPrivateResponsiveAtlasOwner({map,atlas,initialMeasurement,initialPlan,manifestBytes,fetchBytes,hidden,write,guard,maxCommands,privateRackVariant=false,privateStudyBooksVariant=false,privateWorkshopVariant=false,privateLinearSparsePlates=false}){
  need(Object.isFrozen(map)&&atlas.locations.size===55&&atlas.pages.length===2&&atlas.pixels===17777160&&atlas.sourcePixels===16697299&&typeof fetchBytes==="function"&&typeof hidden==="function"&&typeof write==="function"&&typeof guard==="function","exact combined53 source/atlas");
  need(manifestBytes instanceof Uint8Array&&manifestBytes.length>0,"pinned manifest bytes missing");
  need(!privateRackVariant||map.serverRackMotion?.hitSha256==="0ccc8b6fba771a7adb901e7aa16b816aaf575a51580c03861337674a8541f140","exact verified rack variant");
  if(privateStudyBooksVariant&&privateWorkshopVariant)assertComposedTableSeal(map);
  else if(privateStudyBooksVariant)need(privateRackVariant&&map.studyBooksMotion?.cleanPlateSha256==="0175ddc75687ef1499a4052f54c63860fe11fbdef8e15fd8be2b3c6f63841682","exact standalone study variant");
  else if(privateWorkshopVariant)need(privateRackVariant&&map.workshopDisplayScopeMotion?.captureRun===53240370213,"exact standalone workshop variant");
- const manifest=Uint8Array.from(manifestBytes),plans=new WeakMap();
+ const manifest=Uint8Array.from(manifestBytes),plans=new WeakMap(),sparsePlans=new WeakMap();
  let closed=false,invalid=false,active=null,pending=null,inFlight=null,stageOwner=null,drawing=false,retirement=Promise.resolve(),attemptedWrites=0,driverWrites=0,acceptedWrites=0,attemptedPixels=0,acceptedPixels=0,presentations=0,failures=0,zeroWritePresents=0;
  const live=()=>need(!closed&&!invalid&&!hidden(),"owner unavailable");
  const planFor=measurement=>{
   live();const m=exactMeasurement(measurement),source=planProjectedStaticPlates(map,atlas,m.view);
   need(!source.eligible||source.mode==="projected","eligible projected generation exceeds source cap");
   const port=F({view:m.view,viewKey:m.key,generationKey:source.viewKey,mode:source.mode});
-  plans.set(port,source);return port;
+  plans.set(port,source);if(privateLinearSparsePlates&&source.mode==="linear")sparsePlans.set(port,createLinearSparsePlatePlan(source));return port;
  };
  const sourceFor=plan=>{const source=plans.get(plan);need(source,"foreign generation plan");return source;};
  const initial=planFor(initialMeasurement),source=sourceFor(initial);
  need(initialPlan&&initialPlan.viewKey===source.viewKey&&initialPlan.mode===source.mode&&JSON.stringify(initialPlan.rows)===JSON.stringify(source.rows),"boot generation source seal mismatch");
  pending={plan:initial,source,writes:0,pixels:0,boot:true,drawn:false};
- const snapshot=()=>F({activeKey:active?.plan.viewKey??null,activeGenerationKey:active?.plan.generationKey??null,activeMode:active?.plan.mode??null,pendingKey:pending?.plan.viewKey??null,pendingMode:pending?.plan.mode??null,invalid,closed,preparing:!!inFlight,prepared:!!stageOwner,attemptedWrites,driverWrites,acceptedWrites,attemptedPixels,acceptedPixels,presentations,zeroWritePresents,failures,atlasPages:2,atlasPixels:17777160});
+ const snapshot=()=>F({activeKey:active?.plan.viewKey??null,activeGenerationKey:active?.plan.generationKey??null,activeMode:active?.plan.mode??null,pendingKey:pending?.plan.viewKey??null,pendingMode:pending?.plan.mode??null,invalid,closed,preparing:!!inFlight,prepared:!!stageOwner,attemptedWrites,driverWrites,acceptedWrites,attemptedPixels,acceptedPixels,presentations,zeroWritePresents,failures,atlasPages:2,atlasPixels:17777160,...(privateLinearSparsePlates?{linearSparse:sparsePlans.get(active?.plan)?.stats??null}: {})});
  const disposePrepared=()=>{if(stageOwner){const o=stageOwner;stageOwner=null;o.signal?.removeEventListener("abort",o.cancel);o.stage.dispose();}};
  function fatal(){if(!invalid){failures++;invalid=true;}active=null;pending=null;drawing=false;inFlight?.controller.abort();disposePrepared();}
  function needsWrites(plan){const next=sourceFor(plan);need(active,"initial full draw not accepted");return next.viewKey!==active.source.viewKey&&(next.mode==="projected"||active.source.mode==="projected");}
@@ -97,7 +98,7 @@ export function createPrivateResponsiveAtlasOwner({map,atlas,initialMeasurement,
    need(canvas.width===view.width&&canvas.height===view.height&&eq(projection,view.projection)&&rects.length===1&&eq(rects[0],[0,0,canvas.width,canvas.height]),"draw differs from measured generation");
    if(pending){need(!pending.drawn,"pending draw already attempted");pending.drawn=true;}
    drawing=true;
-   return {commands:token.source.mode==="projected"?transformPrivateBootProjection(commands,token.source,projection,rects,canvas,maxCommands):commands,token};
+   return {commands:token.source.mode==="projected"?transformPrivateBootProjection(commands,token.source,projection,rects,canvas,maxCommands):sparsePlans.get(token.plan)?.transform(commands,maxCommands)??commands,token};
   }catch(e){fatal();throw e;}
  }
  function finishDraw(token){
