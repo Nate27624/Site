@@ -7,7 +7,7 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
  def log_message(self,*a):pass
 http.server.ThreadingHTTPServer.request_queue_size=128
 server=http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(Quiet,directory=str(root)));threading.Thread(target=server.serve_forever,daemon=True).start()
-origin=f"http://127.0.0.1:{server.server_port}";report={"scope":"matched original user-like visible scene actions under hosted SwiftShader, no display scanout or physical FPS claim","viewportCSS":[1536,791],"deviceScaleFactor":2.5,"trials":[]}
+origin=f"http://127.0.0.1:{server.server_port}";report={"scope":"matched original user-like visible scene actions under hosted SwiftShader, no display scanout or physical FPS claim","viewportCSS":[1536,791],"deviceScaleFactor":2.5,"expectedBackingByArm":{"g7":[2019,1039],"full74":[1762,907],"g8":[1762,907]},"note":"same physical CSS viewport/DPR, different built-in product backing scales; compare complete user experience not equal raster pixel count","trials":[]}
 def save(): (out/"report.json").write_text(json.dumps(report,indent=2))
 def prof(p):return p.evaluate("__nativeWorldProfile()")
 views={}
@@ -48,7 +48,7 @@ try:
    try:
     start=time.monotonic();p.goto(origin+f"/{arm}/test/g8-benchmark.html?profile=1&softwareCorrectness=1",wait_until="domcontentloaded")
     p.wait_for_function("window.__NATIVE_READY===true||window.__NATIVE_ERROR",timeout=120000);check(p);tr["ready"]=True;tr["navigationToReadyWallMs"]=(time.monotonic()-start)*1000
-    a=prof(p);assert a["sourceSeal"]["buildCommit"]=={"g7":"9ce96dcdcde5836d88d95d021e5dc19822e32a3a","full74":"93502ca285d20709e72a91a2f384bb5ac38265b3","g8":"cb32a668030b67c8d506b1e27d89f0acac59473d"}[arm];assert [a["viewport"]["backingWidth"],a["viewport"]["backingHeight"]]==[1762,907];assert "swiftshader" in a["device"]["gpuWitness"]["renderer"].lower();tr["sourceSeal"]=a["sourceSeal"];tr["viewport"]=a["viewport"];views[id(p)]=a["viewport"];tr["entryBoot"]=a["entryBoot"];tr["start"]=a
+    a=prof(p);assert a["sourceSeal"]["buildCommit"]=={"g7":"9ce96dcdcde5836d88d95d021e5dc19822e32a3a","full74":"93502ca285d20709e72a91a2f384bb5ac38265b3","g8":"cb32a668030b67c8d506b1e27d89f0acac59473d"}[arm];assert [a["viewport"]["backingWidth"],a["viewport"]["backingHeight"]]==([2019,1039] if arm=="g7" else [1762,907]);assert "swiftshader" in a["device"]["gpuWitness"]["renderer"].lower();tr["sourceSeal"]=a["sourceSeal"];tr["viewport"]=a["viewport"];views[id(p)]=a["viewport"];tr["entryBoot"]=a["entryBoot"];tr["start"]=a
     time_phase(p,"idle",lambda:p.wait_for_timeout(4000),tr)
     time_phase(p,"movement",lambda:movement(p),tr)
     time_phase(p,"dailyDive",lambda:daily(p),tr)
