@@ -21,9 +21,9 @@ export function paintSakuraFlow(g,water,t){
  g.setTransform(sx,0,0,sy,-X*sx-SAKURA_FLOW_GRID[0],-Y*sy-SAKURA_FLOW_GRID[1]);g.save();g.lineJoin=g.lineCap="round";
  try{paintSakuraCascade(g,water,t);}finally{g.restore();}
 }
-export function paintSakuraHit(g,water,t,a){
+export function paintSakuraHit(g,water,t,a,opaque){
  g.resetTransform();g.clearRect(0,0,SW,SH);g.save();g.scale(sx,sy);g.translate(-X,-Y);g.translate(0,sakuraDrift(t,a));g.lineJoin=g.lineCap="round";
- g.fillStyle="#fff";g.fill(new Path2D(SAKURA_SHAPE));paintSakuraCascade(g,water,t);g.restore();
+ g.save();g.clip(new Path2D(SAKURA_SHAPE));g.drawImage(opaque,X,Y,W,H);g.restore();paintSakuraCascade(g,water,t);g.restore();
 }
 export function sakuraWorldTile(id,drift){
  const [x,y,w,h]=SAKURA_BOX;

@@ -25,7 +25,7 @@ export function extendNativeSakuraAssembly(base,map,sources){
  const [body,water]=sources;
  const owner=F({create({slotKeys}){
   need(eq(slotKeys[SAKURA_ID],[slot]),"one original island surface");
-  const flow=new OffscreenCanvas(SAKURA_FLOW_GRID[2],SAKURA_FLOW_GRID[3]),g=flow.getContext("2d",{alpha:true,colorSpace:"srgb",willReadFrequently:true}),hitCanvas=new OffscreenCanvas(119,154),hitCtx=hitCanvas.getContext("2d",{alpha:true,colorSpace:"srgb",willReadFrequently:true});need(g&&hitCtx,"bounded original source contexts");
+  const flow=new OffscreenCanvas(SAKURA_FLOW_GRID[2],SAKURA_FLOW_GRID[3]),g=flow.getContext("2d",{alpha:true,colorSpace:"srgb",willReadFrequently:true}),hitCanvas=document.createElement("canvas"),opaqueCanvas=new OffscreenCanvas(140,182);hitCanvas.width=119;hitCanvas.height=154;const hitCtx=hitCanvas.getContext("2d"),opaqueCtx=opaqueCanvas.getContext("2d");need(g&&hitCtx&&opaqueCtx,"bounded original source contexts");opaqueCtx.fillStyle="#fff";opaqueCtx.fillRect(0,0,140,182);const opaque=opaqueCanvas.transferToImageBitmap();opaqueCanvas.width=opaqueCanvas.height=1;
   let clock=null,t=0,at=-100,reduced=false,serial=0,pose=null,next=null,paints=0,signature=null,hitSig=null,hitPixels=null,closed=false;
   function nextTime(c){return t+(clock&&!c.reduced&&!reduced?c.t-clock.t:clock?0:c.reduced?0:c.t);}
   function advance({clock:c}){need(!closed&&c.visible&&(!clock||c.revision>clock.revision),"shared clock");t=nextTime(c);clock=c;reduced=c.reduced;}
@@ -33,7 +33,7 @@ export function extendNativeSakuraAssembly(base,map,sources){
    if(closed||route!==SAKURA_ID||!p?.point||!pose)return null;
    const [x,y,w,h]=SAKURA_BOX,u=(p.point[0]-x-w/2)/w+.5,v=(p.point[1]-y-h/2)/h+.5;
    if(u<0||u>1||v<0||v>1)return null;
-   if(hitSig!==signature){paintSakuraHit(hitCtx,water,pose.t,pose.age);hitPixels=hitCtx.getImageData(0,0,119,154).data;hitSig=signature;}
+   if(hitSig!==signature){paintSakuraHit(hitCtx,water,pose.t,pose.age,opaque);hitPixels=hitCtx.getImageData(0,0,119,154).data;hitSig=signature;}
    const px=Math.floor(u*w),py=Math.floor(v*h);
    for(let yy=Math.max(0,py-3);yy<Math.min(h,py+4);yy++)for(let xx=Math.max(0,px-3);xx<Math.min(w,px+4);xx++)if(hitPixels[(yy*w+xx)*4+3]>20)return SAKURA_ID;
    return null;
@@ -49,7 +49,7 @@ export function extendNativeSakuraAssembly(base,map,sources){
    const commands=F(SAKURA_KEYS.map(key=>{const c=F({kind:SAKURA_CAP,key,revision:clock.revision,state});admitted.set(c,F({source:key==="sakura-body"?body:flow,signature:key==="sakura-body"?"resident-original-body":signature,box:F(sakuraWorldTile(key,pose.drift))}));return c;}));
    return F({slots:F({[slot]:F({commands})}),state});
   }
-  return F({initialize:advance,advance,hit,activate,snapshot,wantsFrame:()=>!reduced,parkTransientEffects(){next=null;},dispose(){closed=true;flow.width=flow.height=hitCanvas.width=hitCanvas.height=1;hitPixels=null;}});
+  return F({initialize:advance,advance,hit,activate,snapshot,wantsFrame:()=>!reduced,parkTransientEffects(){next=null;},dispose(){closed=true;flow.width=flow.height=hitCanvas.width=hitCanvas.height=1;opaque.close();hitPixels=null;}});
  }});
  const routes=[...base.fixture.routes];routes.splice(routes.indexOf("city"),0,SAKURA_ID);
  return F({...base,fixture:F({...base.fixture,id:base.fixture.id+SAKURA_SUFFIX,effects:F([...base.fixture.effects,SAKURA_ID]),routes:F(routes),slotKeys:F(keys),excludedSlotKeys:F(base.fixture.excludedSlotKeys.filter(k=>k!==slot))}),effects:F({...base.effects,[SAKURA_ID]:F({owner:SAKURA_ID,requires:F([SAKURA_CAP]),maxCommands:2,assetKeys:F(["worldMap"])})}),routes:F({...base.routes,[SAKURA_ID]:F({owner:SAKURA_ID,assetKeys:F(["worldMap"])})}),owners:F({...base.owners,[SAKURA_ID]:owner}),capabilities:F([...base.capabilities,SAKURA_CAP]),maxCommands:base.maxCommands+2});
