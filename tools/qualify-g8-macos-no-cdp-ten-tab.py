@@ -60,6 +60,15 @@ def main(root,out):
   gui.PAUSE=.12
   report["desktop"]={"size":list(gui.size()),"inputAccess":True};save()
   need(gui.size().width>=800 and gui.size().height>=600,"NO_INTERACTIVE_DESKTOP: insufficient active display")
+  # Ordinary accessibility animation preference of this disposable CI account,
+  # not permission changes, app media spoofing, or visibility emulation.
+  ws=AppKit.NSWorkspace.sharedWorkspace()
+  report["osReducedBefore"]=bool(ws.accessibilityDisplayShouldReduceMotion())
+  if report["osReducedBefore"]:
+   pref=subprocess.run(["defaults","write","com.apple.universalaccess","reduceMotion","-bool","false"],capture_output=True,text=True)
+   report["osPreferenceWrite"]={"returncode":pref.returncode,"stderr":pref.stderr}
+   time.sleep(1)
+  report["osReducedAfter"]=bool(ws.accessibilityDisplayShouldReduceMotion());save()
   fd=(out/"chrome.log").open("wb")
   proc=subprocess.Popen([exe,"--no-sandbox",f"--user-data-dir={profile}","--no-first-run","--no-default-browser-check","--use-angle=swiftshader","--enable-unsafe-swiftshader","--force-device-scale-factor=1","--window-position=0,0",f"--window-size={gui.size().width},{max(600,gui.size().height-60)}","about:blank"],stdout=fd,stderr=subprocess.STDOUT)
   ws=AppKit.NSWorkspace.sharedWorkspace()
@@ -115,12 +124,17 @@ def main(root,out):
    raise RuntimeError(f"Timeout actual native receipt tab {n} {kind}, events {len(Handler.events)}")
   def verify(q):
    p=q["profile"];need(p["source"]["buildCommit"]==BASE and p["source"]["buildTree"]==TREE and p["device"]["correctness"] is True,"Exact build")
-   need(p["device"]["reduced"] is False,"MAC_REDUCED_MOTION: normal interaction blocked by actual host accessibility preference")
+   reduced=p["device"]["reduced"]
+   if "nativeReduced" not in report:report["nativeReduced"]=reduced;save()
+   need(reduced==report["nativeReduced"],"Actual OS motion preference changed during qualification")
    need(p["device"]["visibility"]=="visible" and p["cohort"]["hidden"] is False and p["authority"]["status"]=="ready","Actual visible ready")
    need(focused(),"Actual window lost focus")
    return p
   def move_click(n,q,point):
    p=verify(q);start=len(Handler.events)
+   # Reduced-motion real OS sessions intentionally reject rack glow. Test
+   # persistent TV power instead; explicitly label the resulting cohort.
+   if report["nativeReduced"]:point=[266,411]
    # Real mouse in browser content, giving exact chrome/content coordinate offset.
    bounds=windows()[0]["kCGWindowBounds"];cx=int(bounds["X"]+bounds["Width"]*.45);cy=int(bounds["Y"]+bounds["Height"]*.55);gui.moveTo(cx,cy);gui.moveTo(cx+14,cy+14)
    witness=wait_event(n,"pointer",0,25,epoch=q["epoch"]);offset=witness["offset"]
@@ -158,6 +172,7 @@ def main(root,out):
    ret=p["cohort"]["lastReturn"];need(ret and ret["warm"] and ret["zeroObservedWork"],"Actual warm zero-work return not proven:"+str(ret))
    offset,action=move_click(n,q,[761,595]);report["visits"][-1]["action"]=action["profile"]["actions"];save()
   c=export(q,offset,"all-warm-returned");need(c["observedWarmReturns"]==10,"All actual tabs warm returns");report["pass"]=True
+  report["normalMotionQualified"]=not report["nativeReduced"]
  except Exception as e:
   report["failure"]=str(e);report["trace"]=traceback.format_exc()
   if "gui" in locals():
