@@ -1,0 +1,26 @@
+name: Read exact G8 native ten-tab failure evidence
+on:
+  push:
+    branches: [performance/g8-measured-private-integration-jan1]
+    paths: [.github/workflows/g8-x11-ten-tab-evidence.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    steps:
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18443055282/zip" -o evidence.zip
+          python - <<'PY'
+          import hashlib,zipfile,json
+          assert hashlib.sha256(open("evidence.zip","rb").read()).hexdigest()=="7c093cf49b0eca9556c166b4f905db0a238ce526faf3e0ab9210605805a35f64"
+          with zipfile.ZipFile("evidence.zip") as z:
+              q=json.loads(z.read("report.json"))
+              print(json.dumps({k:q.get(k) for k in ("build","tree","visibilityPreflight","failure","trace","nativeWindows","errors")},indent=2))
+              print(json.dumps([{"index":x["index"],"profile":{k:x["profile"].get(k) for k in ("visibility","authority","boot","recovery","local")}} for x in q["initial"]],indent=2))
+          PY
