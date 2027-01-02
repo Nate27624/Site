@@ -4,7 +4,7 @@ export function createNativeEntryBootClock(doc,{now=()=>performance.now()}={}){
  if(!doc||typeof doc.addEventListener!=="function")throw Error("Missing native profile document");
  const entryObserved=now();
  let firstVisible=doc.hidden?null:entryObserved,hiddenAt=null,hiddenMs=0,hiddenTransitions=0,firstSubmission=null,disposed=false;
- const labels=new Set(["preflight-attempt","hardware-preflight","canonical-map","rack-map","coffee-map","gear-map","manifest","study-image","projector-image","threshold-images","sakura-images","preflight-complete","assembly-complete","runtime-constructed","runtime-start","registry-start","backend-start","backend-ready","ui-ready"]);
+ const labels=new Set(["preflight-attempt","hardware-preflight","preflight-batch-fetch","preflight-batch-decode","canonical-map","rack-map","coffee-map","gear-map","manifest","study-image","projector-image","threshold-images","sakura-images","preflight-complete","assembly-complete","runtime-constructed","runtime-start","registry-start","backend-start","backend-ready","ui-ready"]);
  const marks=[];let attempt=0,discardedMarks=0,rejectedMarks=0;
  function mark(name){
   if(disposed||firstSubmission!==null)return;
