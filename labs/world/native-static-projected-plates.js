@@ -2,6 +2,7 @@
 // uses it yet. Preserve original slots, source math and one GPU atlas/clock.
 import {VAULT_PARENT} from "./native-study-vault-room.js";
 import {NATIVE_PLATES,NATIVE_ASSET_ALIASES,C75_MANIFEST_SHA} from "./native-asset-contract.js";
+import {PROJECTOR_CLEAN,PROJECTOR_BYTES,PROJECTOR_DEST} from "./native-star-projector-room.js";
 import {COFFEE_COMPOSED_TABLE_PLATE_ROW} from "./native-coffee-table-composed-source.js";
 import {COMPOSED_TABLE_PLATE_ROW} from "./native-study-workshop-table.js";
 import {createViewportPlateCache,viewportPlateBounds} from "./viewport-plate-cache.js";
@@ -109,13 +110,13 @@ export function transformProjectedStaticCommands(commands,plan,maxCommands){
 // verifies bytes independently before decoding, with no retained byte/bitmap
 // cache. Browser decoding can finish after cancel; close that stale image.
 const defaultSHA=async b=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",b)),x=>x.toString(16).padStart(2,"0")).join("");
-export async function createVerifiedPlateAcquirer({manifestBytes,fetchBytes,decode=(b,path)=>createImageBitmap(new Blob([b],{type:"image/webp"}),{premultiplyAlpha:"premultiply",colorSpaceConversion:"default"}),sha=defaultSHA,hidden=()=>false,privateRackVariant=false,privateStudyBooksVariant=false,privateWorkshopVariant=false,privateStarBeam=false,privateTableLightVariant=false,privateStudyVaultVariant=false}){
+export async function createVerifiedPlateAcquirer({manifestBytes,fetchBytes,decode=(b,path)=>createImageBitmap(new Blob([b],{type:"image/webp"}),{premultiplyAlpha:"premultiply",colorSpaceConversion:"default"}),sha=defaultSHA,hidden=()=>false,privateRackVariant=false,privateStudyBooksVariant=false,privateWorkshopVariant=false,privateStarBeam=false,privateTableLightVariant=false,privateStudyVaultVariant=false,privateStarProjector=false}){
  require(typeof fetchBytes==="function"&&typeof decode==="function"&&typeof sha==="function"&&!hidden(),"missing or hidden source acquisition");
  require(await sha(manifestBytes)===C75_MANIFEST_SHA&&!hidden(),"exact frozen manifest drift");
  const m=JSON.parse(new TextDecoder().decode(manifestBytes));require(m.files.length===83,"canonical art count");
  const rows=new Map();
  for(const id of NATIVE_PLATES){const path=NATIVE_ASSET_ALIASES[id].path,found=m.files.filter(r=>r.destination===path);require(found.length===1&&/^[a-f0-9]{64}$/.test(found[0].sha256)&&positiveInt(found[0].bytes)&&found[0].dimensions?.length===2&&found[0].dimensions.every(positiveInt),"missing verified plate row");rows.set(id,F({...found[0]}));}
- if(privateStarBeam){const row=rows.get("house-3");require(privateRackVariant&&row?.sha256==="86e9c2f7e845f7bc9c631dcdca47fa2d7f78b7e475ce9dedd2b28f8f681033b7","exact canonical beam predecessor");rows.set("house-3",F({...row,destination:"test/beam-variant/house-3.webp",bytes:164296,sha256:"e1afd64cb00001709b7a9ff307a1b4fb0b26aa63bc3197a7d6896dfc9fad4aed"}));}
+ if(privateStarBeam){const row=rows.get("house-3");require(privateRackVariant&&row?.sha256==="86e9c2f7e845f7bc9c631dcdca47fa2d7f78b7e475ce9dedd2b28f8f681033b7","exact canonical beam predecessor");rows.set("house-3",F({...row,...(privateStarProjector?{destination:PROJECTOR_DEST,bytes:PROJECTOR_BYTES,sha256:PROJECTOR_CLEAN}:{destination:"test/beam-variant/house-3.webp",bytes:164296,sha256:"e1afd64cb00001709b7a9ff307a1b4fb0b26aa63bc3197a7d6896dfc9fad4aed"})}));}
  if(privateRackVariant){const base=rows.get("table-consolidated-2");require(base?.sha256==="7ce457cd2820383513842c34cdf34fd3faf6e18e0c05f60f4d81394563efd425"&&eq(base.dimensions,[1793,957]),"exact canonical rack predecessor");rows.set("table-consolidated-2",F({...base,destination:"test/rack-variant/table-consolidated-2.webp",bytes:594260,sha256:"2249e092ca03b3de40c211508702c6f277846f5b69393fd2e7d59d6d130fa46c"}));}
  if(privateStudyBooksVariant||privateWorkshopVariant){
   const base=rows.get("table-consolidated-2");require(privateRackVariant&&base?.sha256==="2249e092ca03b3de40c211508702c6f277846f5b69393fd2e7d59d6d130fa46c","exact original rack predecessor");

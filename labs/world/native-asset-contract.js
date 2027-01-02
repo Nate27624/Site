@@ -53,7 +53,7 @@ export const PROVIDER_ASSETS=freeze({
  waterfall:group(["waterfallStreaks","waterfallVeil"]),"desk-monitors":group(["deskMonitors"]),
  "desk-chair-model":group(["deskCompact","deskHit","playerCompact"]),"occluded-desk-front":group(["deskCompact","depthBytes"]),
  "lab-displays":group(["lab-displaysHit","lab-displaysPost"]),"lab-scope":group(["lab-scopeHit","lab-scopePost"]),
- "lab-puppy":group(["puppy","puppyAlpha"]),"server-rack":group(["serverRackHit"]),"satellite-dish":group(["dishCels"]),"wall-vault":group(["vaultCleanPatch"]),"star-beam":group([]),"study-books":group([]), "rocket-thruster":group([])
+ "lab-puppy":group(["puppy","puppyAlpha"]),"server-rack":group(["serverRackHit"]),"satellite-dish":group(["dishCels"]),"wall-vault":group(["vaultCleanPatch"]),"star-beam":group([]),"star-projector":group([]),"star-projector-glass":group([]),"study-books":group([]), "rocket-thruster":group([])
 });
 export const NATIVE_PLATES=freeze(plates);
 export const MAIL_GLYPH_KEYS=freeze(glyphNames);
