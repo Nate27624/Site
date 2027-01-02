@@ -1,0 +1,46 @@
+name: G8 portal instanced geometry visual and GPU timing qualification
+on:
+  push:
+    branches: [performance/g8-portal-native-geometry-jan1]
+    paths: [.github/workflows/g8-portal-native-geometry.yml, labs/world/gpu-portal-resident-prototype.js, tools/qualify-g8-portal-native-geometry.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  actual:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build standalone original versus GPU-native proof, no product entry
+        shell: bash
+        run: |
+          set -euo pipefail
+          git cat-file -e 9bf8b0593b394ffc8b1135ed8bae7bcffff9e03b^{commit}
+          git show 9bf8b0593b394ffc8b1135ed8bae7bcffff9e03b:labs/world/gpu-portal-resident-prototype.js | cmp - labs/world/gpu-portal-geometry-reference-private.js
+          npm ci --ignore-scripts
+          mkdir -p _stage
+          printf '%s\n' '<!DOCTYPE html><meta charset="utf-8"><script type="module" src="proof.js"></script>' > _stage/index.html
+          npx --no-install esbuild labs/world/gpu-portal-native-geometry-proof.js --bundle --format=esm --platform=browser --target=es2022 --outfile=_stage/proof.js
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g8-portal-native-geometry.py _stage _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-g8-portal-native-geometry-proof-${{ runner.os }}
+          path: _evidence/
+          if-no-files-found: warn
