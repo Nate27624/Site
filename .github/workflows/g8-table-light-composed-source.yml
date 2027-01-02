@@ -1,0 +1,48 @@
+name: Compose original coffee table clean plate into full66 exact source
+on:
+  push:
+    branches: [performance/g8-table-light-composed-source-jan2]
+    paths: [.github/workflows/g8-table-light-composed-source.yml, tools/stage-g8-table-light-composed-source.py, labs/world/native-coffee-table-composed-source.js, tools/test-g8-table-light-composed-source.mjs]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Generate and independently reverse every original map source
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor f22c9713096b60b5d6524777e17797fad39e59a1 HEAD
+          python -m pip install pillow==13.0.0
+          python tools/stage-g8-table-light-composed-source.py . _selected
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18437160132/zip" -o g7.zip
+          python - <<'PY'
+          import hashlib,zipfile,pathlib
+          p=pathlib.Path("g7.zip")
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=="8072f3c49065c1eab3f5d4808436de6c772288dc0ec345a310040b6e8b7adcdb"
+          with zipfile.ZipFile(p) as z:pathlib.Path("canonical.json").write_bytes(z.read("stage/test/world.json"))
+          PY
+          node tools/test-g8-table-light-composed-source.mjs _selected canonical.json
+          python - <<'PY'
+          import pathlib
+          r=pathlib.Path("_selected")
+          assert len(list(r.rglob("table-consolidated-2.webp")))==1
+          assert not list(r.rglob("rack-variant"))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-g8-table-light-composed-source
+          path: _selected/
+          if-no-files-found: error
