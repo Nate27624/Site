@@ -1,0 +1,32 @@
+name: Exact original roof source bitmask packing
+on:
+  push:
+    branches: [performance/g8-observatory-roof-mask-atlas-jan2]
+    paths: [.github/workflows/g8-observatory-roof-mask-atlas.yml, tools/build-observatory-roof-mask-atlas.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python -m pip install pillow==13.0.0
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18447688973/zip" -o original.zip
+          python tools/build-observatory-roof-mask-atlas.py original.zip _mask
+      - uses: actions/upload-artifact@v4
+        with:
+          name: roof-original-endpoint-mask-atlas
+          path: _mask/
+          if-no-files-found: error
