@@ -1,0 +1,47 @@
+name: Capture original western and eastern floating islands and separate base-0 source
+on:
+  push:
+    branches: [performance/g8-outer-isles-source-jan2]
+    paths: [.github/workflows/g8-outer-isles-source.yml, tools/capture-g8-outer-isles-source.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      REALM_RELEASE_PRESENTATION: native-static
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          path: native
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python -m pip install -r native/requirements-dev.txt
+          (cd native && npm ci --ignore-scripts && python tools/build_site.py --output candidate-site)
+          python -c "import pathlib,hashlib; p=pathlib.Path('native/candidate-site'); a=list(p.rglob('*66848c480d9c*')); assert any(x.is_file() and hashlib.sha256(x.read_bytes()).hexdigest()=='0401ca1f30390f5bb2726618bea477d0721f99324eb4b4c9ee97f50a15864c4d' for x in a)"
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18447892298/zip" -o parent.zip
+          python -c "import pathlib,hashlib,zipfile; p=pathlib.Path('parent.zip'); assert hashlib.sha256(p.read_bytes()).hexdigest()=='b7b6de5fd959ff024312877b8e6ee09d73cf2e4142a4be11a9c61d1963e32ef8'; z=zipfile.ZipFile(p); assert 'patch/test/base-0.webp' in z.namelist(); z.extract('patch/test/base-0.webp','_parent')"
+          python -u harness/tools/capture-g8-outer-isles-source.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-west-east-isles-source
+          path: _outer_islands/
+          if-no-files-found: warn
