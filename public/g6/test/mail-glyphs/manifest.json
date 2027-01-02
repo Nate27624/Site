@@ -1,0 +1,224 @@
+{
+  "schema": "native-mailbox-authored-glyphs-v1",
+  "generator": "@napi-rs/canvas@0.1.100",
+  "source": "labs/world/native-mailbox-provider.js",
+  "scope": "offline immutable authored vectors, actual GPU fidelity not yet qualified",
+  "glyphs": {
+    "mail-glyph-interior-fill": {
+      "signature": "[\"fill\",\"M30 51V37C31 21 53 24 53 42V56Z\",\"#301429\"]",
+      "box": [
+        27,
+        18,
+        30,
+        42
+      ],
+      "size": [
+        120,
+        168
+      ],
+      "sha256": "91077025a1ec322c8612743cfbd74cdfbef75df9184ac9a5fe65d742db0a3da9",
+      "svgSha256": "79834274d0b4723decf25c0205419791a692b28fe9ffd41844ee690b4d17de9b",
+      "bytes": 1771,
+      "alphaRoundtripPeak": 0,
+      "premulRoundtripPeak": 0
+    },
+    "mail-glyph-interior-stroke": {
+      "signature": "[\"stroke\",\"M30 51V37C31 21 53 24 53 42V56Z\",\"#ff9672\",1.15]",
+      "box": [
+        27,
+        18,
+        30,
+        42
+      ],
+      "size": [
+        120,
+        168
+      ],
+      "sha256": "12444363c9fb4f5da82005b06994ed9e5f63e40e7d8db4d89f49c40b87411af2",
+      "svgSha256": "da6f8d5cdf9b92729d68b3f9795e4f146f91ca3dd393a9001251a10cc11a637c",
+      "bytes": 2865,
+      "alphaRoundtripPeak": 0,
+      "premulRoundtripPeak": 0
+    },
+    "mail-glyph-flag-fill": {
+      "signature": "[\"fill\",\"M68 5L82 2 80 7 82 10 68 13Z\",\"#ef4338\"]",
+      "box": [
+        65,
+        -1,
+        20,
+        17
+      ],
+      "size": [
+        80,
+        68
+      ],
+      "sha256": "3631c591d2949162852a20eb14dfe78bcbb162b9e01189a33de7483166619940",
+      "svgSha256": "2140dad6e03a68eb8a4124c32051877bbb40e0b0773d5fad702f72f445df1991",
+      "bytes": 743,
+      "alphaRoundtripPeak": 0,
+      "premulRoundtripPeak": 0
+    },
+    "mail-glyph-flag-stroke": {
+      "signature": "[\"stroke\",\"M68 5L82 2 80 7 82 10 68 13Z\",\"#361d30\",1.15]",
+      "box": [
+        65,
+        -1,
+        20,
+        17
+      ],
+      "size": [
+        80,
+        68
+      ],
+      "sha256": "4165d73d63c13c77e2b276096d46fb44f42f9c4457a6cfea020004a2887475d1",
+      "svgSha256": "aa4f27d1bca892df9962021000efcbe458476cb63867f6a46afd9398b33d2711",
+      "bytes": 1406,
+      "alphaRoundtripPeak": 0,
+      "premulRoundtripPeak": 0
+    },
+    "mail-glyph-letter-body-fill": {
+      "signature": "[\"fill\",\"M-11 -7H11V7H-11Z\",\"#fff1c2\"]",
+      "box": [
+        -14,
+        -10,
+        28,
+        20
+      ],
+      "size": [
+        112,
+        80
+      ],
+      "sha256": "4d1fb9fab1e16f57146145efface1167945e5050fcae040bff3dc6233d23bb22",
+      "svgSha256": "4d0df44cc535165d0dac94620f2afaff2f9cbd2277c3b06f90b378b6ccd3a126",
+      "bytes": 275,
+      "alphaRoundtripPeak": 0,
+      "premulRoundtripPeak": 0
+    },
+    "mail-glyph-letter-body-stroke": {
+      "signature": "[\"stroke\",\"M-11 -7H11V7H-11Z\",\"#361d30\",1.15]",
+      "box": [
+        -14,
+        -10,
+        28,
+        20
+      ],
+      "size": [
+        112,
+        80
+      ],
+      "sha256": "85049824cb501a0262a0223ac729d7a4c95ca9dac19649394481718e37034194",
+      "svgSha256": "34d50aed31b189055d59b19e200c4a4c8a9617d4d1868b884b75c95f439c8109",
+      "bytes": 521,
+      "alphaRoundtripPeak": 0,
+      "premulRoundtripPeak": 0
+    },
+    "mail-glyph-letter-fold-fill": {
+      "signature": "[\"fill\",\"M-11 -7L0 2 11 -7Z\",\"#fff8d7\"]",
+      "box": [
+        -14,
+        -10,
+        28,
+        15
+      ],
+      "size": [
+        112,
+        60
+      ],
+      "sha256": "8270f615c3b1fc743b836f3817c205a03361e6313023da7f8f7065f8c8245f2b",
+      "svgSha256": "5358a46423e2d49849d218a96cc864264ded69b0e66ca0273d7c03d56102c8ac",
+      "bytes": 678,
+      "alphaRoundtripPeak": 0,
+      "premulRoundtripPeak": 0
+    },
+    "mail-glyph-letter-fold-stroke": {
+      "signature": "[\"stroke\",\"M-11 -7L0 2 11 -7Z\",\"#c2885b\",1.15]",
+      "box": [
+        -14,
+        -10,
+        28,
+        15
+      ],
+      "size": [
+        112,
+        60
+      ],
+      "sha256": "3f16ba19bce1e98f67d44e96b11d08ce7ea4219cf5eab5dc383a47763e1a7604",
+      "svgSha256": "f98ecc2035533a6b46a6ea3d266f58a417464a1cb6755e0f95a993df1382ccdc",
+      "bytes": 1061,
+      "alphaRoundtripPeak": 0,
+      "premulRoundtripPeak": 0
+    },
+    "mail-glyph-pole-dark": {
+      "signature": "[\"line\",\"#532737\",3,68,21,68,5]",
+      "box": [
+        64,
+        1,
+        8,
+        24
+      ],
+      "size": [
+        32,
+        96
+      ],
+      "sha256": "40541d618b1c2174e699edb7a7de047dee76b7c35d760ea535a44c8686fba005",
+      "svgSha256": "85d32530ca817cb72d780309b6943bbd8f3c0b85dcdaaada446a5f62bbe7c3e1",
+      "bytes": 360,
+      "alphaRoundtripPeak": 0,
+      "premulRoundtripPeak": 0
+    },
+    "mail-glyph-pole-light": {
+      "signature": "[\"line\",\"#ffc781\",1,68,21,68,5]",
+      "box": [
+        64,
+        1,
+        8,
+        24
+      ],
+      "size": [
+        32,
+        96
+      ],
+      "sha256": "1386f4d5098b4b0a391f1d049a473555f7d3c7dee8ac3fd520bc4973f50b6efd",
+      "svgSha256": "7755709e01c61363ad62923d8562999818942cd7b5cbcfea02cd39399aa43e74",
+      "bytes": 224,
+      "alphaRoundtripPeak": 0,
+      "premulRoundtripPeak": 0
+    },
+    "mail-glyph-seal": {
+      "signature": "[\"oval\",0,1,2.3,2.3,\"#c43938\"]",
+      "box": [
+        -4,
+        -3,
+        8,
+        8
+      ],
+      "size": [
+        32,
+        32
+      ],
+      "sha256": "00399d40a7ef1129bb3a2c1e4e834fc8e9d00b6b8e538035143592211873e1d3",
+      "svgSha256": "1b8beba1378c11449bb07d7487e997fd552142aefdbb4cdb8e1a6164a29a52e2",
+      "bytes": 530,
+      "alphaRoundtripPeak": 0,
+      "premulRoundtripPeak": 0
+    },
+    "mail-glyph-star": {
+      "signature": "[\"star\",14,-5,2,\"#ffe58a\"]",
+      "box": [
+        10,
+        -9,
+        8,
+        8
+      ],
+      "size": [
+        32,
+        32
+      ],
+      "sha256": "648439f633dadb2dcf8ff0f9afbf287e9490424ce1c5229e598aba2fdc813e9d",
+      "svgSha256": "1fac91d49a39a9a335fe82bd6fb5050c4474762d588130f2d26feaf4eb941d08",
+      "bytes": 415,
+      "alphaRoundtripPeak": 0,
+      "premulRoundtripPeak": 0
+    }
+  }
+}

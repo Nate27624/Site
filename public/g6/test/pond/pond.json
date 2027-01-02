@@ -1,0 +1,54 @@
+{
+  "sourceSHA256": "ce3dd9003d5c126e09f2b2fe2bd13c826e6af0c1293b5c7465346af44ce8398c",
+  "images": {
+    "orange": {
+      "sourceRect": [
+        362,
+        340,
+        444,
+        387
+      ],
+      "size": [
+        82,
+        47
+      ],
+      "sha256": "a6f6256254348d6e1ca0d447b922f62434c5cd7539a865429e9722aea65a04a4"
+    },
+    "blue": {
+      "sourceRect": [
+        362,
+        387,
+        450,
+        434
+      ],
+      "size": [
+        88,
+        47
+      ],
+      "sha256": "2fcefa3bbf4dc1b325639acdc39750d91b665daae6e3789441962ae0808d19ef"
+    },
+    "lilies": {
+      "sourceRect": [
+        0,
+        340,
+        360,
+        448
+      ],
+      "size": [
+        360,
+        108
+      ],
+      "sha256": "eec160ba10fb4e7d59e86786d84563961906ff1df7d38626797fe6eef3f9be86"
+    }
+  },
+  "mask": {
+    "bankBox": [
+      61,
+      65,
+      441,
+      112
+    ],
+    "size": 49392,
+    "sha256": "131134777e8c06b19a8ca203153828833876f0729bcf93a1ef43d5080e62389d"
+  }
+}
