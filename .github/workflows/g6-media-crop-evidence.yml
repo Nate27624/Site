@@ -1,0 +1,38 @@
+name: Analyze existing TV persistence witness without browser rerun
+on:
+  push:
+    branches: [performance/g6-media-lifecycle-audit-jan1]
+    paths: [.github/workflows/g6-media-crop-evidence.yml]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Existing exact artifact and actual pixel-difference location
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/Nate27624/Site/actions/artifacts/18435181336/zip -o evidence.zip
+          python -m pip install pillow==13.0.0
+          python - <<'PY'
+          import hashlib,json,zipfile,io
+          from PIL import Image
+          raw=open('evidence.zip','rb').read();assert hashlib.sha256(raw).hexdigest()=='f03bced34bc5a5178d36e42a0a3c6f8f51ead7091d4ccc69b67f864e1b7a6668'
+          z=zipfile.ZipFile(io.BytesIO(raw));imgs={n:Image.open(io.BytesIO(z.read(n))).convert('RGB') for n in ('on.png','off.png','reloaded-off.png')}
+          def compare(a,b):
+            assert a.size==b.size
+            w,h=a.size;vals=[];coords=[];buckets={}
+            for i,(x,y) in enumerate(zip(a.getdata(),b.getdata())):
+              peak=max(abs(k-j) for k,j in zip(x,y))
+              if peak:
+                xx=i%w;yy=i//w;vals.append(peak);coords.append((xx,yy));buckets[(xx//8,yy//8)]=buckets.get((xx//8,yy//8),0)+1
+            return {'size':[w,h],'count':len(vals),'max':max(vals,default=0),'bbox':[min(x for x,y in coords),min(y for x,y in coords),max(x for x,y in coords),max(y for x,y in coords)] if coords else None,'blockCounts':[[x,y,n] for (x,y),n in sorted(buckets.items())],'overOne':sum(v>1 for v in vals)}
+          print(json.dumps({'priorReport':json.loads(z.read('report.json')),'onOff':compare(imgs['on.png'],imgs['off.png']),'offReload':compare(imgs['off.png'],imgs['reloaded-off.png'])},indent=2))
+          PY
