@@ -5,7 +5,7 @@ import hashlib,zipfile,io,json
 sha=lambda b:hashlib.sha256(b).hexdigest()
 a=P("stage.zip").read_bytes();assert sha(a)=="ab8fdb409469009a069ca3702050cab2391dd376d93b0773d6d29addcd8c2c51"
 z=zipfile.ZipFile(io.BytesIO(a))
-c=z.read("patch/test/base-consolidated-0.webp");s=z.read("patch/test/sakura-variant/base-consolidated-0.webp")
+c=P("labs/world/art/frozen-c75/base-consolidated-0.webp").read_bytes();s=z.read("patch/test/sakura-variant/base-consolidated-0.webp")
 assert sha(c)=="9e59ed9db971ce8520e76303c9c9ef44200d59c557fcadc9f201efb9645af1b3" and sha(s)=="aef1f7d3c17f9ee72d7b25748dde2f808e661f6b25db85d38a9d4c7109dcef05"
 canonical=Image.open(io.BytesIO(c)).convert("RGBA");selected=Image.open(io.BytesIO(s)).convert("RGBA");assert canonical.size==selected.size==(1997,1240)
 d=ImageChops.difference(canonical,selected);m=Image.new("L",canonical.size)
