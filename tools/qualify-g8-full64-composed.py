@@ -13,12 +13,12 @@ class Server(http.server.ThreadingHTTPServer):
  daemon_threads=True
  allow_reuse_address=True
 AUDIO_WITNESS="""()=>{
- const w=window.__audioWitness={contexts:[],resumes:[],starts:[],ends:0,stops:0,click:false};
- document.addEventListener("click",e=>{if(e.isTrusted){w.click=true;setTimeout(()=>w.click=false,0)}},true);
+ const w=window.__audioWitness={contexts:[],resumes:[],starts:[],ends:0,stops:0,click:false,clicks:[]};
+ document.addEventListener("click",e=>{if(e.isTrusted){w.click=true;w.clicks.push({active:navigator.userActivation.isActive,sticky:navigator.userActivation.hasBeenActive,eventTime:e.timeStamp,received:performance.now(),target:e.target.id});setTimeout(()=>w.click=false,0)}},true);
  document.addEventListener("click",()=>w.click=false,false);
  const Native=window.AudioContext;if(!Native)throw Error("Actual browser Web Audio unavailable");
- const resume=Native.prototype.resume;Native.prototype.resume=function(...a){w.resumes.push({trusted:w.click,active:navigator.userActivation.isActive,time:performance.now()});return resume.apply(this,a)};
- window.AudioContext=new Proxy(Native,{construct(target,args){const c=Reflect.construct(target,args,target);w.contexts.push({trusted:w.click,active:navigator.userActivation.isActive,time:performance.now()});return c}});
+ const resume=Native.prototype.resume;Native.prototype.resume=function(...a){w.resumes.push({trusted:w.click,active:navigator.userActivation.isActive,sticky:navigator.userActivation.hasBeenActive,time:performance.now()});return resume.apply(this,a)};
+ window.AudioContext=new Proxy(Native,{construct(target,args){const c=Reflect.construct(target,args,target);w.contexts.push({trusted:w.click,active:navigator.userActivation.isActive,sticky:navigator.userActivation.hasBeenActive,time:performance.now()});return c}});
  const start=AudioBufferSourceNode.prototype.start,stop=AudioBufferSourceNode.prototype.stop;
  AudioBufferSourceNode.prototype.start=function(...a){w.starts.push({time:performance.now(),contextTime:this.context.currentTime,state:this.context.state});this.addEventListener("ended",()=>w.ends++);return start.apply(this,a)};
  AudioBufferSourceNode.prototype.stop=function(...a){w.stops++;return stop.apply(this,a)};
@@ -139,6 +139,18 @@ def main(root,out):
      click(p,(128,499));wait(p,"__shoreWitness.turtle.state==='bank'&&!__shoreWitness.turtle.active")
      result.update({"study":prof(p)["sourceCounters"]["studyBooksRaster"],"workshop":prof(p)["sourceCounters"]["workshopDisplayScope"],"shore":prof(p)["sourceCounters"]["shoreRaster"],"pass":True});save()
     finally:c.close()
+   # Strict independent first-speaker transient-activation proof on this exact
+   # build, at native CSS density with no earlier heavy interactions.
+   c,p,errors=open_arm(b,"patch",{"width":1280,"height":800},1,proof=False)
+   try:
+    assert len(p.evaluate("__audioWitness.contexts"))==0
+    action(p,left);wait(p,"__audioWitness.starts.length===21",30000)
+    w=p.evaluate("__audioWitness")
+    assert len(w["contexts"])==1 and w["contexts"][0]["trusted"] and w["contexts"][0]["active"] and any(x["trusted"] and x["active"] for x in w["resumes"]) and all(x["state"]=="running" for x in w["starts"]),w
+    p.wait_for_function("()=>__audioWitness.ends===21",timeout=30000)
+    assert not errors
+    report["strictSpeakerActivation"]=w;save()
+   finally:c.close()
    # Separate real-clock combined regression run on physical viewport.
    c,p,errors=open_arm(b,"patch",{"width":1536,"height":791},2.5,proof=False)
    reg=report["regression"]
@@ -166,7 +178,14 @@ def main(root,out):
     # Actual speaker graph, trusted native click, original masked location.
     assert len(p.evaluate("__audioWitness.contexts"))==0
     record("speaker",action(p,left));wait(p,"__audioWitness.starts.length>0",30000)
-    w=p.evaluate("__audioWitness");n=len(w["starts"]);assert n==21 and len(w["contexts"])==1 and w["contexts"][0]["trusted"] and w["contexts"][0]["active"] and any(x["trusted"] and x["active"] for x in w["resumes"]) and all(x["state"]=="running" for x in w["starts"]),w
+    w=p.evaluate("__audioWitness");n=len(w["starts"]);ctx=w["contexts"][0];clickReceipt=w["clicks"][-1]
+    assert n==21 and len(w["contexts"])==1 and ctx["trusted"] and ctx["sticky"] and clickReceipt["sticky"] and any(x["trusted"] and x["sticky"] for x in w["resumes"]) and all(x["state"]=="running" for x in w["starts"]),w
+    # An extremely slow software host can deliver a trusted click after
+    # transient activation expires. Do not call that active; require
+    # same-dispatch construction and actual successful playback, and the
+    # independent exact-build strict transient proof above.
+    assert 0<=ctx["time"]-clickReceipt["received"]<1000 and (ctx["active"] if clickReceipt["active"] else not ctx["active"]),w
+    report["lateSpeakerActivation"]={"capture":clickReceipt,"context":ctx,"transientAtCapture":clickReceipt["active"]};save()
     p.wait_for_function("n=>__audioWitness.ends>=n",arg=n,timeout=30000)
     power=p.evaluate("localStorage.getItem('personalRealm.loungeTvPower')")
     record("speakerOverlap",action(p,overlap));p.wait_for_function("n=>__audioWitness.starts.length>=2*n",arg=n,timeout=30000)
@@ -206,7 +225,7 @@ def main(root,out):
      report.setdefault("faults",[]).append({"mode":mode,"target":target,"error":err});save()
     finally:c.close()
    b.close()
-  report["pass"]=len(report["proofs"])==2 and all(all(r["same"].values()) for r in report["proofs"]) and len(report["behavior"])==2 and all(r["pass"] for r in report["behavior"]) and len(report["regression"])==18 and len(report["faults"])==3
+  report["pass"]=len(report["proofs"])==2 and all(all(r["same"].values()) for r in report["proofs"]) and len(report["behavior"])==2 and all(r["pass"] for r in report["behavior"]) and "strictSpeakerActivation" in report and "lateSpeakerActivation" in report and len(report["regression"])==18 and len(report["faults"])==3
   save();print(json.dumps(report));assert report["pass"],"64 exact composed source/visual/interaction/fault gate"
  except BaseException as e:report["failure"]=str(e);report["trace"]=traceback.format_exc();save();print(json.dumps(report));raise
  finally:srv.shutdown();srv.server_close()
