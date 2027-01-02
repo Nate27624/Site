@@ -4,7 +4,7 @@
 import {paintStewReference} from "./native-kitchen-stew-motion.js";
 const F=Object.freeze,W=77,H=99,BYTES=W*H*4,need=(v,m)=>{if(!v)throw Error("Stew source: "+m)};
 export function createStewExactSimmer(gl,{hidden=()=>false}={}){
- const canvas=new OffscreenCanvas(W,H),g=canvas.getContext("2d",{alpha:true,colorSpace:"srgb"}),tex=gl.createTexture();need(g&&tex,"bounded source");
+ const canvas=new OffscreenCanvas(W,H),g=canvas.getContext("2d",{alpha:true,colorSpace:"srgb",willReadFrequently:true}),tex=gl.createTexture();need(g&&tex,"bounded source");
  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);
  for(const p of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,p,gl.LINEAR);
  for(const p of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,p,gl.CLAMP_TO_EDGE);
