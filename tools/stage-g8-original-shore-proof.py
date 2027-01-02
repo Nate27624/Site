@@ -24,6 +24,13 @@ s=s.replace(old,old+'''
    Promise.all([sha(frozen),sha(commandBytes),sha(rgba)]).then(([frameSHA,commandSHA,pixelSHA])=>{window.__coalesceProofReceipt={...window.__coalesceProofReceipt,pending:false,frameSHA,commandSHA,pixelSHA};});
   }
 ''')
+# Actual trusted input route diagnostics, no effect on selection.
+old='if(target!==null)return {id,owner:r.owner,target};'
+assert s.count(old)==1
+s=s.replace(old,'if(target!==null){if(globalThis.__shoreInputRoutes&&Math.abs(p.point[0]-435)<40&&Math.abs(p.point[1]-594)<40||globalThis.__shoreInputRoutes&&Math.abs(p.point[0]-128)<40&&Math.abs(p.point[1]-499)<40)globalThis.__shoreInputRoutes.push({point:p.point,id,owner:r.owner,target});return {id,owner:r.owner,target};}')
+old='const acted=arm.hit.owner==="portal-opening"'
+assert s.count(old)==1
+s=s.replace(old,'if(globalThis.__shoreInputRoutes)globalThis.__shoreInputRoutes.push({acceptedArm:arm.hit,point:p.point});'+old)
 p.write_text(s)
 # Test-only read actual local GPU texture; independently draw the original
 # full authored plane at current projection and compare premultiplied pixels,
@@ -69,5 +76,6 @@ assert e.count(old)==1
 e=e.replace(old,''' let fixedTs=0;
  const controlled=globalThis.__coalesceProofMode===true;
  const fixedOptions=controlled?{request:cb=>requestAnimationFrame(()=>{fixedTs+=50;cb(fixedTs);}),now:()=>10000+fixedTs,wallNow:()=>1798850000000+fixedTs}:{};
- runtime=createNativeWorldRuntime({...assembly,...fixedOptions,''')
+ runtime=createNativeWorldRuntime({...assembly,...fixedOptions,debugInputQueue:true,''')
+e=e.replace("await runtime.start();","await runtime.start();window.__shoreDebug=()=>runtime.snapshot();")
 P("labs/world/.g7-coalesce-actual.js").write_text(e)

@@ -13,10 +13,10 @@ def main(root,out):
  srv=http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(Quiet,directory=str(root)));threading.Thread(target=srv.serve_forever,daemon=True).start()
  origin=f"http://127.0.0.1:{srv.server_port}"
  def prof(p):return p.evaluate("__nativeWorldProfile()")
- def open_arm(b,arm,viewport,dpr,reduced=False):
+ def open_arm(b,arm,viewport,dpr,reduced=False,proof=True):
   c=b.new_context(viewport=viewport,device_scale_factor=dpr,reduced_motion="reduce" if reduced else "no-preference");p=c.new_page();errors=[]
   p.on("requestfailed",lambda req:errors.append({"url":req.url,"failure":req.failure}));p.on("pageerror",lambda e:errors.append({"pageError":str(e)}))
-  p.add_init_script("""window.__coalesceProofMode=true;window.__shoreProofEnabled=true;window.__trusted=[];document.addEventListener('click',e=>window.__trusted.push({trust:e.isTrusted}),true);localStorage.setItem("personalrealm.workshop-print.v1",JSON.stringify({index:0,start:1798849990000}));""")
+  p.add_init_script(("window.__coalesceProofMode=true;" if proof else "window.__coalesceProofMode=false;")+"""window.__shoreProofEnabled=true;window.__shoreInputRoutes=[];window.__trusted=[];document.addEventListener('click',e=>window.__trusted.push({trust:e.isTrusted,target:e.target.id,x:e.clientX,y:e.clientY}),true);localStorage.setItem("personalrealm.workshop-print.v1",JSON.stringify({index:0,start:1798849990000}));""")
   p.goto(f"{origin}/{arm}/test/g7-coalesce.html?profile=1&softwareCorrectness=1",wait_until="domcontentloaded")
   p.wait_for_function("window.__NATIVE_READY===true||window.__NATIVE_ERROR",timeout=90000)
   assert p.evaluate("window.__NATIVE_READY===true"),(arm,p.evaluate("window.__NATIVE_ERROR??null"),errors)
@@ -25,7 +25,10 @@ def main(root,out):
  def world(p,point):
   v=prof(p)["viewport"];sx,sy,ox,oy=v["projection"]
   return (ox+sx*point[0])*v["cssWidth"]/v["backingWidth"],(oy+sy*point[1])*v["cssHeight"]/v["backingHeight"]
- def click(p,point):p.mouse.click(*world(p,point))
+ def click(p,point):
+  xy=world(p,point);p.mouse.move(*xy);p.wait_for_timeout(150)
+  print("ACTUAL_CLICK",point,xy,p.evaluate("xy=>{const e=document.elementFromPoint(...xy);return {tag:e?.tagName,id:e?.id,cls:e?.className}}",list(xy)),flush=True)
+  p.mouse.click(*xy)
  def wait(p,expr,timeout=90000):p.wait_for_function(f"()=>({expr})||window.__NATIVE_ERROR",timeout=timeout);assert not p.evaluate("window.__NATIVE_ERROR??null"),p.evaluate("window.__NATIVE_ERROR??null")
  def frames(p,n):
   f=prof(p)["sourceCounters"]["frames"];p.wait_for_function("(n)=>__nativeWorldProfile().sourceCounters.frames>=n||window.__NATIVE_ERROR",arg=f+n,timeout=90000);assert not p.evaluate("window.__NATIVE_ERROR??null")
@@ -67,14 +70,14 @@ def main(root,out):
      same[a["key"]+"Visible"]=outside==0 and mean<=3 and p95<=8
     report["proofs"].append({"label":label,"same":same,"details":details});save()
    for reduced in [False,True]:
-    c,p,errors=open_arm(b,"patch",{"width":1280,"height":800},1,reduced)
+    c,p,errors=open_arm(b,"patch",{"width":1280,"height":800},1,reduced,proof=False)
     result={"reduced":reduced,"pass":False};report["behavior"].append(result)
     try:
      wait(p,"window.__shoreWitness?.frog?.state==='perched'&&window.__shoreWitness?.turtle?.state==='bank'")
      initial=prof(p)["sourceCounters"]["shoreRaster"];frames(p,3) if not reduced else p.wait_for_timeout(200)
      assert prof(p)["sourceCounters"]["shoreRaster"]["uploads"]==initial["uploads"],"idle endpoints reused"
      click(p,(435,594))
-     wait(p,"window.__shoreWitness?.frog?.state==='water'&&!window.__shoreWitness?.frog?.active")
+     wait(p,"window.__shoreWitness?.frog?.state==='water'&&!window.__shoreWitness?.frog?.active",timeout=90000)
      end=prof(p)["sourceCounters"]["shoreRaster"];assert "frog-flight" not in end["targets"] and "frog-splash" not in end["targets"] and end["targets"]["frog"]["state"]["state"]=="water"
      click(p,(435,594));frames(p,3) if not reduced else p.wait_for_timeout(200)
      assert prof(p)["sourceCounters"]["shoreRaster"]["uploads"]==end["uploads"],"frog one-shot endpoints reused"
@@ -91,6 +94,8 @@ def main(root,out):
      (out/f"shore-local-{reduced}.json").write_text(json.dumps(rows,indent=2))
      assert len(result["trusted"])>=4 and all(r["trust"] for r in result["trusted"]) and not errors and q["sourceCounters"]["shoreRaster"]["maxPatchPixels"]<=4608
      result["pass"]=True;save()
+    except BaseException:
+     result.update({"witness":p.evaluate("window.__shoreWitness"),"inputRoutes":p.evaluate("window.__shoreInputRoutes"),"trusted":p.evaluate("window.__trusted"),"debug":p.evaluate("__shoreDebug().inputQueueWitness"),"profile":prof(p)["actions"],"rows":p.evaluate("window.__shoreProofRows"),"errors":errors});save();raise
     finally:c.close()
    b.close()
   report["pass"]=len(report["proofs"])==2 and all(all(r["same"].values()) for r in report["proofs"]) and len(report["behavior"])==2 and all(r["pass"] for r in report["behavior"])
