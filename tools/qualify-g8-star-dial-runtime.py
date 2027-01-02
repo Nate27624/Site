@@ -31,13 +31,18 @@ def main(root,out):
  def action(p,point):
   old=prof(p)["actions"]["hitActions"];click(p,point);p.wait_for_function("n=>__nativeWorldProfile().actions.hitActions>n",arg=old,timeout=30000)
  def projector_result(p,label):
-  wait(p,"window.__tableProbeReceipt?.label==="+json.dumps(label));q=p.evaluate("__tableProbeReceipt");raw,bg,ref=(base64.b64decode(q[k]) for k in ("candidate","background","reference"))
+  wait(p,"window.__tableProbeReceipt?.label==="+json.dumps(label));q=p.evaluate("__tableProbeReceipt");raw,bg,ref,legacy=(base64.b64decode(q[k]) for k in ("candidate","background","reference","legacyReference"))
   assert len(raw)==len(bg)==len(ref);diffs=[];candidateChanged=0;refChanged=0
   for i in range(0,len(raw),4):
    a=raw[i:i+3]!=bg[i:i+3];z=ref[i:i+3]!=bg[i:i+3];candidateChanged+=a;refChanged+=z
    if a or z:diffs.extend(abs(raw[i+k]-ref[i+k]) for k in range(3))
   mean=sum(diffs)/len(diffs) if diffs else 0;p95=sorted(diffs)[int(.95*(len(diffs)-1))] if diffs else 0
-  return {"state":q["state"],"beam":q["beam"],"outside":q["outside"],"replay":q["replay"],"mean":mean,"p95":p95,"peak":max(diffs) if diffs else 0,"pass":q["outside"]==q["replay"]==0 and candidateChanged>0 and refChanged>0 and mean<=4 and p95<=16}
+  prior=[];oracleDelta=0
+  for i in range(0,len(raw),4):
+   if raw[i:i+3]!=bg[i:i+3] or legacy[i:i+3]!=bg[i:i+3]:prior.extend(abs(raw[i+k]-legacy[i+k]) for k in range(3))
+   oracleDelta+=int(ref[i:i+3]!=legacy[i:i+3])
+  oldMean=sum(prior)/len(prior) if prior else 0;oldP95=sorted(prior)[int(.95*(len(prior)-1))] if prior else 0
+  return {"state":q["state"],"beam":q["beam"],"outside":q["outside"],"referenceOutside":q["referenceOutside"],"replay":q["replay"],"mean":mean,"p95":p95,"peak":max(diffs) if diffs else 0,"legacyCanvas":{"mean":oldMean,"p95":oldP95,"peak":max(prior) if prior else 0,"referenceOrderChangedPixels":oracleDelta,"pass":oldMean<=4 and oldP95<=16},"pass":q["outside"]==q["referenceOutside"]==q["replay"]==0 and candidateChanged>0 and refChanged>0 and mean<=4 and p95<=16}
  def concurrent(p,nonce,label):
   p.evaluate("x=>{window.__dialProbeRequest=x.nonce;window.__tableProbeReceipt=null;window.__tableProbeRequest=x.label}",{"nonce":nonce,"label":label});p.mouse.move(*world(p,(506+nonce%3,330)))
   wait(p,f"window.__dialProbeResult?.nonce==={nonce}");d=p.evaluate("__dialProbeResult");q=projector_result(p,label);p.evaluate("window.__dialProbeRequest=null")
@@ -55,6 +60,11 @@ def main(root,out):
      finally:c.close()
     same={k:sides["base"][k]==sides["patch"][k] for k in ["revision","view","projection","rect","frameSHA","commandSHA","outsideSHA"]}
     report["idle"].append({"label":label,"same":same,"receipts":sides});save();assert all(same.values()),same
+    if label=="physical":
+     c,p,errors=open_arm(b,"base",v,dpr)
+     try:
+      action(p,(754,240));wait(p,"__beamWitness.serial===1");action(p,(739,284));wait(p,"__projectorWitness.serial===1&&__projectorWitness.pose.age>=.2&&__projectorWitness.pose.age<2.6");p.evaluate("window.__tableProbeRequest=\'active\'");q=projector_result(p,"active");report["parentBaseline"]=q;save();assert q["pass"] and not errors,(q,errors)
+     finally:c.close()
     c,p,errors=open_arm(b,"patch",v,dpr);row={"label":label,"samples":[]};report["active"].append(row)
     try:
      action(p,(754,240));wait(p,"__beamWitness.serial===1");action(p,(739,284));wait(p,"__projectorWitness.serial===1&&__projectorWitness.pose.age>=.2&&__projectorWitness.pose.age<2.6")

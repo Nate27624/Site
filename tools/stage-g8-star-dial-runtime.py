@@ -40,12 +40,14 @@ s=s.replace(needle,needle+'''
    const baseSource=new OffscreenCanvas(...PROJECTOR_BASE_SIZE),glassSource=new OffscreenCanvas(...PROJECTOR_GLASS_SIZE);
    paintProjectorBase(baseSource.getContext("2d"),table.alpha,[0,0]);paintProjectorGlass(glassSource.getContext("2d"),window.__projectorChart,table.pose.t,table.pose.age,[0,0]);
    g.drawImage(baseSource,...PROJECTOR_BASE_BOX);g.drawImage(glassSource,...PROJECTOR_GLASS_BOX);
-   const reference=g.getImageData(0,0,w,h).data;
+   const legacyReference=g.getImageData(0,0,w,h).data;
+   window.__projectorSourceReference=true;try{require(backend.draw(out.commands,view.projection,view.rects,...(portalOpeningSource?[frame.portalOpening]:[]))===true,"independent original projector painter order");}finally{window.__projectorSourceReference=false;}
+   const referenceFull=readFull(),reference=crop(referenceFull,true);
    require(backend.draw(out.commands,view.projection,view.rects,...(portalOpeningSource?[frame.portalOpening]:[]))===true,"exact same-frame original source restoration");
    const restoredFull=readFull(),restoredCrop=crop(restoredFull,true);
-   let outside=0,replay=0;for(let i=0;i<raw.length;i++){if(raw[i]!==rawNo[i])outside++;if(raw[i]!==restoredFull[i])replay++;}
+   let outside=0,replay=0,referenceOutside=0;for(let i=0;i<raw.length;i++){if(raw[i]!==rawNo[i])outside++;if(raw[i]!==restoredFull[i])replay++;if(raw[i]!==referenceFull[i])referenceOutside++;}
    for(let i=0;i<candidate.length;i++)if(candidate[i]!==restoredCrop[i])replay++;
-   window.__tableProbeReceipt={label:request,state:table,beam,rect:[l,t,r,b],outside,replay,candidate:encode(candidate),background:encode(background),reference:encode(reference)};
+   window.__tableProbeReceipt={label:request,state:table,beam,rect:[l,t,r,b],outside,replay,referenceOutside,candidate:encode(candidate),background:encode(background),reference:encode(reference),legacyReference:encode(legacyReference)};
   }
 ''')
 s='import {paintProjectorBase,paintProjectorGlass,PROJECTOR_BASE_SIZE,PROJECTOR_GLASS_SIZE,PROJECTOR_BASE_BOX,PROJECTOR_GLASS_BOX} from "../../src/rooms/observatory/projector-motion.js";\n'+s
@@ -63,7 +65,8 @@ if "dialOwner.sample(c,canvas.width,canvas.height)" in s:
     if(before){const after=new Uint8Array(before.length);gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,after);window.__dialProbeResult={nonce:request,...proveActualDial(gl,canvas.width,canvas.height,projection,c.state.t,before,after,window.__dialProofArt),state:c.state};restoreMain();}
    }''')
  p.write_text(s)
-q=P("labs/world/gpu-packed-backend.js");ss=q.read_text();old="else if(c.kind===PROJECTOR_CAP)projectorOwner.sample(c,canvas.width,canvas.height);";assert ss.count(old)==1;ss=ss.replace(old,"else if(c.kind===PROJECTOR_CAP){if(globalThis.__projectorNoOverlay!==true)projectorOwner.sample(c,canvas.width,canvas.height);}");q.write_text(ss)
+P("labs/world/native-star-projector-ordered-proof.js").write_text((P(__file__).resolve().parent.parent/"labs/world/native-star-projector-ordered-proof.js").read_text())
+q=P("labs/world/gpu-packed-backend.js");ss='import {drawOriginalProjectorPlane} from "./native-star-projector-ordered-proof.js";\n'+q.read_text();old="else if(c.kind===PROJECTOR_CAP)projectorOwner.sample(c,canvas.width,canvas.height);";assert ss.count(old)==1;ss=ss.replace(old,"else if(c.kind===PROJECTOR_CAP){if(globalThis.__projectorSourceReference===true)drawOriginalProjectorPlane(gl,c,projection,canvas.width,canvas.height,window.__projectorChart);else if(globalThis.__projectorNoOverlay!==true)projectorOwner.sample(c,canvas.width,canvas.height);}");q.write_text(ss)
 e=P("labs/world/native-packed-sky-regression-normal-entry.js").read_text();a=e.index("function identity(){");b=e.index("function terminal(e)",a)
 e=e[:a]+'''function identity(){
  if(!["127.0.0.1","localhost"].includes(location.hostname)||qp.get("softwareCorrectness")!=="1")throw Error("Loopback correctness only");
