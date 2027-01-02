@@ -59,7 +59,7 @@ export function extendNativeWorkshopDisplayScopeAssembly(base,map){
   function park(){parked=true;for(const r of rows)r.next=null;}
   return F({initialize:advance,advance,snapshot,hit:routeHit,activate,wantsFrame:f=>!f?.reduced,parkTransientEffects:park,dispose:park});
  }});
- const routes=ROUTES.filter(id=>base.fixture.routes.includes(id)||WORKSHOP_IDS.includes(id)),fixture=F({...base.fixture,id:base.fixture.id+WORKSHOP_SUFFIX,effects:F([...base.fixture.effects,...WORKSHOP_IDS]),routes:F(routes),inputKeys:F([...new Set([...base.fixture.inputKeys,...inputs])]),slotKeys:F(keys)});
+ const routes=ROUTES.filter(id=>base.fixture.routes.includes(id)||WORKSHOP_IDS.includes(id)),fixture=F({...base.fixture,id:base.fixture.id+WORKSHOP_SUFFIX,effects:F([...base.fixture.effects,...WORKSHOP_IDS]),routes:F(routes),inputKeys:F([...new Set([...base.fixture.inputKeys,...inputs])]),slotKeys:F(keys),excludedSlotKeys:F(base.fixture.excludedSlotKeys.filter(k=>!WORKSHOP_IDS.some(id=>k==="effect:"+id)))});
  const effects=Object.fromEntries(WORKSHOP_IDS.map(id=>[id,F({owner:ROOM,requires:F([WORKSHOP_CAP]),maxCommands:1,assetKeys:F(["worldMap",id+"Hit",id+"Post"])})]));
  const routeRows=Object.fromEntries(WORKSHOP_IDS.map(id=>[id,F({owner:ROOM,assetKeys:F(["worldMap",id+"Hit"])})]));
  return F({...base,fixture,effects:F({...base.effects,...effects}),routes:F({...base.routes,...routeRows}),owners:F({...base.owners,[ROOM]:owner}),capabilities:F([...base.capabilities,WORKSHOP_CAP]),maxCommands:base.maxCommands+2});
