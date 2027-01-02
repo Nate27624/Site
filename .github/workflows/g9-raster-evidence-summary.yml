@@ -1,0 +1,45 @@
+name: G9 optional raster exact evidence summary
+on:
+  push:
+    branches: [performance/g9-optional-raster-evidence-summary-jan2]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18456227448/zip" -o win.zip
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18456890085/zip" -o linux.zip
+          python - <<'PY'
+          import json,zipfile,hashlib,pathlib,statistics
+          for host,pin in (("win","209b052170b3a742d21887c5c4d8991f596888fe5e39ed35fc469b9d5952fab9"),("linux","a62040064c5d98556b9ef7706c67d879ee4c6da7b381159f7b12fd6a5be42565")):
+           f=pathlib.Path(host+".zip");assert hashlib.sha256(f.read_bytes()).hexdigest()==pin
+           with zipfile.ZipFile(f) as z:
+            names=[n for n in z.namelist() if n.endswith("report.json")];assert len(names)==2,names
+            docs=[json.loads(z.read(n)) for n in names]
+           d=next(a for a in docs if "trials" in a);quality=next(a for a in docs if "lifecycle" in a)
+           assert d["passed"] and len(d["trials"])==6 and len(quality["cases"])==4 and len(quality["lifecycle"])==2
+           assert all(x["defaultExact"] and x["sameFrame"] for x in quality["cases"])
+           assert all(x["trustedGearAndDaily"] and x["recoveryAfter"]>x["recoveryBefore"] and x["resizes"]==3 for x in quality["lifecycle"])
+           vals={"balanced":[],"css-native":[]}
+           for tr in d["trials"]:
+            s=tr["end"];pr=s["profiler"];gpu=s.get("gpuElapsed",{});arm="balanced" if tr["arm"]=="serial" else "css-native"
+            assert tr["pass"] and s["sourceSeal"]["buildCommit"]=="e7deab44d722533bad249d4a350fc97aecaf9cd1" and s["sourceSeal"]["buildTree"]=="7b386ec5229585352edbc7558cdfce4b81c32c8b"
+            assert s["viewport"]["rasterPolicy"]==arm and [s["viewport"]["backingWidth"],s["viewport"]["backingHeight"]]==([1762,907] if arm=="balanced" else [1536,791])
+            row={"arm":arm,"boot":tr["navigationToReadyWallMs"],"callback":pr.get("callbackGapMs"),"submission":pr.get("successfulSubmissionGapMs"),"render":pr.get("renderAttemptCpuMs"),"gpu":gpu.get("wholeFrameGpuElapsedMs"),"phase":tr["phases"]}
+            vals[arm].append(row);print("TRIAL",host,json.dumps(row,separators=(",",":")))
+           summary={}
+           for arm,rows in vals.items():
+            assert len(rows)==3
+            summary[arm]={k:{p:statistics.median(r[k][p] for r in rows) for p in ("p50","p95","p99","worst") if all(r[k] and p in r[k] and r[k][p] is not None for r in rows)} for k in ("callback","submission","render","gpu")}
+            summary[arm]["boot"]=statistics.median(r["boot"] for r in rows)
+            summary[arm]["phases"]={phase:{"wallMs":statistics.median(r["phase"][phase]["wallMs"] for r in rows),"submitsPerSecond":statistics.median(1000*r["phase"][phase]["drawCallbacks"]/r["phase"][phase]["wallMs"] for r in rows)} for phase in rows[0]["phase"]}
+           print("SUMMARY",host,json.dumps(summary,separators=(",",":")))
+           print("QUALIFIED_QUALITY",host,json.dumps(quality,separators=(",",":")))
+          PY
