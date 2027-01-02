@@ -32,7 +32,7 @@ export function createAtlasActorSystem(map,{capabilities=[],makeRecorder=createS
  const selected=new Set(actorIds);if([...selected].some(id=>!known.has(id)))throw Error('Unknown source actor selector');
  const useLibrary=!onlySelectedControllers||SHELF_IDS.some(id=>selected.has(id))||selected.has('open-journal');
  const caps=new Set(capabilities),ore=!onlySelectedControllers||selected.has('orrery')?createOrreryController():null,shelfDraw=new Map(),fg=[],shelfPaths=new Map();
- let time=0,still=false,ctx=null,cityAt=-100,scopeAt=-100,journalAt=-100,frame=null,journal=null,lastRevision=null;
+ let time=0,still=false,ctx=null,cityAt=-100,scopeAt=-100,journalAt=-100,frame=null,journal=null,lastRevision=null,pendingPaint=null,recordedPaint=null;
  const motion={checked:true},reduce={get matches(){return still;}};
  const library=useLibrary?registerLibrary({
   Path,stage:new EventTarget(),registerSprite:noop,getContext:()=>ctx,getAccents:noop,getTime:()=>time,
@@ -63,7 +63,7 @@ export function createAtlasActorSystem(map,{capabilities=[],makeRecorder=createS
   for(const [id,s] of [["open-journal",journal],...shelfDraw]){if(onlySelectedControllers&&!selected.has(id))continue;const [l,v,w,h]=map.boxes[id],[a,b,c,d]=s.source;if(pathHit(s.path,a+(x-l)*c/w,b+(y-v)*d/h))return id;}
   return null;
  }
- function advance(revision,t,wallMs,reduced){
+ function advanceState(revision,t,wallMs,reduced){
   if(revision===lastRevision)throw Error("Actor state advanced twice for same frame");
   if(!Number.isFinite(t)||!Number.isFinite(wallMs))throw Error("Invalid atlas clock");
   lastRevision=revision;time=t;still=!!reduced;frame=ore?.update(t,still)??null;
@@ -73,6 +73,12 @@ export function createAtlasActorSystem(map,{capabilities=[],makeRecorder=createS
    wallTime:Math.floor(wallMs/(still?1000:50))*(still?1000:50),journalAge:t-journalAt,
    journalActive:useLibrary&&journalActive(t,t-journalAt,still),liveShelves:new Set(still||!useLibrary?[]:SHELF_IDS.filter(id=>!library.shelfAtRest(id)))};
   if(!onlySelectedControllers||selected.has('wall-clock'))state.clockHands=clockHands(new Date(state.wallTime));
+  pendingPaint={revision,t,state};recordedPaint=null;return pendingPaint;
+ }
+ function recordCurrent(){
+  if(!pendingPaint||pendingPaint.revision!==lastRevision)throw Error('Missing current original atlas pose');
+  if(recordedPaint)return recordedPaint;
+  const {revision,t,state}=pendingPaint;
   // Preserve exact painter slot ordinal; no regroup by texture or actor.
   const batches=[];let ordinal=0;
   for(const [band,slots] of Object.entries(map.painterBands))for(const slot of slots){
@@ -100,7 +106,11 @@ export function createAtlasActorSystem(map,{capabilities=[],makeRecorder=createS
     batches.push({id,band,index,status:"recorded",needs,commands,stateEvents:commands.stateEvents??null,clipRect:outer,foregroundExclusions:SHELF_IDS.includes(id)?fg:null});
    }catch(e){throw Error("Native actor recording failed: "+id,{cause:e});}finally{ctx=null;}
   }
-  return {revision,state,batches,complete:batches.every(x=>x.status!=="blocked"),shelfState:!useLibrary?[]:SHELF_IDS.map(id=>({id,down:library.shelves.get(id).down,rows:library.shelves.get(id).rows.map(r=>({angles:r.angles.slice(),lifts:r.lifts.slice()}))}))};
+  return recordedPaint={revision,state,batches,complete:batches.every(x=>x.status!=="blocked"),shelfState:!useLibrary?[]:SHELF_IDS.map(id=>({id,down:library.shelves.get(id).down,rows:library.shelves.get(id).rows.map(r=>({angles:r.angles.slice(),lifts:r.lifts.slice()}))}))};
  }
- return {action,hit,advance,pointer:(x,y)=>library?.setBookPointer(x,y),foreground:fg,...(onlySelectedControllers?{selectedControllers:Object.freeze({orrery:!!ore,library:!!library})}:{})};
+ function advance(...args){advanceState(...args);return recordCurrent();}
+ // Exterior source has no library paint-driven state. Only that exact
+ // configuration may advance the interactive controller without recording
+ // an undrawn visual batch. Library continues its original immediate path.
+ return {action,hit,advance,...(onlySelectedControllers&&!useLibrary?{advanceState,recordCurrent}:{}),pointer:(x,y)=>library?.setBookPointer(x,y),foreground:fg,...(onlySelectedControllers?{selectedControllers:Object.freeze({orrery:!!ore,library:!!library})}:{})};
 }
