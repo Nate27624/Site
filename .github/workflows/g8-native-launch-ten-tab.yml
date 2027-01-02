@@ -1,0 +1,49 @@
+name: G8 native launch same-window ten tab qualification
+on:
+  push:
+    branches: [performance/g8-measured-private-integration-jan1]
+    paths: [.github/workflows/g8-native-launch-ten-tab.yml,tools/qualify-g8-native-launch-ten-tab.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  actual:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest,ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pin exact actual integrated build and native launched browser
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18441380084/zip" -o integrated.zip
+          python - <<'PY'
+          import hashlib,pathlib,zipfile
+          p=pathlib.Path("integrated.zip")
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=="10ced12da07d5ec50049694fe7896c68cc6fd6f153c5857e8aa6adec3f173746"
+          zipfile.ZipFile(p).extractall("_ab")
+          PY
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            xvfb-run -a python -u tools/qualify-g8-native-launch-ten-tab.py _ab _evidence
+          else
+            python -u tools/qualify-g8-native-launch-ten-tab.py _ab _evidence
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-native-ten-tab-evidence-${{ runner.os }}
+          path: _evidence/
+          if-no-files-found: warn
