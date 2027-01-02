@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import {pathToFileURL} from "node:url";
+import {resolve} from "node:path";
+const {runVerifiedPreflightBatch}=await import(pathToFileURL(resolve(process.argv[2],"labs/world/native-visible-preflight.js")));
+const ac=new AbortController();let active=0,peak=0;
+const batch=Array.from({length:8},(_,i)=>async signal=>{assert(!signal.aborted);active++;peak=Math.max(peak,active);await new Promise(r=>setTimeout(r,5+(7-i)));active--;return i;});
+assert.deepEqual(await runVerifiedPreflightBatch(batch,{signal:ac.signal,gate(){}}),[0,1,2,3,4,5,6,7]);assert.equal(peak,4);
+let started=0,retired=0;
+const sibling=()=>async signal=>{started++;try{await new Promise((resolve,reject)=>{if(signal.aborted)reject(Error("aborted"));else signal.addEventListener("abort",()=>reject(Error("aborted")),{once:true});});}finally{retired++;}};
+const fail=async()=>{await new Promise(r=>setTimeout(r,5));throw Error("pinned input failed");};
+await assert.rejects(runVerifiedPreflightBatch([sibling(),fail,sibling(),sibling(),()=>{throw Error("must not start");}],{signal:ac.signal,gate(){}}),/pinned input failed/);assert.equal(started,3);assert.equal(retired,3);
+const hidden=new AbortController();const p=runVerifiedPreflightBatch([sibling(),sibling()],{signal:hidden.signal,gate(){if(hidden.signal.aborted)throw Error("hidden");}});setTimeout(()=>hidden.abort(),5);await assert.rejects(p,/aborted|hidden/);assert.equal(retired,5);
+await assert.rejects(runVerifiedPreflightBatch([async()=>undefined],{signal:ac.signal,gate(){}}),/Incomplete/);
+console.log("Verified bounded batch ordered outputs, first exact failure, sibling cancel/drain, hidden cancel, undefined rejection");
