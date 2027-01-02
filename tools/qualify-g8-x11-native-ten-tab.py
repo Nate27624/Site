@@ -76,10 +76,12 @@ def run(root,out):
         # Prove native visibility using browser UI keys and server-observed
         # document events BEFORE connecting Playwright or evaluating a page.
         navigate(origin+"/__x11_visibility?tab=a");wait_visible_states("visible",None)
+        result["visibilityPreflight"]={"events":Handler.events,"nativeWindow":window,"nativeWindowManager":True,"firstTitle":xdo("getwindowfocus","getwindowname")};save()
         key("ctrl+t");navigate(origin+"/__x11_visibility?tab=b");wait_visible_states("hidden","visible")
-        key("ctrl+shift+tab");wait_visible_states("visible","hidden")
-        result["visibilityPreflight"]={"events":Handler.events,"nativeWindow":window,"nativeWindowManager":True};save()
-        key("ctrl+tab");wait_visible_states("hidden","visible")
+        result["visibilityPreflight"]["secondTitle"]=xdo("getwindowfocus","getwindowname");save()
+        key("ctrl+1");time.sleep(.3);result["visibilityPreflight"]["returnTitle"]=xdo("getwindowfocus","getwindowname");save();wait_visible_states("visible","hidden")
+        result["visibilityPreflight"]["returned"]=True;save()
+        key("ctrl+2");wait_visible_states("hidden","visible")
         key("ctrl+w");wait_visible_states("visible",None)
         b=pw.chromium.connect_over_cdp("http://127.0.0.1:"+port)
         ctx=b.contexts[0]
