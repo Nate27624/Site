@@ -12,7 +12,7 @@ export function createOriginalAtlasRoom({map,assets,slotKeys}){
  const hitMasks={scope:assets.bytes("scopeHit"),city:assets.bytes("cityHit"),orrery:assets.bytes("orreryHit")};
  need(Object.values(hitMasks).every(v=>v instanceof Uint8Array),"Missing original atlas masks");
  const system=createAtlasActorSystem(map,{actorIds:SIMPLE_ATLAS_IDS,onlySelectedControllers:true,capabilities:SIMPLE_ATLAS_CAPS,makeRecorder:createNativeVectorRecorder,Path:NativePath,hitMasks});
- need(system.selectedControllers.orrery&&!system.selectedControllers.library,"Original atlas selected controller isolation");
+ need(system.selectedControllers.orrery&&!system.selectedControllers.library&&typeof system.advanceState==="function"&&typeof system.recordCurrent==="function","Original atlas selected controller isolation");
  let frame=null,last=-1,events=0,lastActionAt=null,lastTarget=null;
  function hit(route,p){
   if(!targets[route]||!p?.point)return null;
@@ -26,11 +26,11 @@ export function createOriginalAtlasRoom({map,assets,slotKeys}){
  }
  function advance({clock:c}){
   need(c.revision>last,"Duplicate original atlas advance");
-  last=c.revision;frame=system.advance(c.revision,c.t,c.wallMs,c.reduced);
-  need(frame.complete&&frame.batches.length===SIMPLE_ATLAS_IDS.length,"Original atlas scope incomplete");
+  last=c.revision;system.advanceState(c.revision,c.t,c.wallMs,c.reduced);frame=null;
  }
  function snapshot(){
-  need(frame&&frame.revision===last,"Missing original atlas frame");
+  frame=system.recordCurrent();
+  need(frame&&frame.revision===last&&frame.complete&&frame.batches.length===SIMPLE_ATLAS_IDS.length,"Missing current original atlas frame");
   const slots={};
   for(const key of slotKeys["exterior-orrery"]){
    const id=key.slice(7),b=frame.batches.find(s=>s.id===id);need(b,"Missing atlas slot "+id);
