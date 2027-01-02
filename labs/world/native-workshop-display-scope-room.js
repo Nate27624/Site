@@ -2,7 +2,6 @@
 // remains the canonical verified rack variant plus a single exact clean patch.
 import {WORKSHOP_IDS,WORKSHOP_SPECS,WORKSHOP_CAP} from "./native-workshop-display-scope-gpu.js";
 import {createNativeScenePlan} from "./native-scene-order.js";
-import {RACK_SOURCE_ROUTE_ORDER} from "./native-server-rack-source.js";
 const F=Object.freeze,need=(v,m)=>{if(!v)throw Error("Workshop display/scope: "+m);},eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 export const WORKSHOP_SUFFIX="-workshop-display-scope-variant",WORKSHOP_OLD_PLATE="2249e092ca03b3de40c211508702c6f277846f5b69393fd2e7d59d6d130fa46c";
 export const WORKSHOP_MAP_ROW=F({destination:"test/workshop-variant/world.json",bytes:133981,sha256:"8e7dc314d7fa114206232121e304c5dddec3236b553c9c253c6166444d932e96"});
@@ -24,7 +23,6 @@ export function verifyWorkshopMapPair(rack,map){
 }
 const admitted=new WeakSet();
 export function ownsWorkshopDisplayScope(c,revision,t,reduced){return admitted.has(c)&&c.revision===revision&&c.state.frameTime===t&&c.state.reduced===reduced;}
-const ROUTES=F(RACK_SOURCE_ROUTE_ORDER.flatMap(r=>r==="server-rack"?["lab-scope","lab-displays",r]:[r]));
 const ROOM="workshop-display-scope";
 function hit(mask,r,p){if(!Array.isArray(p)||p.length!==2||!p.every(Number.isFinite))return false;const [x,y]=p,[l,t,w,h]=r.box,[ox,oy]=r.hit.origin,[cw,ch]=r.hit.size;return x>=l&&x<l+w&&y>=t&&y<t+h&&mask[(Math.floor(y)-oy)*cw+Math.floor(x)-ox]===1;}
 export function workshopPostRows(assets,map){
