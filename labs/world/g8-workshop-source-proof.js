@@ -20,6 +20,6 @@ window.runWorkshopSourceProof=async()=>{
    images.push({id,t,source:await png(expected,w,h),gpu:await png(actual,w,h)});
    const before=gpu.snapshot().draws;gpu.prepare(id,t,age);if(gpu.snapshot().draws!==before)throw Error("Unchanged source must not redraw");
   }}
-  const res=gpu.snapshot();return {renderer,rows,images,resources:res,scope:"actual isolated original source and native GPU, no physical FPS claim",pass:rows.every(x=>x.pass)&&res.perFramePixelUploads===0&&res.draws===20};
+  const res=gpu.snapshot();return {renderer,rows,images,resources:res,scope:"actual isolated original source and native GPU, no physical FPS claim",pass:rows.every(x=>x.pass)&&res.displayPixelUploads===0&&res.scopeUploads===10&&res.scopeUploadBytes===57040&&res.draws===20};
  }finally{gpu.dispose();gl.getExtension("WEBGL_lose_context")?.loseContext();}
 };
