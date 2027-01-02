@@ -1,5 +1,6 @@
 // Optional source-only projected immutable plate ownership. No renderer entry
 // uses it yet. Preserve original slots, source math and one GPU atlas/clock.
+import {SAKURA_CLEAN,SAKURA_BYTES,SAKURA_DEST} from "./native-sakura-isle-room.js";
 import {VAULT_PARENT} from "./native-study-vault-room.js";
 import {NATIVE_PLATES,NATIVE_ASSET_ALIASES,C75_MANIFEST_SHA} from "./native-asset-contract.js";
 import {PROJECTOR_CLEAN,PROJECTOR_BYTES,PROJECTOR_DEST} from "./native-star-projector-room.js";
@@ -110,7 +111,7 @@ export function transformProjectedStaticCommands(commands,plan,maxCommands){
 // verifies bytes independently before decoding, with no retained byte/bitmap
 // cache. Browser decoding can finish after cancel; close that stale image.
 const defaultSHA=async b=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",b)),x=>x.toString(16).padStart(2,"0")).join("");
-export async function createVerifiedPlateAcquirer({manifestBytes,fetchBytes,decode=(b,path)=>createImageBitmap(new Blob([b],{type:"image/webp"}),{premultiplyAlpha:"premultiply",colorSpaceConversion:"default"}),sha=defaultSHA,hidden=()=>false,privateRackVariant=false,privateStudyBooksVariant=false,privateWorkshopVariant=false,privateStarBeam=false,privateTableLightVariant=false,privateStudyVaultVariant=false,privateStarProjector=false}){
+export async function createVerifiedPlateAcquirer({manifestBytes,fetchBytes,decode=(b,path)=>createImageBitmap(new Blob([b],{type:"image/webp"}),{premultiplyAlpha:"premultiply",colorSpaceConversion:"default"}),sha=defaultSHA,hidden=()=>false,privateRackVariant=false,privateStudyBooksVariant=false,privateWorkshopVariant=false,privateStarBeam=false,privateTableLightVariant=false,privateStudyVaultVariant=false,privateStarProjector=false,privateSakura=false}){
  require(typeof fetchBytes==="function"&&typeof decode==="function"&&typeof sha==="function"&&!hidden(),"missing or hidden source acquisition");
  require(await sha(manifestBytes)===C75_MANIFEST_SHA&&!hidden(),"exact frozen manifest drift");
  const m=JSON.parse(new TextDecoder().decode(manifestBytes));require(m.files.length===83,"canonical art count");
@@ -125,6 +126,7 @@ export async function createVerifiedPlateAcquirer({manifestBytes,fetchBytes,deco
   rows.set("table-consolidated-2",F({...base,...row}));
  }
  if(privateStudyVaultVariant){const base=rows.get("base-consolidated-0");require(privateStudyBooksVariant&&privateWorkshopVariant&&base?.sha256===VAULT_PARENT&&eq(base.dimensions,[1997,1240]),"exact final clean base predecessor");}
+ if(privateSakura){const base=rows.get("base-consolidated-0");require(privateStudyVaultVariant&&privateStarProjector&&base?.sha256===VAULT_PARENT,"exact disjoint island predecessor");rows.set("base-consolidated-0",F({...base,destination:SAKURA_DEST,bytes:SAKURA_BYTES,sha256:SAKURA_CLEAN}));}
  return async function acquire(id,{signal}={}){
   const row=rows.get(id);require(row,"foreign reacquisition "+id);
   const gate=()=>require(!hidden()&&!signal?.aborted,"hidden or canceled plate source");
