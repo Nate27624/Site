@@ -1,0 +1,25 @@
+name: Final full76 immutable alpha support and transfer inventory read-only
+on:
+  push:
+    branches: [performance/g8-full76-selected-art-cost-audit-jan2]
+    paths: [.github/workflows/g8-final-art-cost-audit.yml, tools/audit-static-support-mesh.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Verify actual normal package and scan immutable alpha/transfer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18450472024/zip" -o normal.zip
+          python -m pip install pillow numpy
+          python -u tools/audit-static-support-mesh.py
