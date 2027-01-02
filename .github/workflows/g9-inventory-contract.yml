@@ -1,0 +1,27 @@
+name: Exact G9 source inventory audit (no deployment)
+on:
+  push:
+    branches: [performance/g9-inventory-source-contract-jan2]
+    paths: [.github/workflows/g9-inventory-contract.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read independently sealed canonical original source map
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18452972335/zip" -o source.zip
+          python - <<'PY'
+          import zipfile,hashlib,json
+          z=zipfile.ZipFile('source.zip');assert hashlib.sha256(open('source.zip','rb').read()).hexdigest()=='ddfc6e6bc27938d4775e5bbec616c16b071d8e64f6b68876832aeba7f417131f'
+          a=z.read('stage/test/world.json');assert hashlib.sha256(a).hexdigest()=='2e0d8ef969e028270e086a205462d98bf7541941ad2d9bb51c793958a4786aa0'
+          m=json.loads(a);print('CANONICAL_BANDS',json.dumps(m['painterBands'],separators=(',',':')));print('CANONICAL_MONITOR',bool(m.get('monitorMotion')),'DESK',bool(m.get('desk')))
+          PY
