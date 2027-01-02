@@ -8,6 +8,8 @@ import {ownsTableConstellation,TABLE_CONSTELLATION_CAP} from "./native-coffee-ta
 import {ownsShoreRaster,SHORE_CAP,SHORE_KEYS} from "./native-shore-raster.js";
 import {ownsCatDreamRaster,CAT_DREAM_RASTER_CAP} from "./native-cat-dream-raster.js";
 import {ownsStarBeam,BEAM_CAP} from "./native-star-beam-room.js";
+import {ownsStudyVault,VAULT_CAP} from "./native-study-vault-room.js";
+import {ownsDishCel,DISH_CAP,isOriginalDishMap} from "./native-original-dish-cels.js";
 import {ownsStudyBooks,STUDY_CAP} from "./native-study-books-room.js";
 import {ownsWorkshopDisplayScope} from "./native-workshop-display-scope-room.js";
 import {WORKSHOP_CAP} from "./native-workshop-display-scope-gpu.js";
@@ -27,7 +29,7 @@ export function createNativeScenePlan(map){
  const hook=(id,band=null)=>push("hook",id,band);
  const avatar=band=>hook("avatar",band),locator=band=>hook("avatar-locator",band);
  const effect=(id,band)=>{if(used.has(id))throw Error("Duplicate native effect "+id);used.add(id);push("effect",id,band);};
- const layer=(name,band)=>{push("plate",name,band);if(name==="base-consolidated-0"&&map.monitorMotion)effect("desk-monitors",band);};
+ const layer=(name,band)=>{push("plate",name,band);if(name==="base-consolidated-0"&&isOriginalDishMap(map))effect("satellite-dish",band);if(name==="base-consolidated-0"&&map.monitorMotion)effect("desk-monitors",band);};
  const band=name=>{if(!orderNames.includes(name))throw Error("Unknown painter band "+name);for(const s of bands[name]){
   if(s.plate)layer(s.plate,name);else effect(s.effect,name);
  }};
@@ -131,6 +133,8 @@ function compilePlan(map,plan,{textureSizes,effects={},hooks={},capabilities=["s
     if(c.kind===TABLE_CONSTELLATION_CAP&&!(s.kind==="effect"&&s.id==="coffee-table"&&s.band==="table"&&sourceIndex>0&&["coffee-table","table-clean-left","table-clean-right"].includes(emitted[sourceIndex-1]?.key)&&caps.has(TABLE_CONSTELLATION_CAP)&&s.requires?.includes(TABLE_CONSTELLATION_CAP)&&ownsTableConstellation(c,state.revision,state.reduced)))throw Error("Original current table constellation painter witness");
     if(c.kind===SHORE_CAP&&!(s.kind==="effect"&&SHORE_KEYS.includes(s.id)&&s.band===(s.id==="frog-splash"?"house":"table")&&sourceIndex===0&&emitted.length===1&&caps.has(SHORE_CAP)&&s.requires?.includes(SHORE_CAP)&&ownsShoreRaster(c,s.id,state.revision,state.t,state.reduced)))throw Error("Original current shoreline painter witness");
     if(c.kind===CAT_DREAM_RASTER_CAP&&!(s.kind==="effect"&&s.id==="cat-dreams"&&s.band==="sofa"&&sourceIndex===0&&emitted.length===1&&caps.has(CAT_DREAM_RASTER_CAP)&&s.requires?.includes(CAT_DREAM_RASTER_CAP)&&ownsCatDreamRaster(c,state.revision,state.t,state.reduced)))throw Error("Original current cat dream painter witness");
+    if(c.kind===DISH_CAP&&!(s.kind==="effect"&&s.id==="satellite-dish"&&s.band==="base"&&sourceIndex===0&&emitted.length===1&&caps.has(DISH_CAP)&&s.requires?.includes(DISH_CAP)&&ownsDishCel(c,state.revision,state.t,state.reduced)))throw Error("Original current dish cel painter witness");
+    if(c.kind===VAULT_CAP&&!(s.kind==="effect"&&s.id==="wall-vault"&&s.band==="base"&&sourceIndex===0&&emitted.length===1&&caps.has(VAULT_CAP)&&s.requires?.includes(VAULT_CAP)&&ownsStudyVault(c,state.revision,state.t,state.reduced)))throw Error("Original current study vault painter witness");
     if(c.kind===STUDY_CAP&&!(s.kind==="effect"&&s.id==="study-books"&&s.band==="table"&&sourceIndex===0&&emitted.length===1&&caps.has(STUDY_CAP)&&s.requires?.includes(STUDY_CAP)&&ownsStudyBooks(c,state.revision,state.t,state.reduced)))throw Error("Original current study bookshelf painter witness");
     if(c.kind===WORKSHOP_CAP&&!(s.kind==="effect"&&["lab-displays","lab-scope"].includes(s.id)&&c.key===s.id&&s.band==="table"&&sourceIndex===0&&emitted.length===1&&caps.has(WORKSHOP_CAP)&&s.requires?.includes(WORKSHOP_CAP)&&ownsWorkshopDisplayScope(c,state.revision,state.t,state.reduced)))throw Error("Original current workshop display/scope painter witness");
     if(c.kind==="native-owned-puppy-raster"){if(s.kind!=="effect"||s.id!=="lab-puppy"||s.band!=="table"||sourceIndex!==0||emitted.length!==1||!caps.has(PUPPY_SOURCE_CAP)||!s.requires?.includes(PUPPY_SOURCE_CAP)||!ownsHeldPuppyEffect(c,state.revision,state.t,state.reduced))throw Error("Original current puppy painter witness");}

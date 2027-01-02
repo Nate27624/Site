@@ -1,3 +1,4 @@
+import {paintStudyVault} from "./study-vault-paint.js";
 import {createStudyBooksMotion,paintStudyBooks,STUDY_BOOKS_BOX,STUDY_BOOKS_SOURCE} from './study-books-motion.js';
 import {defineAuthoredSplit} from '../../engine/render/authored-split-paint.js';
 import {createHaloMotion} from '../../engine/render/radial-light.js';
@@ -79,56 +80,7 @@ art('desk-mug','Steaming desk mug',[1065,328,28,45],[1331,413,43,67],defineAutho
 }));
 // Project the door onto the study's receding brick face. Rotate the wheel
 // in its own plane so its rim stays seated in the bronze socket.
-sprite('wall-vault','Study • brass vault',[1205,310,94,145],(t,a)=>{
- g.save();g.translate(43,78);g.transform(.73,-.32,0,1,0,0);
- const ink='#301a26',brass=ramp(-20,-32,16,30,'#a15029','#ffdc84','#ce702e','#743020','#f3a643');
- function plate(d,fill,stroke=ink,w=1.6){
-  const p=new Path2D(d);g.fillStyle=fill;g.fill(p);g.strokeStyle=stroke;g.lineWidth=w;g.stroke(p);
- }
- const arch='M-46 48V-24A46 46 0 0 1 46 -24V48Z';
- plate(arch,'#271723');
- for(let j=0;j<9;j++){
-  g.save();g.translate(0,-24);g.rotate((j-4)*PI/9);
-  plate('M-8 -46L8 -46 6 -36H-6Z',ramp(0,-46,0,-36,'#efb373','#a45a41','#663331'));
-  g.restore();
- }
- for(const side of [-1,1]){
-  g.save();g.scale(side,1);
-  for(let j=0;j<4;j++){
-   g.save();g.translate(36,-24+j*18);
-   plate('M0 0H10V18H0Z',ramp(0,0,10,16,'#c97f51','#794033','#593036'));
-   path('#e2a263',.9,1,1,9,1);g.restore();
-  }
-  g.restore();
- }
- plate('M-35 43V-24A35 35 0 0 1 35 -24V43Z',ramp(-35,-28,35,28,'#48252b','#865043','#482533','#2c1b28'),'#b96a3a');
- for(let x=-24;x<=24;x+=12)path('#321b25',1,x,-30,x,42);
- plate('M-47 43H46L51 48V53H-42L-47 49Z','#63332c');
- path('#ffbe65',2,-44,44,45,44,49,48,-41,48);
- for(const y of [-16,23]){
-  plate('M-38 '+y+'h16v8h-16Z',brass);
-  path('#281924',8,-35,y-2,-35,y+10);path('#bd6732',5,-35,y-2,-35,y+10);path('#ffd188',1.4,-36,y-2,-36,y+9);
- }
- g.translate(2,5);
- oval(0,2,33,33,'#231526');
- oval(0,0,32,32,brass,ink,2);
- oval(0,0,26,26,ramp(0,-27,0,26,'#291826','#733528','#321c28'),'#51221d',2);
- for(let i=0;i<12;i++){
-  const x=29*cos(i*PI/6),y=29*sin(i*PI/6);
-  oval(x,y,1.6,1.6,'#663022',ink,.6);oval(x-.4,y-.5,.9,.8,'#ffdb86');
- }
- const turn=Math.min(1,a/1.45),glint=sin(PI*turn);
- g.save();g.rotate(tau*turn*turn*(3-2*turn));
- for(let i=0;i<8;i++){
-  g.rotate(PI/4);path('#2c1521',6,0,0,0,-20);path('#d47731',3.6,0,0,0,-20);path('#ffdc87',1,-1,-5,-1,-19);
- }
- g.restore();
- oval(0,0,20,20,null,ink,7);oval(0,0,20,20,null,brass,4.5);
- oval(0,0,9,9,brass,ink,1.8);oval(0,0,5,5,'#743022','#ffe094',1);
- star(0,0,3.5,'#ffdf8c');halo(0,0,22,'#ffa126',.18+.43*glint);
- if(glint>0)star(20*cos(turn*tau),20*sin(turn*tau),4*glint,'#fff5b7');
- g.restore();
-});
+sprite('wall-vault','Study • brass vault',[1205,310,94,145],(t,a)=>paintStudyVault(g,a));
 // A narrow lapis chest with separate drawer fronts, feet and crystal.
 const chestBox=[1152,417,61,72];
 sprite('crystal-cabinet','Study • lapis cabinet',chestBox,()=>{
