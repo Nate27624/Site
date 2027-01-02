@@ -41,12 +41,23 @@ function endRiff(run,cancel=false){
  activeRiff=null;delete stage.dataset.loungeRiff;
  if(cancel){for(const source of run.notes)try{source.stop()}catch{};for(const node of run.nodes)try{node.disconnect()}catch{}}
 }
+// A trusted speaker gesture may prime Web Audio synchronously while the
+// scene's existing authoritative input transaction completes on its frame.
+// Priming never starts music and leaves original note graph untouched.
+function ensureRiffContext(){
+ const AC=window.AudioContext||window.webkitAudioContext;
+ if(disposed||!AC)return null;
+ try{riffContext??=new AC();return riffContext}catch{return null}
+}
+function prepareGuitarAudio(){
+ if(!cabinetVisible())return false;
+ const ctx=ensureRiffContext();if(!ctx)return false;
+ try{Promise.resolve(ctx.resume()).catch(()=>{});return true}catch{return false}
+}
 function playGuitarRiff(){
  if(activeRiff||!cabinetVisible())return;
- const AC=window.AudioContext||window.webkitAudioContext;
- if(!AC)return;
- try{riffContext??=new AC()}catch{return}
- const ctx=riffContext,run={notes:[],nodes:[]};
+ const ctx=ensureRiffContext();if(!ctx)return;
+ const run={notes:[],nodes:[]};
  activeRiff=run;
  ctx.resume().then(()=>{
   if(activeRiff!==run||document.hidden){endRiff(run);return}
@@ -93,5 +104,5 @@ function setLoungeTv(on){
  stage.dispatchEvent(new Event('lounge-tv-change'));
 }
  function dispose(){if(disposed)return;disposed=true;document.removeEventListener('visibilitychange',visibility);if(activeRiff)endRiff(activeRiff,true);strings.clear();if(riffContext){const ctx=riffContext;riffContext=null;try{Promise.resolve(ctx.close()).catch(()=>{})}catch{}}}
- return {leftSpeaker,rightSpeaker,tvBox,cabinetVisible,playGuitarRiff,toggleLoungeTv,setLoungeTv,dispose};
+ return {leftSpeaker,rightSpeaker,tvBox,cabinetVisible,prepareGuitarAudio,playGuitarRiff,toggleLoungeTv,setLoungeTv,dispose};
 }

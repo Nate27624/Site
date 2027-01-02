@@ -106,7 +106,7 @@ export function createNativeWorldRuntime(options){
  const effects=registrations(effectDecl),hooks=registrations(hookDecl);
  let targetsParked=false,status="new",started=false,disposed=false,booting=false,bootEpoch=0,registry=null,assets=null,backend=null,compiled=null,map=null,roomInstances={},frame=null,slotOwners=new Map(),backendGeneration=0,recoveryCount=0,texturePin=null;
  let monitorCandidate=null,independentMonitorActions=0,portalOpeningSource=null,portalOpeningActions=0;
- let revision=0,queue=[],candidate=null,failure=null,bootCount=0,updateCount=0,submitted=0,hitActions=0,rejectedInput=0,viewDirty=false,queuedGesture=false;
+ let revision=0,queue=[],candidate=null,speakerIngressGesture=null,failure=null,bootCount=0,updateCount=0,submitted=0,hitActions=0,rejectedInput=0,viewDirty=false,queuedGesture=false;
  let deferredVisual=null,visualCaptures=0,coalescedVisualSteps=0;
  let diagnosticSerial=0,lastDrained=freeze([]),lastDrainedRevision=null;
  const inputWitness=e=>freeze({serial:e.diagnosticSerial,type:e.type,pointerId:e.pointerId,pointerType:e.pointerType,noRelatedTarget:e.noRelatedTarget});
@@ -126,7 +126,7 @@ export function createNativeWorldRuntime(options){
  function context(c,view){return freeze({clock:c,view,frame,worldMap:map,...(assembly.capabilities.includes("native-original-server-rack")?{paintMs:rackPaintTimestamp}:{}),...(ui?{ui:freeze({state:plainFrozen(ui.state()),hitMailbox:ui.hitMailbox,activateMailbox:ui.activateMailbox})}:{})});}
  function blocked(ctx){return !!ui?.blocked()||!!isInputBlocked?.(frame,ctx);}
  const puppyRoom=()=>privatePuppyRuntime?roomInstances["lab-puppy-room"]:null;
- function clearGesture(){candidate=monitorCandidate=null;queue=[];queuedGesture=false;puppyRoom()?.clear();}
+ function clearGesture(){candidate=monitorCandidate=speakerIngressGesture=null;queue=[];queuedGesture=false;puppyRoom()?.clear();}
   function uiChanged(){
   if(explicitBarrier&&viewInputLocked){clearGesture();if(uiTransition||viewDeferred){uiDirty=true;uiReconcilePending=true;return;}fail(Error("UI ownership changed outside locked owner transition"));return;}
   if(viewAuthority&&viewBlocked&&!viewCommitInProgress){fail(Error("UI ownership changed during suspended view transaction"));return;}clearGesture();uiDirty=true;scheduler.wake();
@@ -569,6 +569,40 @@ export function createNativeWorldRuntime(options){
   if(started)return ready;started=true;if(profile)profiler=createNativeProfiler({now,initiallyHidden:hidden()});if(eventProfile)eventProbe=createNativeEventProfiler({now,hidden,revision:()=>revision,admitted:()=>status==="ready"&&!disposed&&!viewInputLocked&&!viewBlocked});doc.addEventListener("visibilitychange",visibility);
   status="waiting-visible";if(!hidden())void boot();return ready;
  }
+ // Web Audio priming must happen inside an actual user gesture, even on
+ // browsers that require transient activation. Playback itself remains
+ // exclusively owned by the already-authoritative queued input transaction.
+ // Track only the original speaker ingress; no duplicate visual/action path.
+ function primeTrustedSpeakerIngress(item){
+  const media=roomInstances["lounge-media"];
+  if(!media?.prepareTrustedSpeaker)return;
+  const type=item.type;
+  if(type==="pointerdown")speakerIngressGesture=null;
+  if(type!=="pointerdown"&&!speakerIngressGesture)return;
+  if(type==="pointercancel"){speakerIngressGesture=null;return;}
+  if(type==="pointerleave"){
+   if(directLeave(speakerIngressGesture,item))speakerIngressGesture.implicitLeave=true;
+   else speakerIngressGesture=null;
+   return;
+  }
+  const view=currentView(),ctx=context(clock(),view),p=pointFor(item,view),h=hit(p,ctx);
+  if(type==="pointerdown"){
+   if(h?.owner==="lounge-media"&&["left-speaker","right-speaker"].includes(h.target))
+    speakerIngressGesture={hit:h,pointerId:item.pointerId,pointerType:item.pointerType,button:item.button,up:false};
+   return;
+  }
+  const arm=speakerIngressGesture;
+  if(item.pointerId!==arm.pointerId||item.pointerType!==arm.pointerType||!matches(arm.hit,h)){speakerIngressGesture=null;return;}
+  if(type==="pointermove"){if(arm.implicitLeave)speakerIngressGesture=null;return;}
+  if(type==="pointerup"){
+   if(!samePointer(arm,item)||arm.implicitLeave){speakerIngressGesture=null;return;}
+   arm.up=true;arm.upAt=item.inputTime;arm.upReceived=item.receivedAt;return;
+  }
+  if(type==="click"){
+   speakerIngressGesture=null;
+   if(arm.up&&samePointer(arm,item)&&(!arm.implicitLeave||withinDirectCompletion(arm,item)))media.prepareTrustedSpeaker(arm.hit.target,p);
+  }
+ }
  function handlePointer(e,receipt){
   if(inputIngress&&!inputIngress.consume(e,receipt,"scene"))return false;
   if(status!=="ready"||hidden()||disposed||viewInputLocked||ui?.blocked()){puppyRoom()?.clear();return false;}
@@ -591,6 +625,7 @@ export function createNativeWorldRuntime(options){
   if(type==="pointermove"&&!queuedGesture&&!candidate&&!monitorCandidate&&queue.at(-1)?.type==="pointermove"&&queue.at(-1).pointerId===pointerId)queue[queue.length-1]=item;
   else{if(queue.length>=maxQueuedInputs){clearGesture();rejectedInput++;return false;}queue.push(item);}
   if(type==="pointerdown")queuedGesture=true;else if(type==="click"||cancelLike)queuedGesture=false;
+  try{primeTrustedSpeakerIngress(item);}catch(error){fail(error);return false;}
   if(ui?.privateGuardedHost===true&&type==="pointermove"){acceptedHostRaw=e;try{ui.noteCommittedRawPointer(e);}catch(error){fail(error);return false;}finally{acceptedHostRaw=null;}}
   scheduler.wake();return true;
  }
