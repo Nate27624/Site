@@ -1,0 +1,26 @@
+name: Read exact static mesh initial performance diagnostic
+on:
+  push:
+    branches: [performance/g8-static-mesh-initial-diagnosis-jan2]
+    paths: [.github/workflows/g8-static-mesh-initial-diagnosis.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify exact artifact and report failure phase
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18449427246/zip" -o exact.zip
+          python - <<'PY'
+          import hashlib,zipfile,json,pathlib
+          p=pathlib.Path("exact.zip");assert hashlib.sha256(p.read_bytes()).hexdigest()=="8561e81d1a5b1d8147688b6cec1f0c3fc812ff4021d3bedceb82dae818b5882f"
+          with zipfile.ZipFile(p) as z:q=json.loads(z.read("report.json"))
+          for t in q["trials"]:
+            print("TRIAL",json.dumps({"arm":t["arm"],"ready":t["ready"],"pass":t["pass"],"phases":list(t["phases"]),"error":t.get("error"),"errors":t.get("errors"),"start":(t.get("start") or {}).get("sourceCounters",{}).get("staticSupportMesh"),"end":(t.get("end") or {}).get("sourceCounters",{}).get("staticSupportMesh"),"last":(t.get("last") or {}).get("sourceCounters",{}).get("staticSupportMesh"),"lastAuthority":(t.get("last") or {}).get("authority"),"viewport":t.get("viewport")},separators=(",",":")))
+          PY
