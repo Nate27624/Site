@@ -1,20 +1,20 @@
 # Proposed for review only. Do not install on main or publish.
-name: Exact localized native portal threshold backing capture
+name: Exact native original portal threshold pulse cels
 on:
   push:
-    branches: [performance/portal-threshold-transparent-proof-dec30]
+    branches: [performance/g8-threshold-native-cels-jan2]
 permissions:
   contents: read
   actions: read
 jobs:
   capture:
-    if: github.ref == 'refs/heads/performance/portal-threshold-transparent-proof-dec30'
+    if: github.ref == 'refs/heads/performance/g8-threshold-native-cels-jan2'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 4
+          fetch-depth: 6
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
@@ -30,11 +30,8 @@ jobs:
       - name: Verify exact base, original capture and no runtime edits
         run: |
           set -eo pipefail
-          test "$(git rev-parse HEAD^)" = 104542f274a750a9fc4467dabcf3db4849996226
-          test "$(git rev-parse HEAD^^)" = c0c857b43d7212b2b8c51ce567475303c7f5374b
-          test "$(git rev-parse HEAD~3)" = e236d8910f7add1a567873c7519e1761fbb806e1
-          test "$(git rev-parse HEAD~3^{tree})" = 919496a976ed0d452bb9043b027eff63c7d886e6
-          test "$(git rev-parse HEAD^1^{tree})" = 224c982201cc0a4dfb637f4c287399305779ad5c
+          git merge-base --is-ancestor 4103be335f353380ebe994d80de6197336e799f6 HEAD
+          test "$(git rev-parse 4103be335f353380ebe994d80de6197336e799f6~3)" = e236d8910f7add1a567873c7519e1761fbb806e1
           test "$(git -C reference rev-parse HEAD)" = 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
           test "$(git -C reference hash-object src/engine/render/layered-editor.js)" = 026d8ddc35af94324ebc57cd076800758bcdc34f
           test "$(git -C reference hash-object src/rooms/kitchen/kitchen-legacy-motion.js)" = 9a31beb0bab44c176ac590556517e276ac245ffe
@@ -42,11 +39,11 @@ jobs:
           test "$(git -C reference hash-object assets/layered/prepared-kitchen/masonry.json)" = 340bfc4bea263d3dd095c534355e94e9bd93a493
           test "$(git hash-object tools/world_bake.py)" = 9da907959aa2b3936bf596255e3182e8d9827b33
           test "$(git hash-object tools/capture-portal-threshold.py)" = 309250e4aff67239b2d604c6b4641010249f382f
-          test "$(git hash-object tools/capture-portal-threshold-tail.inc)" = 56a2f85e72ef8892b20b447224e1f0541cfbb0de
+          test "$(git hash-object tools/capture-portal-threshold-tail.inc)" = 67c8a69ec1941d60e49a14b6d08b08bb656d0961
           python - <<'PY'
           import subprocess,ast
           from pathlib import Path
-          actual=set(subprocess.check_output(["git","diff","--name-only","HEAD^","HEAD"],text=True).splitlines())
+          actual=set(subprocess.check_output(["git","diff","--name-only","4103be335f353380ebe994d80de6197336e799f6","HEAD"],text=True).splitlines())
           assert actual=={"tools/capture-portal-threshold-tail.inc",".github/workflows/native-portal-threshold-capture.yml"},actual
           ast.parse(Path("tools/capture-portal-threshold.py").read_text())
           ast.parse("with True:\n"+Path("tools/capture-portal-threshold-tail.inc").read_text())
@@ -59,6 +56,17 @@ jobs:
           mkdir -p _evidence
           python -m pip install -r requirements-dev.txt
           python -m playwright install --with-deps chrome
+          # Exact source callback stays untouched; expose only existing native painter
+          # with deterministic authoring age, then capture actual original browser compositing.
+          python - <<'PY'
+          from pathlib import Path
+          p=Path("reference/src/engine/render/layered-editor.js")
+          s=p.read_text()
+          needle="const paint=createRoomVisualPainter({setContext:context=>{g=context},revealVisual,overridePaints,profiling,costs});"
+          assert s.count(needle)==1
+          hook="stage.__thresholdBakeAge=a=>{if(!Number.isFinite(a)||!window.stopFrames)throw Error('Explicit frozen source capture only');const o=visuals.get('portal-return');if(!o||o.c.id!=='layered-portal-return')throw Error('Original threshold source absent');paint(o,portalAt+a,a,true);return [o.c.width,o.c.height];};"
+          p.write_text(s.replace(needle,needle+"\n"+hook))
+          PY
           (cd reference && npm ci --ignore-scripts && python tools/build_site.py --output ../reference-site)
           gh api "repos/${{ github.repository }}/actions/artifacts/18269481375/zip" > _e236.zip
           gh api "repos/${{ github.repository }}/actions/artifacts/18287825642/zip" > _c75.zip
@@ -87,16 +95,14 @@ jobs:
           python - <<'PY'
           import json
           from pathlib import Path
-          proof=json.loads(Path("_evidence/threshold/capture-proof.json").read_text())
-          assert proof["pass"]is True and set(proof["targets"])=={"threshold"}
-          assert proof["targets"]["threshold"]["guardPeakRGBA"]==0
-          assert proof["targets"]["threshold"]["outsidePeakRGBA"]==0
-          assert all(w["alphaPeak"]==0 and w["oldVsNativeWithTargetPeak"]==0 and w["guardPeakRGBA"]==0 for w in proof["targets"]["threshold"]["windows"])
-          assert proof["targets"]["threshold"]["nativePulse"]["nearPeakMaxDelta"]>0
+          proof=json.loads(Path("_evidence/threshold/threshold-cels.json").read_text())
+          assert proof["pass"]is True and proof["frames"]==37 and len(proof["assets"])==2
+          assert proof["sourceRestPeak"]==proof["outsidePulsePeak"]==proof["afterEndPeak"]==0
+          assert all(x["changedSupport"]>0 for x in proof["assets"])
           PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: portal-threshold-two-window-diagnostic-${{ github.run_attempt }}
+          name: portal-threshold-native-pulse-cels-${{ github.run_attempt }}
           path: _evidence/
           if-no-files-found: warn
