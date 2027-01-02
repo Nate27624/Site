@@ -100,8 +100,8 @@ def main(root,out):
  def receipt(p):
   p.wait_for_function("()=>window.__dishReceipt&&!window.__dishReceipt.pending&&!!window.__dishPending",timeout=90000,polling=100)
   return p.evaluate("__dishReceipt")
- def step(p):
-  old=receipt(p)["revision"];p.evaluate("window.__dishStep()")
+ def step(p,elapsed=50):
+  old=receipt(p)["revision"];p.evaluate("elapsed=>window.__dishStep(elapsed)",elapsed)
   p.wait_for_function("old=>window.__dishReceipt?.revision>old&&!window.__dishReceipt.pending&&!!window.__dishPending",arg=old,timeout=90000,polling=100)
   return receipt(p)
  def real_action(p,point,portal=False):
@@ -121,9 +121,9 @@ def main(root,out):
       accepted_before=prof(p)["actions"]["queuedInput"];p.mouse.click(*world(p,(473,34)))
       accepted_after=prof(p)["actions"]["queuedInput"]
       assert accepted_after>=accepted_before+3,(arm,prof(p)["authority"],prof(p)["actions"],world(p,(473,34)))
-      active=[step(p) for _ in range(8)]
+      active=[step(p,elapsed) for elapsed in (50,50,150,250,400,500,500,500,50)]
       if arm=="patch":
-       assert active[-1]["dish"]["serial"]==1 and active[-1]["dish"]["index"]>0,(active[-1]["dish"],prof(p)["authority"],prof(p)["actions"])
+       assert active[-1]["dish"]["serial"]==1 and active[-1]["dish"]["index"]>=60,(active[-1]["dish"],prof(p)["authority"],prof(p)["actions"])
        p.mouse.click(*world(p,(473,34)))
       else:p.mouse.click(*world(p,(473,34)))
       again=step(p)
@@ -131,11 +131,13 @@ def main(root,out):
        assert again["dish"]["serial"]==1,again["dish"]
        assert prof(p)["sourceCounters"]["dishCels"]["uploads"]==1
        assert prof(p)["sourceCounters"]["dishCels"]["samples"]>0
+      end=step(p,350)
+      if arm=="patch":assert end["dish"]["serial"]==1 and end["dish"]["active"] is False and end["dish"]["index"]==0,end["dish"]
       refs={}
       if arm=="patch":
        for i,w in enumerate(active):
         if w["dish"]["index"]>0:refs[i]={**compare_source(w["layer"],atlas,manifest),**compare_gpu(p,w["layer"],manifest,w["view"])}
-      sides[arm]=(idle,active,again,refs)
+      sides[arm]=(idle,active,again,refs,end)
       # Later source expiration is tested in the real-clock path; no
       # 53-frame software readback loop wastes cycles here.
      finally:c.close()
@@ -151,8 +153,8 @@ def main(root,out):
       assert w["layer"] and w["layer"]["index"]==w["dish"]["index"] and v["crop"]!=w["crop"]
       rows.append({"frame":i,"sameOutsideAndState":same_row,**z[3][i]})
      else:nonActive.append({**same_row,"innerPixels":v["crop"]==w["crop"]})
-    again=same(a[2],z[2]);assert len(rows)>=5
-    report["proof"].append({"label":label,"idle":idle,"activeFrames":rows,"nonActiveFrames":nonActive,"retriggerSame":again,"retriggerSerial":z[2]["dish"]["serial"]});save()
+    again=same(a[2],z[2]);end=same(a[4],z[4]);end["innerPixels"]=a[4]["crop"]==z[4]["crop"];assert len(rows)>=5
+    report["proof"].append({"label":label,"idle":idle,"activeFrames":rows,"nonActiveFrames":nonActive,"retriggerSame":again,"returnedIdle":end,"retriggerSerial":z[2]["dish"]["serial"]});save()
    # Ordinary real-clock path, actual pointer trust; no raw proof readback.
    c,p=open_arm(b,"patch",{"width":1536,"height":791},2.5)
    try:
@@ -182,7 +184,7 @@ def main(root,out):
     report["behavior"].append({"reducedNoDishAnimation":True});save()
    finally:c.close()
    b.close()
-  report["pass"]=len(report["proof"])==3 and len(report["behavior"])==2 and all(all(r["idle"].values()) and all(r["retriggerSame"].values()) and all(all(x.values()) for x in r["nonActiveFrames"]) and all(x["independentGPUPass"] and all(x["sameOutsideAndState"].values()) for x in r["activeFrames"]) for r in report["proof"]);save();print(json.dumps(report,indent=2));assert report["pass"]
+  report["pass"]=len(report["proof"])==3 and len(report["behavior"])==2 and all(all(r["idle"].values()) and all(r["retriggerSame"].values()) and all(r["returnedIdle"].values()) and all(all(x.values()) for x in r["nonActiveFrames"]) and all(x["independentGPUPass"] and all(x["sameOutsideAndState"].values()) for x in r["activeFrames"]) for r in report["proof"]);save();print(json.dumps(report,indent=2));assert report["pass"]
  except BaseException as e:report["failure"]=str(e);report["trace"]=traceback.format_exc();save();raise
  finally:srv.shutdown();srv.server_close()
 if __name__=="__main__":main(P(sys.argv[1]),P(sys.argv[2]))

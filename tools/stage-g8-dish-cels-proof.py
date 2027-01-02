@@ -65,6 +65,6 @@ assert e.count(old)==1
 e=e.replace(old,''' let fixedTs=0;
  const controlled=globalThis.__dishProofMode===true;
  const fixedOptions=controlled?{request:cb=>requestAnimationFrame(()=>{if(window.__dishPause){window.__dishPending=cb;return;}fixedTs+=50;cb(fixedTs);}),now:()=>10000+fixedTs,wallNow:()=>1798850000000+fixedTs}:{};
- if(controlled)window.__dishStep=()=>{const cb=window.__dishPending;if(!cb)throw Error("Missing controlled source callback");window.__dishPending=null;window.__dishPause=false;fixedTs+=50;cb(fixedTs);};
+ if(controlled)window.__dishStep=(elapsed=50)=>{if(!Number.isFinite(elapsed)||elapsed<16||elapsed>550)throw Error("Invalid proof wall cadence");const cb=window.__dishPending;if(!cb)throw Error("Missing controlled source callback");window.__dishPending=null;window.__dishPause=false;fixedTs+=elapsed;cb(fixedTs);};
  runtime=createNativeWorldRuntime({...assembly,...fixedOptions,''')
 P("labs/world/.g8-dish-actual.js").write_text(e)
