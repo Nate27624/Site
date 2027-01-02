@@ -10,7 +10,7 @@ const games=[
 export function renderDailyDive(shadow,resolveAsset=assetUrl){
 const ripples='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 3c-2 3-4 5-4 7a4 4 0 0 0 8 0c0-2-2-4-4-7ZM6 14c-2 1-3 2-3 3 0 2 4 3 9 3s9-1 9-3c0-1-1-2-3-3m-11 2c1 1 3 1 5 1s4 0 5-1"/></svg>';
 // Build the frame out of one uneven crown, sweeping sheets and falling droplets.
-const surface=`<svg class="water-sheet" viewBox="0 0 460 310" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+const surface=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -12 484 334" preserveAspectRatio="none">
  <defs>
   <linearGradient id="splash-pool" x1=".1" x2=".65" y1="0" y2="1">
    <stop stop-color="#64c8d4" stop-opacity=".93"/><stop offset=".22" stop-color="#29839c" stop-opacity=".96"/>
@@ -59,6 +59,10 @@ const surface=`<svg class="water-sheet" viewBox="0 0 460 310" preserveAspectRati
   <circle cx="7" cy="266" r="2.4" opacity=".8"/><circle cx="440" cy="295" r="2.2" opacity=".74"/>
  </g>
 </svg>`;
+// The water art is static. Decode one SVG image rather than laying out the
+// internal vector tree in the dialog. Its padded viewport retains spray fringe;
+// CSS below maps the original 460×310 coordinates to the same panel geometry.
+const waterImage='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(surface);
 shadow.innerHTML=`<style>
  :host,*{-webkit-user-select:none;user-select:none}
  :host{--cream:#fff2cd;--aqua:#b4eee7;--dive-recede:${DIVE_RECEDING_MS}ms;--dive-recede-ease:ease-out;color:var(--cream);font:500 14px/1.4 system-ui,sans-serif}
@@ -114,7 +118,7 @@ shadow.innerHTML=`<style>
   100%{opacity:0;transform:scale(1,.52)}
  }
  .dive-panel{position:relative;z-index:1;padding:43px 31px 29px}
- .water-sheet{position:absolute;inset:-13px -1px -4px;width:calc(100% + 2px);height:calc(100% + 17px);z-index:-1;pointer-events:none;overflow:visible;filter:drop-shadow(0 12px 13px #0c1e33a6)}
+ .water-sheet{position:absolute;left:calc(-1px - (100% + 2px) * 12 / 460);top:calc(-13px - (100% + 17px) * 12 / 310);width:calc((100% + 2px) * 484 / 460);height:calc((100% + 17px) * 334 / 310);z-index:-1;pointer-events:none;object-fit:fill;filter:drop-shadow(0 12px 13px #0c1e33a6)}
  dialog.splash-live:not(.settled) .dive-panel{
   transform-origin:var(--source-x) var(--source-y);animation:resurface 650ms cubic-bezier(.26,.54,.34,1) both}
  dialog.splash-live:not(.settled) :is(header,nav){animation:read-splash 650ms ease-out both}
@@ -184,7 +188,7 @@ shadow.innerHTML=`<style>
  @keyframes invite-hand-b{0%{opacity:1}62%,100%{opacity:0}}
  .glyph{width:31px;height:32px}
  strong{display:block;text-shadow:0 1px #173a55;font-size:14px;line-height:1.12}
- @media(max-width:600px){dialog{inset:auto 0 max(12px,env(safe-area-inset-bottom)) 0;margin-inline:auto}.dive-panel{padding:39px 22px 25px}.water-sheet{inset:-10px -1px -4px;height:calc(100% + 14px)}}
+ @media(max-width:600px){dialog{inset:auto 0 max(12px,env(safe-area-inset-bottom)) 0;margin-inline:auto}.dive-panel{padding:39px 22px 25px}.water-sheet{top:calc(-10px - (100% + 14px) * 12 / 310);height:calc((100% + 14px) * 334 / 310)}}
  @media(max-width:450px){.game{padding-inline:9px;gap:7px}.glyph{width:28px;height:29px}}
  @media(max-width:355px){.dive-panel{padding-inline:17px}nav{gap:5px}.glyph{width:24px;height:25px}.game{gap:5px;padding:5px 7px}.game strong{font-size:11px}}
  @media(max-height:335px){
@@ -219,7 +223,7 @@ shadow.innerHTML=`<style>
  <button class="trigger" type="button" aria-label="Open Daily Dive at the waterfall" aria-expanded="false" aria-haspopup="dialog" aria-controls="dive-menu"><span>${ripples} Daily Dive</span></button>
  <div class="tail" aria-hidden="true"></div>
  <dialog id="dive-menu" aria-labelledby="dive-title"><div class="scene-spray" aria-hidden="true"></div><div class="dive-panel">
-  ${surface}
+  <img class="water-sheet" src="${waterImage}" alt="" aria-hidden="true" decoding="sync" draggable="false">
   <header><h2 id="dive-title" tabindex="-1" autofocus>Daily Dive</h2></header>
   <nav aria-label="Daily games">${games.map(([kind,name,url,icon])=>`<a class="game ${kind}" href="${url}" target="_blank" rel="noopener noreferrer"><span class="glyph"><img src="${resolveAsset('game-icons/'+icon)}" alt="" width="24" height="24"></span><strong>${name}</strong></a>`).join('')}</nav>
  </div></dialog>`;
