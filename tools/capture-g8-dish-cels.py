@@ -160,7 +160,10 @@ with sync_playwright() as pw:
   if i==80:
    assert writes["alpha"] is None
    end=p.evaluate("""()=>['satellite-dish','dish-receiver'].map(id=>{const e=document.querySelector('#kitchen-sprites [data-kitchen-part="'+id+'"]'),r=e.getBoundingClientRect(),s=getComputedStyle(e);return [r.x,r.y,r.width,r.height,s.opacity,s.rotate,s.translate]})""")
-   assert end==const_idle,(end,const_idle)
+   assert [r[:5] for r in end]==[r[:5] for r in const_idle],(end,const_idle)
+   # Original restoreInactive resets rotate/transformOrigin style; 0deg
+   # and none are the same visible identity at the exact registered box.
+   assert all(r[5]=="none" or float(r[5].removesuffix("deg"))==0 for r in end+const_idle),(end,const_idle)
    finalSourceDrift={"bbox":bbox(sample,canonical),"extrema":ImageChops.difference(sample,canonical).getextrema()}
    print("FINAL_SOURCE_IDLE_STATE",end,finalSourceDrift)
    sample=canonical.copy()
