@@ -107,7 +107,43 @@ with sync_playwright() as pw:
  for w in witnesses:
   wx,wy=w["world"];pred=mask.getpixel((int(wx-x),int(wy-y)))>0;actual=w["hit"]["id"]=="garden-glass";assert pred==actual,("original hit mask disagreement",w,pred)
  print("HIT_SUPPORT",json.dumps({"source":source,"blockers":[{k:v for k,v in r.items() if k!="alpha"} for r in blockers],"allowed":sum(x>0 for x in mask.getdata())}),flush=True)
- report={"registration":meta,"originalRow":row,"hit":good,"candidates":witnesses,"deviceBox":box,"actualPhases":times,"artifacts":assets}
+ # Actual original contextual delta, same frozen source and browser frame.
+ # Test algebra of a resident overlay AFTER the selected original table
+ # plate, including later foreground artwork, not simply a flat shine line.
+ contextual=[]
+ for delay in [180,350,520,700,900]:
+  q=b.new_page(viewport={"width":1400,"height":862},device_scale_factor=1.5)
+  q.add_init_script("""const original=requestAnimationFrame;window.requestAnimationFrame=f=>original(t=>{if(!window.stopFrames)f(t)})""")
+  q.goto(f"http://127.0.0.1:{server.server_port}/?{QUERY}");q.wait_for_function(READY,timeout=120000);q.wait_for_timeout(1200)
+  q.evaluate("""rows=>{const s=document.querySelector('#layered-stage'),groups=new Map(rows.filter(x=>x.id).map(x=>[x.id,x]));for(const e of document.querySelectorAll('body *'))if(!e.contains(s)&&!s.contains(e))e.style.setProperty('display','none','important');document.querySelector('#daily-deep-dive')?.remove();for(const e of s.children){const r=groups.get(e.id);e.dataset.gardenCapture=r?.capture??'none';e.dataset.gardenOrder=r?.capture==='table-1'?(r.z>580||r.z===580&&r.order>101?'post':'under'):'none';}}""",m["captureMembers"])
+  q.add_style_tag(content="html,body,body *:has(#layered-stage),#layered-stage{background:transparent!important}")
+  q.add_style_tag(content='#layered-stage > :not([data-garden-capture="table-1"]){opacity:0!important}')
+  q.mouse.click(sx+good["world"][0],sy+good["world"][1]);q.wait_for_timeout(delay)
+  q.evaluate("""window.stopFrames=true;document.getAnimations().forEach(a=>a.pause())""")
+  active=screenshot(q).crop(box)
+  hide=q.add_style_tag(content="#layered-garden-glass{opacity:0!important}");base=screenshot(q).crop(box);hide.evaluate("e=>e.remove()")
+  q.add_style_tag(content='#layered-stage > :not(#layered-garden-glass){opacity:0!important}');effect=screenshot(q).crop(box)
+  # Remove temporary spotlight and capture the real remaining post group.
+  q.evaluate("""()=>{const a=[...document.querySelectorAll("style")].findLast(x=>x.textContent.includes(":not(#layered-garden-glass)"));a.remove()}""")
+  q.add_style_tag(content='#layered-stage > [data-garden-order="under"]{opacity:0!important}');post=screenshot(q).crop(box)
+  for n,im in [("active",active),("base",base),("effect",effect),("post",post)]:assets.append(emit(f"context-{delay}-{n}.png",im))
+  # Premultiplied source-over arithmetic. A click-only overlay of effective
+  # color Ppremul + shine*(1-Palpha) retains all original foreground.
+  effectPixels=list(effect.getdata());worst=0;changed=0;errors=[];outside=0
+  for ac,ba,ef,po in zip(active.getdata(),base.getdata(),effectPixels,post.getdata()):
+   A=ef[3]/255;Palpha=po[3]/255;Balpha=ba[3]/255;actual=[ac[k]*ac[3]/255 for k in range(3)]+[ac[3]]
+   result=[A*(po[k]*Palpha+ef[k]*(1-Palpha))+(1-A)*ba[k]*Balpha for k in range(3)]+[255*A+(1-A)*ba[3]]
+   err=max(abs(a-b) for a,b in zip(actual,result));errors.append(err);outside+=A==0 and ac!=ba;changed+=A>0
+  errors.sort();support=[i for i,e in enumerate(effectPixels) if e[3]>0];assert changed>0,("source did not animate",delay)
+  local=[]
+  for i in support:
+   ac,ba,ef,po=active.getdata()[i],base.getdata()[i],effectPixels[i],post.getdata()[i];A=ef[3]/255;Palpha=po[3]/255;Balpha=ba[3]/255
+   actual=[ac[k]*ac[3]/255 for k in range(3)]+[ac[3]]
+   result=[A*(po[k]*Palpha+ef[k]*(1-Palpha))+(1-A)*ba[k]*Balpha for k in range(3)]+[255*A+(1-A)*ba[3]]
+   local.append(max(abs(a-b) for a,b in zip(actual,result)))
+  local.sort();ev={"delay":delay,"activePixels":changed,"outsideChanges":outside,"localMean":sum(local)/len(local),"localP95":local[int(.95*(len(local)-1))],"peak":max(local)}
+  contextual.append(ev);print("CONTEXT",json.dumps(ev),flush=True);q.close()
+ report={"contextual":contextual,"registration":meta,"originalRow":row,"hit":good,"candidates":witnesses,"deviceBox":box,"actualPhases":times,"artifacts":assets}
  (out/"manifest.json").write_text(json.dumps(report,separators=(",",":"))+"\n")
  print("FINAL",json.dumps(report),flush=True);b.close()
 server.shutdown();server.server_close()
