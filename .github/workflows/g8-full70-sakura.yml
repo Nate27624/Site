@@ -68,6 +68,9 @@ jobs:
           PY
           python patch/tools/build-sakura-isle-variant.py patch _ab/patch/test/sakura-variant
           rm _ab/patch/test/base-consolidated-0.webp
+          find _ab/patch -name base-consolidated-0.webp -print
+          find _ab/patch -name base-consolidated-0.webp ! -path "_ab/patch/test/sakura-variant/base-consolidated-0.webp" -delete
+          test -f _ab/patch/test/sakura-variant/base-consolidated-0.webp
           test "$(find _ab/patch -name base-consolidated-0.webp | wc -l)" = 1
           cp patch/labs/world/art/optional-sakura-isle/sakura-native-later.png _ab/patch/test/sakura-proof-later.png
           (cd native && npm ci --ignore-scripts && REALM_RELEASE_PRESENTATION=native-static python tools/build_site.py --output candidate-site)
