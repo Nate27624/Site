@@ -1,0 +1,50 @@
+name: Freeze exact verified G8 public tree for future additive changes
+on:
+  push:
+    branches: [performance/g8-freeze-verified-public-2472-jan2]
+    paths: [.github/workflows/g8-freeze-verified-public.yml]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  freeze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          ref: 2a6b2e0164b7a64fc4537d3c0b0ad4814ffc6d67
+          path: freeze
+          persist-credentials: true
+      - name: Guard exact current main/frozen refs and unused new snapshot branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C freeze ls-remote origin refs/heads/main | cut -f1)" = 5b3bd51ef8ae88cb632df96e4a6c2668dcb70959
+          test "$(git -C freeze ls-remote origin refs/heads/pages/frozen-20270102-2344 | cut -f1)" = 2a6b2e0164b7a64fc4537d3c0b0ad4814ffc6d67
+          test -z "$(git -C freeze ls-remote origin refs/heads/pages/frozen-20270102-2472)"
+      - name: Compare new exact source artifact and every deployed Pages tar member
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18450472024/zip" -o candidate.zip
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18451429048/zip" -o deployed.zip
+          python -u harness/tools/g8-freeze-verified-public.py
+      - name: Create only new immutable snapshot branch, no main or Pages update
+        shell: bash
+        run: |
+          set -euo pipefail
+          git -C freeze switch -c pages/frozen-20270102-2472
+          git -C freeze config user.name "github-actions[bot]"
+          git -C freeze config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C freeze add public/g8 PUBLIC.sha256 SNAPSHOT.md
+          git -C freeze diff --cached --name-only | python -c 'import sys; p=[x.strip() for x in sys.stdin if x.strip()]; assert len(p)==130 and all(x in ("PUBLIC.sha256","SNAPSHOT.md") or x.startswith("public/g8/") for x in p),p'
+          git -C freeze commit -m "Freeze verified public G8 additive snapshot (2472 files)"
+          test -z "$(git -C freeze ls-remote origin refs/heads/pages/frozen-20270102-2472)"
+          git -C freeze push origin HEAD:refs/heads/pages/frozen-20270102-2472
+          test "$(git -C freeze ls-remote origin refs/heads/pages/frozen-20270102-2472 | cut -f1)" = "$(git -C freeze rev-parse HEAD)"
+          echo "FROZEN_COMMIT $(git -C freeze rev-parse HEAD) TREE $(git -C freeze rev-parse HEAD^{tree})"
