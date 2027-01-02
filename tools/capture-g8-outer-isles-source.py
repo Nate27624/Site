@@ -49,11 +49,14 @@ with sync_playwright() as pw:
   source=p.evaluate("""s=>{const z=window.outerIsles['layered-'+s.id],body=document.createElement('canvas'),[l,t,w,h]=s.bodyGrid;body.width=w;body.height=h;const g=body.getContext('2d');g.setTransform(2,0,0,2,-s.art[0]*2-l,-s.art[1]*2-t);g.save();g.clip(new Path2D(s.shape));g.drawImage(z.atlas,0,0);g.restore();return {body:body.toDataURL().split(',')[1],water:z.water.toDataURL().split(',')[1]};}""",spec)
   body,water=im(source["body"]),im(source["water"]);assert body.size==tuple(spec["bodyGrid"][2:]) and water.size==tuple(n*2 for n in spec["water"][2:])
   report["sources"] += [save(id+"-body-source.png",body,True),save(id+"-water-source.png",water,True)]
- # Source member order must match the authoritative original DOM, including blank IDs.
- result=p.evaluate("""rows=>{const s=document.querySelector('#layered-stage'),children=Array.from(s.children);return {count:children.length,rows:rows.map(x=>({order:x.order,expected:x.id,actual:children[x.order]?.id??null,z:children[x.order]?+getComputedStyle(children[x.order]).zIndex:null,expectedZ:x.z}))};}""",members)
+ # Original base-0 contains every capture-member without an ID and z=0;
+ # current native-static excludes eight live kitchen/source children present
+ # in the capture's old order, so raw indices cannot be used. Match exactly
+ # the original 13 unnamed zero-z painter nodes and three named anchors.
+ result=p.evaluate("""rows=>{const s=document.querySelector('#layered-stage'),children=Array.from(s.children),z=e=>Number(getComputedStyle(e).zIndex)||0,unnamed=children.filter(e=>e.id===''&&z(e)===0),named=rows.filter(x=>x.id).map(x=>({expected:x.id,expectedZ:x.z,actual:children.find(e=>e.id===x.id)?.id??null,z:children.find(e=>e.id===x.id)?z(children.find(e=>e.id===x.id)):null}));return {count:children.length,unnamed:unnamed.map(e=>({index:children.indexOf(e),tag:e.tagName,box:[e.offsetLeft,e.offsetTop,e.offsetWidth,e.offsetHeight],class:e.className,visible:!e.hidden&&getComputedStyle(e).display!=='none'})),named};}""",members)
  print("MEMBER_ORDER",json.dumps(result),flush=True)
- assert all(x["expected"]==x["actual"] and x["z"]==x["expectedZ"] for x in result["rows"]),result
- p.evaluate("""rows=>{const s=document.querySelector('#layered-stage'),children=Array.from(s.children);for(const e of document.querySelectorAll('body *'))if(!e.contains(s)&&!s.contains(e))e.style.setProperty('display','none','important');document.querySelector('#daily-deep-dive')?.remove();for(const x of rows)children[x.order].dataset.outerCapture='base-0';}""",members)
+ assert len(result["unnamed"])==sum(not x["id"] for x in members) and all(x["expected"]==x["actual"] and x["z"]==x["expectedZ"] for x in result["named"]),result
+ p.evaluate("""rows=>{const s=document.querySelector('#layered-stage'),children=Array.from(s.children),z=e=>Number(getComputedStyle(e).zIndex)||0,named=new Set(rows.filter(x=>x.id).map(x=>x.id));for(const e of document.querySelectorAll('body *'))if(!e.contains(s)&&!s.contains(e))e.style.setProperty('display','none','important');document.querySelector('#daily-deep-dive')?.remove();for(const e of children)if(named.has(e.id)||e.id===''&&z(e)===0)e.dataset.outerCapture='base-0';}""",members)
  p.add_style_tag(content="html,body,body *:has(#layered-stage),#layered-stage{background:transparent!important}")
  p.add_style_tag(content='#layered-stage > :not([data-outer-capture="base-0"]){opacity:0!important}')
  region=(55,206,2045,482)
