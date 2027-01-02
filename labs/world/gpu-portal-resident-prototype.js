@@ -22,10 +22,24 @@ vec3 sky(float r){
 // Refine the closest parameter on the exact authored smooth spiral from
 // angular seeds. The original Canvas path uses 156 points on this curve.
 vec2 spiral(vec2 p,float phase,float u){float b=phase+u*8.1,r=(3.+u*33.)*(1.+.035*sin(4.*b+uTime*.6));return r*vec2(cos(b),sin(b));}
+// The central secant of the same authored spiral, factored using angle
+// addition. Reuse sin/cos of the center angle and ripple phase instead of
+// evaluating three full spiral points per refinement. This is the same
+// +/- .0005 finite difference in real arithmetic, not fewer refinements.
+vec2 spiralSecant(float phase,float u,out vec2 q){
+ float b=phase+u*8.1,h=3.+u*33.,a=4.*b+uTime*.6;
+ float c=cos(b),s=sin(b),sn=sin(a),cn=cos(a);
+ vec2 dir=vec2(c,s),perp=vec2(-s,c);
+ q=h*(1.+.035*sn)*dir;
+ const float delta=.00405,dh=.0165;
+ float mid=1.+.035*sn*cos(4.*delta),odd=.035*cn*sin(4.*delta);
+ float rDiff=2.*(dh*mid+h*odd),rSum=2.*(h*mid+dh*odd);
+ return (rDiff*cos(delta)*dir+rSum*sin(delta)*perp)/.001;
+}
 float seedDistance(vec2 p,float phase,float u){
  u=clamp(u,0.,1.);
  for(int i=0;i<2;i++){
-  vec2 q=spiral(p,phase,u),v=(spiral(p,phase,u+.0005)-spiral(p,phase,u-.0005))/.001;
+  vec2 q;vec2 v=spiralSecant(phase,u,q);
   u=clamp(u+dot(p-q,v)/max(dot(v,v),.01),0.,1.);
  }
  return length(p-spiral(p,phase,u));
