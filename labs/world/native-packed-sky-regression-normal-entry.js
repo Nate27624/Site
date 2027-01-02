@@ -9,7 +9,7 @@ import {createMultiRegionAssembly} from "./native-multi-region.js";
 import {createNativeUiRuntimePort} from "./native-ui-runtime-port.js";
 import {createNativeEntryBootClock,mountNativeProfileExport} from "./native-entry-profile.js";
 import {createNativeTabCohortProfile} from "./native-tab-cohort-profile.js";
-import {runVisiblePreflight} from "./native-visible-preflight.js";
+import {runVisiblePreflight,runVerifiedPreflightBatch} from "./native-visible-preflight.js";
 import {createNativeWorldRuntime} from "./native-world-runtime.js";
 import {createNativeAssetRegistry} from "./native-asset-registry.js";
 import {createLibraryShapeGpuProgram} from "./gpu-library-provider.js";
@@ -17,7 +17,7 @@ import {createOrderedGpuBackend} from "./gpu-packed-backend.js";
 import {prepareDepthOcclusion} from "./depth-occlusion.js";
 import {createPrivateResponsiveViewAuthority} from "./native-private-responsive-view-adapter.js";
 import {MONITOR_TARGET} from "./native-monitor-provider.js";
-const SOURCE="4912ce6da2e8f4c931facf7c3e6b469d33fa7a5e",SEAT_SOURCE="98c9ec90f6bf28e844e3f964dfa006e5f1da17c2",BUILD_COMMIT=__G6_BUILD_COMMIT__,BUILD_TREE=__G6_BUILD_TREE__,ENTRY_REVISION="private-normal-full61-g8-selected-plate-fetch-2027-01-02";
+const SOURCE="4912ce6da2e8f4c931facf7c3e6b469d33fa7a5e",SEAT_SOURCE="98c9ec90f6bf28e844e3f964dfa006e5f1da17c2",BUILD_COMMIT=__G6_BUILD_COMMIT__,BUILD_TREE=__G6_BUILD_TREE__,ENTRY_REVISION="private-normal-full61-g8-preflight-batch-2027-01-02";
 const MAP="2e0d8ef969e028270e086a205462d98bf7541941ad2d9bb51c793958a4786aa0",MANIFEST="2662c414a513a902d4f039a6708715f03e03b0d529cc1c98e5c50bca37e64630";
 const SIDECAR="4aa0955c27a62cfa57c84e757817df393da9989c73270ac3c7003ac070d2dc7a",RAW="f93164eb5ae3aafa61bd492afa0527fb92bf7f4fe57f895de54d64567a203ac2";
 const qp=new URLSearchParams(location.search),profileEnabled=qp.get("profile")==="1",entryBoot=profileEnabled?createNativeEntryBootClock(document):null;
@@ -58,9 +58,13 @@ function onError(e){bootStatus.hidden=false;status.textContent="World rendering 
 async function main(){
  const {map,manifest,b}=await runVisiblePreflight(document,async({signal,gate})=>{
   gate();identity();gate();
-  const canonical=JSON.parse(new TextDecoder().decode(await verified(by("test/world.json"),MAP,signal)));gate();
-  const map=JSON.parse(new TextDecoder().decode(await verified(by("test/rack-variant/world.json"),"47f0def69892a18a932815cbc95a3f87143fb358b96663e7fad74ce8a80bb879",signal)));gate();verifyRackMapPair(canonical,map);
-  const b=await verified(manifestURL,MANIFEST,signal);gate();return {map,manifest:JSON.parse(new TextDecoder().decode(b)),b};
+  const [canonicalBytes,rackBytes,b]=await runVerifiedPreflightBatch([
+   s=>verified(by("test/world.json"),MAP,s),
+   s=>verified(by("test/rack-variant/world.json"),"47f0def69892a18a932815cbc95a3f87143fb358b96663e7fad74ce8a80bb879",s),
+   s=>verified(manifestURL,MANIFEST,s)
+  ],{signal,gate});gate();
+  const canonical=JSON.parse(new TextDecoder().decode(canonicalBytes)),map=JSON.parse(new TextDecoder().decode(rackBytes));verifyRackMapPair(canonical,map);gate();
+  return {map,manifest:JSON.parse(new TextDecoder().decode(b)),b};
  },{signal:lifetime.signal});
  if(profileEnabled)try{tabCohort=createNativeTabCohortProfile({doc:document,win:window,buildKey:SOURCE+'-'+BUILD_COMMIT+'-'+ENTRY_REVISION+'-'+MANIFEST,read:()=>runtime?.tabDiagnosticSnapshot?.()??null});}catch{/* Optional profile collection does not stop boot. */}
  referenceBytes=new Uint8Array(b);const rows=new Map(manifest.files.map(r=>[r.destination,r]));
