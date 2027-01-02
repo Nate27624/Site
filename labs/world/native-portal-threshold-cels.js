@@ -34,9 +34,9 @@ export function createThresholdCelOwner(gl,images,original,{hidden=()=>false}={}
   for(let i=0;i<2;i++){
    const meta=THRESHOLD_CEL_ASSETS[i],image=images[i];need(eq(meta.dimensions,[image?.width,image?.height]),"verified cel dimensions");
    const r={meta,image,sheet:null};rows.push(r);
-   r.sheet=texture();upload(r.sheet,image);uploads++;
+   const exactSheet=new OffscreenCanvas(image.width,image.height);exactSheet.getContext("2d",{alpha:true}).drawImage(image,0,0);r.sheet=texture();upload(r.sheet,exactSheet);exactSheet.width=exactSheet.height=1;uploads++;
   }
-  const [x,y,r,b]=MERGED,w=r-x+2*PAD,h=b-y+2*PAD;base=new OffscreenCanvas(w,h);local=new OffscreenCanvas(w,h);scratch=new OffscreenCanvas(1,1);base.getContext("2d",{alpha:true}).drawImage(original,x-PAD,y-PAD,w,h,0,0,w,h);
+  // Preserve the exact source plate dimensions for browser minification\n  // kernels. Only two small source cells change; projected output is still\n  // one bounded ~source-cel-size backing crop, never a full viewport.\n  local=new OffscreenCanvas(956,650);local.getContext("2d",{alpha:true}).drawImage(original,0,0);scratch=new OffscreenCanvas(1,1);
   need(gl.getError()===gl.NO_ERROR&&!gl.isContextLost(),"verified immutable sheet uploads");
  }catch(e){dispose();throw e;}
  function prepare(age,projection,width,height,mode){
@@ -48,11 +48,11 @@ export function createThresholdCelOwner(gl,images,original,{hidden=()=>false}={}
    if(clip){
     const key=JSON.stringify([index,projection,width,height,clip]);
     if(projectedKey!==key){
-     const g=local.getContext("2d",{alpha:true});g.resetTransform();g.clearRect(0,0,local.width,local.height);g.drawImage(base,0,0);
-     for(const r of rows){const [w,h]=r.meta.size,[l,t]=r.meta.rect,dx=l-x+PAD,dy=t-y+PAD;g.clearRect(dx,dy,w,h);g.drawImage(r.image,index%8*w,Math.floor(index/8)*h,w,h,dx,dy,w,h);}
+     const g=local.getContext("2d",{alpha:true});g.resetTransform();
+     for(const r of rows){const [w,h]=r.meta.size,[dx,dy]=r.meta.rect;g.clearRect(dx,dy,w,h);g.drawImage(r.image,index%8*w,Math.floor(index/8)*h,w,h,dx,dy,w,h);}
      const cw=clip[2]-clip[0],ch=clip[3]-clip[1];need(cw*ch<=32768,"bounded minified source cel");
      if(scratch.width!==cw)scratch.width=cw;if(scratch.height!==ch)scratch.height=ch;
-     const c=scratch.getContext("2d",{alpha:true});c.resetTransform();c.clearRect(0,0,cw,ch);c.setTransform(sx,0,0,sy,ox-clip[0],oy-clip[1]);c.drawImage(local,...sourceBox([x-PAD,y-PAD,right+PAD,bottom+PAD]));
+     const c=scratch.getContext("2d",{alpha:true});c.resetTransform();c.clearRect(0,0,cw,ch);c.setTransform(sx,0,0,sy,ox-clip[0],oy-clip[1]);c.drawImage(local,...HOUSE3_BOX);
      projected??=texture();upload(projected,scratch);need(gl.getError()===gl.NO_ERROR&&!gl.isContextLost(),"bounded projected cel upload");projectedKey=key;projectedUploads++;projectedPixels+=cw*ch;maxProjectedPixels=Math.max(maxProjectedPixels,cw*ch);
     }
     pieces.push({clip,tex:projected,uv:[0,0,1,1],dest:[clip[0],clip[1],clip[2]-clip[0],clip[3]-clip[1]]});
@@ -69,5 +69,5 @@ export function createThresholdCelOwner(gl,images,original,{hidden=()=>false}={}
   for(const p of receipt.pieces){const [l,t,r,b]=p.clip;gl.enable(gl.SCISSOR_TEST);gl.scissor(l,receipt.height-b,r-l,b-t);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,p.tex);gl.uniform4f(loc.uRect,...p.dest);gl.uniform4f(loc.uUv,...p.uv);gl.drawArrays(gl.TRIANGLES,0,6);samples++;}
   gl.disable(gl.SCISSOR_TEST);need(gl.getError()===gl.NO_ERROR&&!gl.isContextLost(),"ordered threshold sample");return receipt.pieces.length;
  }
- return F({prepare,sample,park,dispose,snapshot:()=>F({uploads,projectedUploads,projectedPixels,maxProjectedPixels,samples,active:!!prepared,sheetPixels:closed?0:THRESHOLD_CEL_ASSETS.reduce((n,a)=>n+a.dimensions[0]*a.dimensions[1],0),residentProjected:projected?1:0,closed})});
+ return F({prepare,sample,park,dispose,snapshot:()=>F({uploads,projectedUploads,projectedPixels,maxProjectedPixels,samples,active:!!prepared,sheetPixels:closed?0:THRESHOLD_CEL_ASSETS.reduce((n,a)=>n+a.dimensions[0]*a.dimensions[1],0),residentProjected:projected?1:0,retainedCpuSourcePixels:closed?0:956*650,closed})});
 }
