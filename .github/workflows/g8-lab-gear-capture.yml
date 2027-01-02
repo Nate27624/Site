@@ -28,9 +28,15 @@ jobs:
           test "$(git -C reference rev-parse HEAD:src/rooms/workshop/workshop.js)" = 8129c5ca7bff6a0fc8750844b2cd2205aa58efff
           python -m pip install -r requirements-dev.txt
           (cd reference && npm ci --ignore-scripts && python tools/build_site.py --output ../reference-site)
-          python tools/probe-original-lab-gear.py reference
-          test "$(git -C reference diff --name-only)" = src/rooms/workshop/workshop.js
-          (cd reference && python tools/build_site.py --output ../probe-site)
+          python - <<'PY'
+          import shutil,pathlib,json,hashlib
+          p=pathlib.Path("reference-site");m=json.loads((p/"build-info.json").read_text())
+          assert m["revision"]=="66848c480d9c" and hashlib.sha256((p/m["main"]).read_bytes()).hexdigest()=="0401ca1f30390f5bb2726618bea477d0721f99324eb4b4c9ee97f50a15864c4d"
+          shutil.copytree(p,"probe-site")
+          PY
+          python tools/probe-original-lab-gear.py probe-site
+          test -z "$(git -C reference diff --name-only)"
+          reference/node_modules/.bin/esbuild probe-site/src/app/main.js --bundle --format=esm --platform=browser --target=es2022 --minify --legal-comments=eof --outfile=probe-site/src/app/main.66848c480d9c.js
           curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18444099245/zip" -o composed.zip
           python - <<'PY'
           import hashlib,pathlib,zipfile
