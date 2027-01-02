@@ -14,7 +14,7 @@ export const thresholdPulse=age=>age>=0&&age<2.4?sin(PI*age/2.4)**2:0;
 // 184x225 logical source pixels; frame pulse zero is immutable and cacheable.
 export function drawNativePortalThreshold(g,age=100){
  const pulse=thresholdPulse(age);
- g.save();g.translate(-365,-151);
+ g.save();g.lineJoin='round';g.lineCap='round';g.translate(-365,-151);
  halo(g,387,222,22,'#ff9839',.21);halo(g,453,181,24,'#ffb749',.18);
  halo(g,405.7,278.5,9,'#94caff',.24+.55*pulse);
  star(g,405.7,278.5,1.7+1.5*pulse,'#edffff');
