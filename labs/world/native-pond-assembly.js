@@ -88,13 +88,14 @@ function nativePondRoom({map,assets,slotKeys},expectedCaps,observe){
   // Keep every fish/food and waterfall controller step. Command lowering,
   // source snapshot and mesh construction are presentation work, performed
   // only when this exact updated source revision is actually captured.
-  sourceFrame=pond.update({time:c.t,visible:true,reduced:c.reduced});
+  sourceFrame=pond.advanceState({time:c.t,visible:true,reduced:c.reduced});
   fallFrame=fall.update({time:c.t,visible:true,reduced:c.reduced});sourceClock=c;latest=null;
  }
  function snapshot(ctx){
   yes(sourceFrame&&fallFrame&&sourceClock?.revision===ctx.clock.revision,"Pond current source revision");
   if(!latest){
-   const c=sourceClock,slots=pond.orderedSlots({capabilities:new Set(POND_NATIVE_SURFACE_REQUIREMENTS),compileSurface:compileNativePondSurface});
+   const c=sourceClock,current=pond.captureCurrent();yes(current&&current.time===sourceFrame.time&&current.poses===sourceFrame.poses,"Pond exact current presentation state");
+   const slots=pond.orderedSlots({capabilities:new Set(POND_NATIVE_SURFACE_REQUIREMENTS),compileSurface:compileNativePondSurface});
    latest=freeze({slots:freeze({"effect:pond-surface":row(slots["pond-surface"],"original surface inactive"),"effect:pond-flight":row(slots["pond-flight"],"no original airborne pellets"),"hook:waterfall":row(waterfallMeshes(fallFrame),"original waterfall inactive"),"effect:water-crest":row(compileNativeWaterCrest(waterfallCrestCommands(crest,c.t,c.reduced),crest),"original crest inactive")}),state:freeze({...pond.snapshot(c.t),events,lastActionAt,sourcePoses:sourceFrame.poses,time:c.t,reduced:c.reduced,strictRasterQualified:false,heldAnimals:POND_HELD_ANIMALS.slice()})});
   }
   yes(eq(Object.keys(latest.slots).sort(),slotKeys.pond.slice().sort()),"Pond painter scope mismatch");if(observe)observe("pond",structuredClone(latest),ctx.clock);return latest;
