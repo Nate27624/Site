@@ -70,7 +70,7 @@ def main(root,out):
     result={"reduced":reduced,"probes":[],"actions":[],"pass":False};report["behavior"].append(result)
     try:
      wait(p,"window.__tableWitness!==null");assert p.evaluate("__tableWitness.serial")==0
-     initial=prof(p)["tableConstellation"];assert initial["allocatedPixels"]==0 and initial["uploads"]==0,initial
+     initial=prof(p)["sourceCounters"]["tableConstellation"];assert initial["allocatedPixels"]==0 and initial["uploads"]==0,initial
      for label in (["reduced"] if reduced else ["idle"]):probe_request(p,label);p.mouse.move(*world(p,(650,570)));result["probes"].append(probe(p,label,"initial"));save()
      if reduced:
       click(p,(504,472));p.wait_for_timeout(200);assert p.evaluate("__tableWitness.serial")==0 and p.evaluate("__tableWitness.sourceCommands")==0
@@ -90,7 +90,7 @@ def main(root,out):
      if not reduced:
       p.set_viewport_size({"width":1536,"height":791});wait(p,"__nativeWorldProfile().viewport.cssWidth===1536&&!__nativeWorldProfile().authority.inputLocked")
       probe_request(p,"idle");p.mouse.move(*world(p,(650,570)));result["probes"].append(probe(p,"idle","resized"));save()
-     result["raster"]=prof(p)["tableConstellation"];assert result["raster"]["maxPatchPixels"]<=10500 and result["raster"]["allocatedPixels"]==0,result["raster"]
+     result["raster"]=prof(p)["sourceCounters"]["tableConstellation"];assert result["raster"]["maxPatchPixels"]<=10500 and result["raster"]["allocatedPixels"]==0,result["raster"]
      if reduced:assert result["raster"]["uploads"]==0,result["raster"]
      else:assert result["raster"]["uploads"]>0,result["raster"]
      result["trusted"]=p.evaluate("__trusted")
