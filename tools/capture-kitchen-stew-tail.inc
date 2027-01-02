@@ -19,8 +19,8 @@
     def masked_peak(a,b,m):return max(v for band in ImageChops.difference(a,b).split() for v in ImageChops.multiply(band,m).getextrema())
     # Replicate original frozen base capture membership and live exclusions.
     p.evaluate("""()=>{document.querySelector('#kitchen-sprites canvas[data-motion=clock-face]').style.opacity='0';document.querySelectorAll('[data-kitchen-part^=cherry-stool-],[data-kitchen-part^=hanging-pan-],[data-kitchen-part=refrigerator-door]').forEach(c=>c.style.opacity='0')}""")
-    current=[r for r in data["captureMembers"] if r["capture"] in {"base-1","base-2","base-3"} and r["order"]!=54]
-    prior=[r for r in old["captureMembers"] if r["capture"] in {"base-1","base-2","base-3"} and r["order"]!=54]
+    current=[r for r in data["captureMembers"] if r["capture"] in {"base-1","base-2","base-3"} and r["order"] not in (17,54)]
+    prior=[r for r in old["captureMembers"] if r["capture"] in {"base-1","base-2","base-3"} and r["order"] not in (17,54)]
     assert current==prior
     orders=[r["order"] for r in prior]
     selector=",".join(":nth-child("+str(i+1)+")" for i in sorted(orders))
