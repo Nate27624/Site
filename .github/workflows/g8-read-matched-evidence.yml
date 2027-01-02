@@ -1,0 +1,50 @@
+name: Read exact matched proxy and compact-report evidence
+on:
+  push:
+    branches: [performance/g8-read-matched-evidence-jan2]
+    paths: [.github/workflows/g8-read-matched-evidence.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Verify four pinned artifacts and summarize actual evidence
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for id in 18447108029 18446708660 18447422453 18446419345; do
+            curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" -o "$id.zip"
+          done
+          python - <<'PY'
+          import hashlib,zipfile,json,statistics,pathlib
+          pins={18447108029:"4da43cd6e1871007ff3d55cfb4c3503472d08ced342a7eb8488fe9df71df2bf9",18446708660:"0ce600a918336a774f690c8f44abcaee73a7945933ce9e91a5ad389ba57b2a88",18447422453:"5ac6662579e703d58e1657037fa227e42307acad32410bb67eeee444360decf4",18446419345:"751006b7bb3eb4a3f6f1506451cd7c3963407aae9083dd18c1d0210cf1d06ad1"}
+          def read(id,member):
+            p=pathlib.Path(f"{id}.zip");assert hashlib.sha256(p.read_bytes()).hexdigest()==pins[id]
+            with zipfile.ZipFile(p) as z:return json.loads(z.read(member))
+          def stats(q):return {k:q.get(k) for k in ("count","p50","p95","p99","worst")}
+          for os,id in [("Windows",18447108029),("Linux",18446708660)]:
+            r=read(id,"report.json");assert r["passed"] and [a["arm"] for a in r["trials"]]==["g7","g8","g8","g7"]
+            out=[]
+            for t in r["trials"]:
+              a=t["start"];b=t["end"];p=b["profiler"];sc=b["sourceCounters"];arm=t["arm"]
+              assert t["pass"] and b["sourceSeal"]["buildCommit"]==({"g7":"9ce96dcdcde5836d88d95d021e5dc19822e32a3a","g8":"4a367796e1068f6583742a725f5238a834fa59d4"}[arm])
+              phases=t["phases"]
+              d={"arm":arm,"trial":t["trial"],"backing":[t["viewport"]["backingWidth"],t["viewport"]["backingHeight"]],"navReadyMs":round(t["navigationToReadyWallMs"],1),"activeBootMs":round(t["entryBoot"]["activeVisibleBootMs"],1),"frames":p["phaseCounts"]["successfulDrawCallbacks"],"stepsPerDraw":round(p["phaseCounts"]["simulatedSteps"]/max(1,p["phaseCounts"]["successfulDrawCallbacks"]),3),"distributions":{k:stats(p[k]) for k in ("callbackGapMs","callbackWorkMs","simulationPhaseCpuMs","renderAttemptCpuMs","successfulSubmissionGapMs")},"phases":phases}
+              events=[{k:e.get(k) for k in ("kind","action","outcome","receiptAt","beginAt","acceptedAt","submitAt","phases")} for e in b["eventProfile"]["samples"] if e["kind"]=="dailyDive"]
+              d["DailyDive"]=events;d["ownerCounterKeys"]={k:list(sc[k].keys()) for k in ("persistentScreens","privatePortalOpening","nativePuppy","catDreamRaster","printerRaster","gearCels") if isinstance(sc.get(k),dict)}
+              def delta_before_after(k):
+                u=a["sourceCounters"].get(k) or {};v=sc.get(k) or {}
+                return {x:v[x]-u[x] for x in v if isinstance(v[x],(int,float)) and not isinstance(v[x],bool) and isinstance(u.get(x),(int,float)) and not isinstance(u.get(x),bool) and any(w in x.lower() for w in ("upload","paint","pixel","raster","transfer"))}
+              d["assetDeltas"]={k:delta_before_after(k) for k in d["ownerCounterKeys"]}
+              print("TRIAL",os,json.dumps(d,separators=(",",":")))
+              out.append(d)
+            def med(arm,k):return statistics.median(t["distributions"][k]["p50"] for t in out if t["arm"]==arm)
+            print("SUMMARY",os,json.dumps({k:[round(med("g7",k),3),round(med("g8",k),3)] for k in out[0]["distributions"]}))
+          for os,id in [("Linux",18447422453),("Windows",18446419345)]:
+            r=read(id,"result.json");assert r["passed"] and r["compactBytes"]<=16000;print("COMPACT",os,json.dumps(r,separators=(",",":")))
+          PY
