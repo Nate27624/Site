@@ -1,0 +1,40 @@
+name: Exact G6 TV persistence and media owner lifecycle audit
+on:
+  push:
+    branches: [performance/g6-media-lifecycle-audit-jan1]
+    paths:
+      - tools/audit-g6-media-lifecycle.py
+      - .github/workflows/g6-media-lifecycle-audit.yml
+permissions:
+  contents: read
+  actions: read
+jobs:
+  actual:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact already-qualified history source artifact
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/Nate27624/Site/actions/artifacts/18429914711/zip -o _media-input.zip
+          python -c "import hashlib,pathlib,zipfile; p=pathlib.Path('_media-input.zip'); assert hashlib.sha256(p.read_bytes()).hexdigest()=='d84871644c285cc50efb77fb3f2e38d70f7592eb1a653102b3bfcffc78df156c'; zipfile.ZipFile(p).extractall('_media-input')"
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+      - name: Real TV power action, native pagehide and exact off crop after reload
+        shell: bash
+        run: python -u tools/audit-g6-media-lifecycle.py _media-input _media-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g6-media-lifecycle-evidence
+          path: _media-evidence/
+          if-no-files-found: warn
