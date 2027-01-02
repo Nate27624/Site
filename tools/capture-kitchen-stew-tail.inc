@@ -59,6 +59,31 @@
             op=max(0,min(1,center+offset));result=score(op)
             if result[:2]<best[:2]:best=result
             if best[0]<=1:break
+    # CSS-only fit cannot restore the independent lantern source paint phase.
+    # Exact original dim=false authored law; source replay only, not mutation
+    # of the released artwork or a changed comparison threshold.
+    if best[0]>1:
+        selected=min(attempts,key=lambda r:(r["peak"],r["distance"]))["opacity"]
+        phases=[]
+        def lamp_phase(t):
+            p.evaluate("""t=>{const c=document.querySelector('[data-kitchen-part=lantern-spill]'),g=c.getContext('2d');g.save();g.setTransform(1,0,0,1,-42,-144);g.clearRect(42,144,486,332);for(const [x,y] of [[88,342],[366,220],[467,259]]){for(const [r,tint,a]of [[63,'#ffad4f',.18+.016*Math.sin(t*1.6+x)+.007*Math.cos(3*t+y)],[23,'#fff3a2',.21]]){const f=g.createRadialGradient(x,y,0,x,y,r);f.addColorStop(0,tint);f.addColorStop(1,tint+'00');g.save();g.globalAlpha=a;g.fillStyle=f;g.fillRect(x-r,y-r,2*r,2*r);g.restore()}}g.restore()}""",t)
+        for phase in [i*.20 for i in range(21)]:
+            lamp_phase(phase);result=score(selected);phases.append({"time":phase,**attempts[-1]})
+            if result[:2]<best[:2]:best=result;bestTime=phase
+            if result[0]<=1:break
+        if best[0]>1:
+            center=min(phases,key=lambda r:(r["peak"],r["distance"]))["time"]
+            for dt in (-.10,-.05,0,.05,.10):
+                phase=max(0,center+dt);lamp_phase(phase)
+                for op in [selected-.012,selected,selected+.012]:
+                    result=score(max(0,min(1,op)));phases.append({"time":phase,**attempts[-1]})
+                    if result[:2]<best[:2]:best=result;bestTime=phase
+                    if best[0]<=1:break
+                if best[0]<=1:break
+        print("LANTERN_AUTHORED_PHASE",json.dumps(phases),flush=True)
+        assert "bestTime" in locals(),"No authored lamp source phase improved the frozen seam"
+        lamp_phase(bestTime)
+        proof["lanternAuthoredPhaseFit"]={"attempts":phases,"selectedTime":bestTime,"peak":best[0]}
     print("LANTERN_CSS_PHASE",json.dumps(attempts),flush=True)
     proof["lanternPhaseFit"]={"attempts":attempts,"selectedCSS":best[3],"peak":best[0]}
     on=best[2];off=shot(best[3]+target+"{opacity:0!important}")
