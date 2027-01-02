@@ -1,0 +1,117 @@
+name: G8 enhanced68 original star dial retained runtime actual qualification
+on:
+  push:
+    branches: [performance/g8-enhanced68-star-dial-inventory-jan2]
+    paths: [.github/workflows/g8-star-dial-runtime.yml, tools/stage-g8-star-dial-runtime.py, tools/qualify-g8-star-dial-runtime.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 466dbca5fa75712e19d58f926530d4d497404332
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: c09d225e6412b6b1554c8d220f9e060afb8334c8
+          path: patch
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          path: native
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Pin enhanced67 and exact original star dial source
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C base rev-parse HEAD)" = 466dbca5fa75712e19d58f926530d4d497404332
+          test "$(git -C patch rev-parse HEAD)" = c09d225e6412b6b1554c8d220f9e060afb8334c8
+          test "$(git -C patch rev-parse HEAD^{tree})" = 997ec3aaada56beaea48f7b829cbb384a1400fb6
+          git -C patch merge-base --is-ancestor 466dbca5fa75712e19d58f926530d4d497404332 HEAD
+          diff -u <(printf '%s\n' labs/world/art/optional-star-dial/dial-parts.webp labs/world/art/optional-star-dial/house-consolidated-1.webp labs/world/art/optional-star-dial/manifest.json labs/world/gpu-packed-backend.js labs/world/gpu-scoped-command-pass.js labs/world/native-asset-contract.js labs/world/native-asset-registry.js labs/world/native-packed-sky-regression-normal-entry.js labs/world/native-private-responsive-atlas.js labs/world/native-scene-order.js labs/world/native-star-dial-gpu.js labs/world/native-star-dial-room.js labs/world/native-static-projected-plates.js labs/world/native-world-runtime.js labs/world/painter-slots.js tools/capture-g8-star-dial-parts.py tools/g8-star-dial-probe.js tools/stage-g8-star-dial-parts.py) <(git -C patch diff --name-only 466dbca5fa75712e19d58f926530d4d497404332 HEAD | sort)
+          test "$(git -C native rev-parse HEAD:assets/layered/accent-atlas.webp)" = e85217abfd95851d59e2efdf0e16197958f74587
+          test "$(git -C native rev-parse HEAD:src/rooms/observatory/star-dial-motion.js)" = "$(git -C patch rev-parse HEAD:src/rooms/observatory/star-dial-motion.js)"
+          (cd patch && npm ci --ignore-scripts && node tests/native-mounted-responsive-runtime-source.mjs && node tests/native-world-runtime.mjs)
+          (cd base && npm ci --ignore-scripts)
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18445372865/zip" -o enhanced67.zip
+          python - <<'PY'
+          import hashlib,pathlib,shutil,zipfile
+          P=pathlib.Path;sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          assert sha(P("enhanced67.zip"))=="963c8b7e094633687aa91639b93a870c2f3b9f66ceacf4229438d9bc40495a2f"
+          zipfile.ZipFile("enhanced67.zip").extractall("_enhanced")
+          r=P("_enhanced/patch/test")
+          for file,pin in [("house-consolidated-1.webp","1d1e04c6f163a50a66638e02435770e0f17653b62ac00737431817693a101ca1"),("base-consolidated-0.webp","9e59ed9db971ce8520e76303c9c9ef44200d59c557fcadc9f201efb9645af1b3"),("beam-variant/house-3.webp","e1afd64cb00001709b7a9ff307a1b4fb0b26aa63bc3197a7d6896dfc9fad4aed"),("threshold-cels/threshold-pulse-0.webp","f5bbfb1242a9f82a4f80d39c3aeb2095991edd6dd4af8c209060baac335b7b12")]:
+              assert sha(r/file)==pin,file
+          for a in ("base","patch"):
+              d=P("_ab")/a;shutil.copytree(P("_enhanced/patch"),d)
+              html=P(a,"labs/world/native-packed-sky-regression-normal.html").read_text()
+              (d/"test/g8-dial.html").write_text(html.replace("native-packed-sky-regression-normal-entry.js","g8-dial.js"))
+          patch=P("_ab/patch/test");(patch/"house-consolidated-1.webp").unlink()
+          (patch/"dial-variant").mkdir()
+          for name,pin in [("house-consolidated-1.webp","5abdae5ac8570e5ee4f9219ef39e3796545012c30c02fb564a852f6f6e8ed8db"),("dial-parts.webp","3c88c7e9036b5001b0848df040b65aaf3ba2625888f6e453a9a963dc65b76088")]:
+              source=P("patch/labs/world/art/optional-star-dial")/name
+              assert sha(source)==pin,name
+              shutil.copyfile(source,patch/"dial-variant"/name)
+          shutil.copyfile(P("native/assets/layered/accent-atlas.webp"),patch/"dial-proof-accent.webp")
+          PY
+          for arm in base patch; do
+            (
+              cd "$arm"
+              COMMIT=$(git rev-parse HEAD);TREE=$(git rev-parse HEAD^{tree})
+              python ../harness/tools/stage-g8-star-dial-runtime.py
+              node_modules/.bin/esbuild labs/world/.g8-dial-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__="\"$COMMIT\"" --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile="../_ab/$arm/test/g8-dial.js"
+            )
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-g8-enhanced68-dial-ab
+          path: _ab/
+          if-no-files-found: error
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-g8-enhanced68-dial-ab
+          path: _ab/
+      - name: Original contextual source and actual normal lifecycle
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g8-star-dial-runtime.py _ab _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-enhanced68-dial-evidence-${{ runner.os }}
+          path: _evidence/
+          if-no-files-found: warn
