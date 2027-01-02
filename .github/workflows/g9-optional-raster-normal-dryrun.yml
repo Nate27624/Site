@@ -1,0 +1,40 @@
+name: Exact hardware-only optional raster candidate additive dry-run
+on:
+  push:
+    branches: [performance/g9-optional-raster-normal-dryrun-v2-jan2]
+    paths: [.github/workflows/g9-optional-raster-normal-dryrun.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: e7deab44d722533bad249d4a350fc97aecaf9cd1, path: product, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 1151d4a7d9b253065e0f944847a17790aa0b57ba, path: frozen, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Exact normal candidate and all published paths preserved, no deploy
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18455316770/zip" -o parent.zip
+          (cd product && npm ci --ignore-scripts && node tests/native-mounted-responsive-runtime-source.mjs && node tests/native-world-runtime.mjs)
+          python -u harness/tools/stage-g9-optional-raster-normal.py
+          python -m pip install -r product/requirements-dev.txt
+          python -m playwright install chromium
+          python -u harness/tools/qualify-g9-optional-raster-refusal.py _dryrun_public _refusal
+      - uses: actions/upload-artifact@v4
+        with: {name: private-g9-optional-raster-normal-stage, path: _normal/, if-no-files-found: error}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: private-g9-optional-raster-refusal, path: _refusal/, if-no-files-found: warn}
