@@ -1,0 +1,85 @@
+name: Matched G8 stew perceptual/performance and actual recovery
+on:
+  push:
+    branches: [performance/g8-kitchen-stew-integrate-v4-jan2]
+    paths: [.github/workflows/g8-stew-perceptual-benchmark.yml, tools/stage-g8-stew-perceptual-benchmark.py, tools/qualify-g8-stew-perceptual-benchmark.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: cb32a668030b67c8d506b1e27d89f0acac59473d
+          path: baseline
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 271fe875f1c60c5a2a3ee742eded4dfaadbf69c7
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact parent and candidate original assets with same passive timing witness
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C baseline rev-parse HEAD)" = cb32a668030b67c8d506b1e27d89f0acac59473d
+          test "$(git -C baseline rev-parse HEAD^{tree})" = c9bae76c4427ff45a4cc9dad65eaf794335890d1
+          test "$(git -C candidate rev-parse HEAD)" = 271fe875f1c60c5a2a3ee742eded4dfaadbf69c7
+          test "$(git -C candidate rev-parse HEAD^{tree})" = bec12da8d24ee2f82aedfd47f6ee5610da5faf5c
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18450467355/zip" -o parent.zip
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18454066073/zip" -o candidate.zip
+          python -c "import hashlib,pathlib,zipfile; a=pathlib.Path('parent.zip'); b=pathlib.Path('candidate.zip'); assert hashlib.sha256(a.read_bytes()).hexdigest()=='87a3f17d04d4c3c1ccc1fa26f00cca8e44a356b1359bae3ed54ff336da3a6abf' and hashlib.sha256(b.read_bytes()).hexdigest()=='47f5fc4a64ca95afacb90d129aa9b01b5fd0178e6addf2a93cf255f6556e25f2'; zipfile.ZipFile(a).extractall('_paired/parent'); zipfile.ZipFile(b).extractall('_paired/candidate')"
+          cp _paired/candidate/patch/test/g7-coalesce.js _paired/candidate/patch/test/g7-coalesce-witness.js
+          python -c "import pathlib; p=pathlib.Path('_paired/candidate/patch/test/g7-coalesce.html'); s=p.read_text(); assert 'g7-coalesce.js' in s; p.with_name('g7-coalesce-witness.html').write_text(s.replace('g7-coalesce.js','g7-coalesce-witness.js'))"
+          for arm in baseline candidate; do
+            (cd "$arm" && npm ci --ignore-scripts)
+            python harness/tools/stage-g8-stew-perceptual-benchmark.py "$arm"
+          done
+          (cd baseline && node_modules/.bin/esbuild labs/world/.g8-stew-benchmark-entry.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__='"cb32a668030b67c8d506b1e27d89f0acac59473d"' --define:__G6_BUILD_TREE__='"c9bae76c4427ff45a4cc9dad65eaf794335890d1"' --outfile=../_paired/parent/patch/test/g7-coalesce.js)
+          (cd candidate && node_modules/.bin/esbuild labs/world/.g8-stew-benchmark-entry.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__='"271fe875f1c60c5a2a3ee742eded4dfaadbf69c7"' --define:__G6_BUILD_TREE__='"bec12da8d24ee2f82aedfd47f6ee5610da5faf5c"' --outfile=../_paired/candidate/patch/test/g7-coalesce.js)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: g8-stew-matched-stage
+          path: _paired/
+  actual:
+    needs: stage
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: g8-stew-matched-stage
+          path: _paired/
+      - name: Actual browser
+        shell: bash
+        run: |
+          python -m pip install -r requirements-dev.txt pillow
+          if [[ "${{ runner.os }}" == Linux ]]; then python -m playwright install --with-deps chromium; else python -m playwright install chromium; fi
+      - run: python -u tools/qualify-g8-stew-perceptual-benchmark.py _paired _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-stew-matched-evidence-${{ matrix.os }}
+          path: _evidence/
