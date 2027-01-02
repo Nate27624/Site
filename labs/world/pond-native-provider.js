@@ -52,15 +52,18 @@ export function createPondNativeProvider(map,mask,bankBox){
  assertNativeMap(map);if(mask.length!==49392||!eq(bankBox,[61,65,441,112]))throw Error('Unexpected native pond water mask extent');
  const state=createPondGpuState(map,mask,bankBox);
  let latest=null,last=null;
+ function advanceState(input){const s=state.advanceState(input);if(!s)latest=last=null;return s;}
+ function captureCurrent(){
+  const s=state.captureCurrent();
+  if(!s){latest=last=null;return null}
+  if(s===last)return latest;
+  last=s;latest=Object.freeze({surface:s.surface,flight:pondFlightShapeCommands(s.flight),actors:s.actors,poses:s.poses,time:s.time,reduced:s.reduced});
+  return latest;
+ }
  return {
   ownerAt:state.ownerAt,activateOwned:state.activateOwned,activateAccessible:state.activateAccessible,snapshot:state.snapshot,
-  update(input){
-   const s=state.update(input);
-   if(!s){latest=last=null;return null}
-   if(s===last)return latest;
-   last=s;latest=Object.freeze({surface:s.surface,flight:pondFlightShapeCommands(s.flight),actors:s.actors,poses:s.poses,time:s.time,reduced:s.reduced});
-   return latest;
-  },
+  advanceState,captureCurrent,
+  update(input){return advanceState(input)?captureCurrent():null;},
   orderedSlots({capabilities,compileSurface}){
    if(!latest)throw Error('Pond provider not ready');
    if(!(capabilities instanceof Set)||POND_NATIVE_SURFACE_REQUIREMENTS.some(x=>!capabilities.has(x))||typeof compileSurface!=='function')throw Error('HOLD complete native pond surface renderer unavailable');
