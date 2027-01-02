@@ -164,7 +164,7 @@ export function mountNativeWorldUi({map,masks,heading,clock,reduce,location,move
   hitMailbox:hit,
   action(point,unit,timestamp,receipt){if(arbiter.blocked()||!hit(point,unit))return false;return beginMail(timestamp,"scene",receipt);},
   snapshot:arbiter.snapshot,flush:ms=>{if(!disposed&&!document.hidden)frames.flush(ms);},
-  ...(privateEarlyHoverDeadline?{flushDeadlines:ms=>{if(!disposed&&!document.hidden)frames.flushDeadlines(ms);}}:{}),
+  ...(privateEarlyHoverDeadline?{deadlineDue:ms=>!disposed&&!document.hidden&&frames.deadlineDue(ms),flushDeadlines:ms=>{if(!disposed&&!document.hidden)frames.flushDeadlines(ms);}}:{}),
   closeMailbox:()=>{if(!coordinator||coordinator.canOpenFresh())mail.close();},mailboxButton:button,dailyMenu:daily.menu,
   ...(coordinator?{privateViewHost:Object.freeze({canSuspend:coordinator.canSuspend,quiesce:coordinator.quiesce,suspend:coordinator.suspend,layout(key){const {left,top,unit}=geometry(),[x,y,w,h]=map.boxes.mailbox;const ok=coordinator.layout(key,{left:left+x*unit,top:top+y*unit,width:w*unit,height:h*unit});if(ok&&!buttonLaidOut){button.style.visibility="";buttonLaidOut=true;}return ok;},resume:coordinator.resume,hold:coordinator.hold,noteCommittedMotion:coordinator.noteCommittedMotion,ownerRecoveryAllowed:coordinator.ownerRecoveryAllowed,finalPublicationFloor:coordinator.finalPublicationFloor,snapshot:coordinator.snapshot})}:{}),
   dispose(){if(disposed)return;disposed=true;coordinator?.dispose();document.removeEventListener('visibilitychange',visibility);daily.dispose();mail.dispose();button.remove();}

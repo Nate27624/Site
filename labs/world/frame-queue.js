@@ -7,6 +7,7 @@ export function createWorldFrameQueue(report=error=>globalThis.reportError?globa
   requestDeadline(fn,at){if(typeof fn!=="function"||!Number.isFinite(at))throw Error("Invalid native UI deadline");const id=next++;deadlines.set(id,{at,fn});return id;},
   cancel(id){pending.delete(id);active?.delete(id);deadlines.delete(id);},
   // Only due acceptance tasks, never the generic post-world guide queue.
+  deadlineDue(time){if(deadlines.size===0)return false;for(const row of deadlines.values())if(row.at<=time)return true;return false;},
   flushDeadlines(time){const due=[...deadlines].filter(([,row])=>row.at<=time);for(const [id,row] of due){if(!deadlines.delete(id))continue;try{row.fn(time);}catch(error){report(error);}}},
   flush(time){
    active=pending;pending=new Map();

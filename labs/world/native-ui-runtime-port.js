@@ -36,7 +36,7 @@ export function createNativeUiRuntimePort({map,assets,pointer,context,wake,state
   activateMailbox(p,u,timestamp,receipt){return !disposed&&(eventProfile?ui.action(p,u,timestamp,receipt):ui.action(p,u,timestamp));},
   needsFrame:()=>!disposed&&ui.needsFrame(),
   flush(ms){if(!disposed&&!doc.hidden)ui.flush(ms);},
-  ...(privateEarlyHoverDeadline?{flushDeadlines(ms){if(!disposed&&!doc.hidden)ui.flushDeadlines(ms);}}:{}),
+  ...(privateEarlyHoverDeadline?{deadlineDue:ms=>!disposed&&!doc.hidden&&ui.deadlineDue(ms),flushDeadlines(ms){if(!disposed&&!doc.hidden)ui.flushDeadlines(ms);}}:{}),
   notePointer(e){
    if(disposed)return;
    if(e.type==="pointerleave"||e.type==="pointercancel"||e.pointerType!=="mouse"){
