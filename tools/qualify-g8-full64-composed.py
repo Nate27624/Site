@@ -6,7 +6,12 @@ P=pathlib.Path
 BASE="84336e8d06983dce2da38550f44fa1951ebb53d1"
 CAND="cfcb112286ee8435ff3f0f6d91c8cd9a873601cb"
 class Quiet(http.server.SimpleHTTPRequestHandler):
+ protocol_version="HTTP/1.1"
  def log_message(self,*a):pass
+class Server(http.server.ThreadingHTTPServer):
+ request_queue_size=128
+ daemon_threads=True
+ allow_reuse_address=True
 AUDIO_WITNESS="""()=>{
  const w=window.__audioWitness={contexts:[],resumes:[],starts:[],ends:0,stops:0,click:false};
  document.addEventListener("click",e=>{if(e.isTrusted){w.click=true;setTimeout(()=>w.click=false,0)}},true);
@@ -32,7 +37,7 @@ def main(root,out):
  def save():(out/"report.json").write_text(json.dumps(report,indent=2))
  mask=(root/"patch/test/media-console-hit.bin").read_bytes();assert hashlib.sha256(mask).hexdigest()=="fbe2d0bd2305cad065eedc9f6cbfb2b4d35ed1ec48d814b5b4b3f41d592ce7e2" and len(mask)==121*116
  left=point_for(mask,(207,409,225,452),(220,431));right=point_for(mask,(295,395,311,436),(303,416));overlap=point_for(mask,(228,410,236,439),(232,425))
- srv=http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(Quiet,directory=str(root)));threading.Thread(target=srv.serve_forever,daemon=True).start()
+ srv=Server(("127.0.0.1",0),functools.partial(Quiet,directory=str(root)));threading.Thread(target=srv.serve_forever,daemon=True).start()
  origin=f"http://127.0.0.1:{srv.server_port}"
  def prof(p):return p.evaluate("__nativeWorldProfile()")
  def open_arm(b,arm,viewport,dpr,reduced=False,proof=True,off=False):
