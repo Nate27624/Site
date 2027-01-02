@@ -1,0 +1,18 @@
+name: Exact G8 workshop source assembly and hit ownership
+on:
+  push:
+    branches: [performance/g8-workshop-displays-scope-jan2]
+    paths: [.github/workflows/g8-workshop-room-unit.yml,tests/g8-workshop-room-source.mjs]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node tests/g8-workshop-room-source.mjs
