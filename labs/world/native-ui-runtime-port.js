@@ -26,12 +26,12 @@ export function createNativeUiRuntimePort({map,assets,pointer,context,wake,state
   reduce:{get matches(){return context().clock.reduced;}},
   location:()=>lastMouse,move:e=>handlePointer(e),resume,geometry,resolveAsset,report:reportUi,
   releaseWorldInput:kind=>{if(disposed)return;if(kind==="mailbox")lastMouse=null;port.release(kind,context());changed();},
-  onOpenRequest,wake,observeInput,eventProfile,...(privateMountedHost?{privateViewHost:{eventClock:privateHostRuntime.eventClock,acceptGuard:privateHostRuntime.acceptGuard,confirmGuard:privateHostRuntime.confirmGuard,onHold:privateHostRuntime.onHostHold,admission:{available:privateHostRuntime.worldViewAdmissible,ownerEvent:privateHostRuntime.ownerEventAdmissible,stage:e=>handlePointer(e,inputIngress.receive(e,"scene")),mailbox:e=>inputIngress.consume(e,inputIngress.receive(e,"mailbox"),"mailbox"),acceptedMotion:privateHostRuntime.acceptedMotion}}}:{})});
+  onOpenRequest,wake,observeInput,eventProfile,...(privateMountedHost?{privateViewHost:{eventClock:privateHostRuntime.eventClock,acceptGuard:privateHostRuntime.acceptGuard,confirmGuard:privateHostRuntime.confirmGuard,onHold:privateHostRuntime.onHostHold,admission:{available:privateHostRuntime.worldViewAdmissible,ownerEvent:privateHostRuntime.ownerEventAdmissible,stage:e=>handlePointer(e,inputIngress.receive(e,"scene")),mailbox:e=>inputIngress.consume(e,inputIngress.receive(e,"mailbox"),"mailbox"),acceptedMotion:privateHostRuntime.acceptedMotion},...(privateHostRuntime.keyboardFocus?{keyboardFocus:privateHostRuntime.keyboardFocus()}:{} )}}:{})});
  if(!ui)throw Error("Original UI mount failed");
  const host=privateMountedHost?ui.privateViewHost:null;if(privateMountedHost&&!host)throw Error("Missing mounted original host port");
  return Object.freeze({
   blocked:()=>!disposed&&ui.blocked(),
-  state:()=>ui.snapshot(),
+  state:()=>ui.snapshot(),...(ui.syncKeyboardMedia?{syncKeyboardMedia:ui.syncKeyboardMedia}:{}),
   hitMailbox(p,u){return !disposed&&ui.hitMailbox(p,u);},
   activateMailbox(p,u,timestamp,receipt){return !disposed&&(eventProfile?ui.action(p,u,timestamp,receipt):ui.action(p,u,timestamp));},
   needsFrame:()=>!disposed&&ui.needsFrame(),

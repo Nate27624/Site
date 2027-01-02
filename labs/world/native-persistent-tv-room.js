@@ -11,11 +11,11 @@ export function createPersistentTvRoom({map,assets,doc,player,enableTypedWii=fal
  need(doc===globalThis.document&&typeof player==="function","original document and shared player required");
  const masks=Object.fromEntries(MASKS.map(k=>[k,assets.bytes(k+"Hit")]));
  const stage=new EventTarget();stage.dataset={};stage.classList={contains:()=>false};
- let source,media,closed=false,clock=null,latest=null,actions=0,focusPorts=0;
+ let source,media,closed=false,clock=null,latest=null,actions=0,focusPorts=0,tvPressed=null;
  const reduce={get matches(){return !!clock?.reduced;}};
  // Pointer actions are selected; real keyboard focus remains held. The
  // original controller retains audio/power/storage authority.
- const controls=createLoungeMediaControls({stage,lookup:()=>null,focusTarget(){focusPorts++;return {setAttribute(){}};},onHidden:()=>source?.park()});
+ const controls=createLoungeMediaControls({stage,lookup:()=>null,focusTarget(label){focusPorts++;return {setAttribute(name,value){if(label==="Toggle TV power"&&name==="aria-pressed"&&(value==="true"||value==="false"))tvPressed=value;}};},onHidden:()=>source?.park()});
  const lounge={wiiState(t){const s=player();need(s&&s.t===t&&(enableTypedWii||!s.wii),"Wii exact shared player clock/source scope required");return s.wii;}};
  try{media=createNativeLoungeMediaProvider({map,masks,stage,controls,lounge,reduce,screenMode:"bounded-crt"});source=bindPersistentCRTSource(media);}
  catch(e){controls.dispose();throw e;}
@@ -50,5 +50,5 @@ export function createPersistentTvRoom({map,assets,doc,player,enableTypedWii=fal
  function wakeWii(){need(enableTypedWii&&!closed,"Wii source route held");if(stage.dataset.loungeTv==="off")controls.setLoungeTv(true);}
  function park(){if(!closed){source.park();latest=null;}}
  function dispose(){if(closed)return;closed=true;source.dispose();latest=null;}
- return {initialize:advance,advance,refresh:advance,snapshot,hit,activate,...(enableOriginalSpeakers?{prepareTrustedSpeaker}:{}),park,dispose,screenSource:source,wakeWii,wantsFrame:frame=>stage.dataset.loungeTv!=="off"&&!frame.reduced};
+ return {initialize:advance,advance,refresh:advance,snapshot,hit,activate,...(enableOriginalSpeakers?{prepareTrustedSpeaker}:{}),park,dispose,screenSource:source,wakeWii,keyboardPressed:()=>tvPressed,wantsFrame:frame=>stage.dataset.loungeTv!=="off"&&!frame.reduced};
 }

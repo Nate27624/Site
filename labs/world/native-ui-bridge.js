@@ -1,3 +1,4 @@
+import {mountNativeMediaKeyboardFocus} from "./native-media-keyboard-focus.js";
 // One native renderer clock + original shadow-DOM dialogs. No Canvas UI,
 // no storage reads or layout queries in the scene frame callback.
 import {createWorldFrameQueue} from "./frame-queue.js";
@@ -126,7 +127,7 @@ export function mountNativeWorldUi({map,masks,heading,clock,reduce,location,move
  const coordinator=privateViewHost?createNativeUiHostCoordinator({...privateViewHost,makeArbiter:options=>createNativeUiArbiter({...arbiterOptions,...options})}):null;
  const arbiter=coordinator?.arbiter??createNativeUiArbiter(arbiterOptions),authority=()=>arbiter.viewSuspension?.inputAuthority();
  const ownerOptions=coordinator?{viewSuspension:true,...coordinator.ownerPorts}:{};
- const stage=new EventTarget(),hit=createNativeMailboxHit(map,masks);
+ const stage=new EventTarget(),hit=createNativeMailboxHit(map,masks);const keyboard=privateViewHost?.keyboardFocus?mountNativeMediaKeyboardFocus(privateViewHost.keyboardFocus,()=>!disposed&&coordinator.available()&&coordinator.canOpenFresh()&&!arbiter.blocked()):null;
  const mail=initializeMailbox({stage,world:true,...ownerOptions,onOpen:token=>{const accepted=arbiter.opened("mailbox",authority());if(eventProfile&&accepted!==false)eventProfile.accept(token);},onClose:(_e,token)=>{if(closeTokens&&eventProfile.active(token))closeTokens.set("mailbox",token);arbiter.scheduleReconcile(authority());},eventProfile,openProfileToken:()=>mailOpenToken});
  if(!mail)throw Error("Native mailbox UI unavailable");
  const button=document.createElement("button");button.type="button";button.className="world-cat-action";
@@ -147,7 +148,7 @@ export function mountNativeWorldUi({map,masks,heading,clock,reduce,location,move
  });
  if(!daily?.menu)throw Error("Native Daily Dive UI unavailable");
  arbiter.attach(()=>daily.menu.open,mail.isOpen);
- if(coordinator)coordinator.attach(daily.viewSuspension,mail.viewSuspension,button);
+ if(coordinator)coordinator.attach(daily.viewSuspension,mail.viewSuspension,button,keyboard);
  function resize(){
   daily.setAvatarPresented(false);daily.resize();const {left,top,unit}=geometry(),[x,y,w,h]=map.boxes.mailbox;
   Object.assign(button.style,{left:left+x*unit+"px",top:top+y*unit+"px",width:w*unit+"px",height:h*unit+"px"});
@@ -163,9 +164,9 @@ export function mountNativeWorldUi({map,masks,heading,clock,reduce,location,move
   needsFrame(){return !disposed&&frames.size>0;},
   hitMailbox:hit,
   action(point,unit,timestamp,receipt){if(arbiter.blocked()||!hit(point,unit))return false;return beginMail(timestamp,"scene",receipt);},
-  snapshot:arbiter.snapshot,flush:ms=>{if(!disposed&&!document.hidden)frames.flush(ms);},
+  snapshot:arbiter.snapshot,...(keyboard?{syncKeyboardMedia:keyboard.sync}:{}),flush:ms=>{if(!disposed&&!document.hidden)frames.flush(ms);},
   closeMailbox:()=>{if(!coordinator||coordinator.canOpenFresh())mail.close();},mailboxButton:button,dailyMenu:daily.menu,
-  ...(coordinator?{privateViewHost:Object.freeze({canSuspend:coordinator.canSuspend,quiesce:coordinator.quiesce,suspend:coordinator.suspend,layout(key){const {left,top,unit}=geometry(),[x,y,w,h]=map.boxes.mailbox;const ok=coordinator.layout(key,{left:left+x*unit,top:top+y*unit,width:w*unit,height:h*unit});if(ok&&!buttonLaidOut){button.style.visibility="";buttonLaidOut=true;}return ok;},resume:coordinator.resume,hold:coordinator.hold,noteCommittedMotion:coordinator.noteCommittedMotion,ownerRecoveryAllowed:coordinator.ownerRecoveryAllowed,finalPublicationFloor:coordinator.finalPublicationFloor,snapshot:coordinator.snapshot})}:{}),
-  dispose(){if(disposed)return;disposed=true;coordinator?.dispose();document.removeEventListener('visibilitychange',visibility);daily.dispose();mail.dispose();button.remove();}
+  ...(coordinator?{privateViewHost:Object.freeze({canSuspend:coordinator.canSuspend,quiesce:coordinator.quiesce,suspend:coordinator.suspend,layout(key){const {left,top,unit}=geometry(),[x,y,w,h]=map.boxes.mailbox;const ok=coordinator.layout(key,{left:left+x*unit,top:top+y*unit,width:w*unit,height:h*unit},{left,top,unit});if(ok&&!buttonLaidOut){button.style.visibility="";buttonLaidOut=true;}return ok;},resume:coordinator.resume,hold:coordinator.hold,noteCommittedMotion:coordinator.noteCommittedMotion,ownerRecoveryAllowed:coordinator.ownerRecoveryAllowed,finalPublicationFloor:coordinator.finalPublicationFloor,snapshot:coordinator.snapshot})}:{}),
+  dispose(){if(disposed)return;disposed=true;coordinator?.dispose();document.removeEventListener('visibilitychange',visibility);daily.dispose();mail.dispose();keyboard?.dispose();button.remove();}
  };
 }
