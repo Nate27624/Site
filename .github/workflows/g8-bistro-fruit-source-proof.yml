@@ -1,0 +1,23 @@
+name: G8 bistro fruit resident source feasibility
+on:
+  push:
+    branches: ['performance/g8-bistro-fruit-source-proof-jan2']
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: python tools/qualify-g8-bistro-fruit-source.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exact-fruit-source-feasibility
+          path: _fruit_proof/
