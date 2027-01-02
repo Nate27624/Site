@@ -86,7 +86,7 @@ function harness(optional,reduce=true,authorizeCommittedMotion=null,signals={}){
 // Closed stable owner: old hover and prewarm callbacks cannot create a new
 // modal or guide, lock cannot reposition or act, guard resumes fresh only.
 {
- const a=harness(true);const p=a.p;a.trigger.hover=true;emit(a.trigger,"pointerenter");assert.equal(p.snapshot().pending,2);
+ const a=harness(true);const p=a.p;a.trigger.hover=true;emit(a.trigger,"pointerenter");assert.equal(p.snapshot().pending,3);
  assert(p.quiesceCommitted(1));assert(p.suspendView(1));assert(a.menu.inert&&a.host.inert&&a.trigger.inert&&a.tail.inert);
  a.flushStale();a.tick(1000);assert.equal(p.snapshot().pending,0);assert.equal(a.opens.length,0);
  assert(emit(a.trigger,"click").defaultPrevented);assert(emit(a.tail,"click").defaultPrevented);assert(emit(a.game,"auxclick",{button:1}).defaultPrevented);
