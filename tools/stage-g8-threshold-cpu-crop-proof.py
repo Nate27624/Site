@@ -50,7 +50,7 @@ e=e[:a]+'''function identity(){
  witness={physicalCandidate:false,correctnessOnly:true,renderer,vendor,reason:null};return {ok:true,gl,renderer};
 }
 '''+e[b:]
-old=' runtime=createNativeWorldRuntime({...assembly,'
+old='runtime=createNativeWorldRuntime({...assembly,'
 assert e.count(old)==1
 e=e.replace(old,''' let fixedTs=0;
  const controlled=globalThis.__coalesceProofMode===true;
@@ -58,5 +58,5 @@ e=e.replace(old,''' let fixedTs=0;
  runtime=createNativeWorldRuntime({...assembly,...fixedOptions,''')
 e=e.replace("await runtime.start();","await runtime.start();window.__shoreDebug=()=>runtime.snapshot();")
 if "privatePortalThreshold:true" in e:
- e=e.replace("referenceBytes=new Uint8Array(b);",'window.__thresholdProofOriginal=await createImageBitmap(new Blob([await verified(by("test/beam-variant/house-3.webp"),"e1afd64cb00001709b7a9ff307a1b4fb0b26aa63bc3197a7d6896dfc9fad4aed",lifetime.signal)],{type:"image/webp"}),{premultiplyAlpha:"premultiply",colorSpaceConversion:"default"});referenceBytes=new Uint8Array(b);')
+ e=e.replace("referenceBytes=new Uint8Array(b);",'window.__thresholdProofOriginal=await createImageBitmap(new Blob([await verified(by("test/projector-variant/house-3.webp"),"ca844363f5dfe1be20cffaa954d8cc2b76eec086cd3857675b16f020048c6873",lifetime.signal)],{type:"image/webp"}),{premultiplyAlpha:"premultiply",colorSpaceConversion:"default"});referenceBytes=new Uint8Array(b);')
 P("labs/world/.g7-coalesce-actual.js").write_text(e)
