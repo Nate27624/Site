@@ -1,0 +1,66 @@
+name: Audit exact native dish capture against frozen base
+on:
+  push:
+    branches: [performance/g8-original-animation-inventory-jan1]
+    paths: [.github/workflows/g8-dish-crop-audit.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Diagnose coordinate and alpha mapping without modifying source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          pip install pillow opencv-python-headless
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18439972677/zip" -o dish.zip
+          python - <<'PY'
+          import hashlib, pathlib, zipfile, json
+          import cv2,numpy as np
+          from PIL import Image
+          P=pathlib.Path
+          assert hashlib.sha256(P("dish.zip").read_bytes()).hexdigest()=="765832999ac5dd27ca3f7348b21eb28b0b38e2221d763db15b5a7c732da06fe6"
+          zipfile.ZipFile("dish.zip").extractall("_capture")
+          c=P("_capture")
+          root=P("labs/world/art/frozen-c75")
+          canonical=Image.open(root/"base-consolidated-0.webp").convert("RGBA")
+          before=Image.open(c/"base-native-before.png").convert("RGBA")
+          after=Image.open(c/"base-native-without-dish.png").convert("RGBA")
+          box=tuple(json.loads((c/"capture-summary.json").read_text())["deviceDiffBox"])
+          def premul(im):
+            a=np.asarray(im,dtype=np.float32)
+            a[:,:,:3]*=a[:,:,3:4]/255
+            return a
+          A=premul(canonical)
+          B=premul(before.crop(box))
+          C=premul(after.crop(box))
+          l,t,r,b=box
+          x,y=l-61,t-22
+          h,w=B.shape[:2]
+          expected=A[y:y+h,x:x+w]
+          scores=cv2.matchTemplate(A,B,cv2.TM_SQDIFF)
+          _,_,pos,_=cv2.minMaxLoc(scores)
+          bx,by=pos
+          best=A[by:by+h,bx:bx+w]
+          def summary(a,z):
+            d=np.abs(a-z);return {"mean":float(d.mean()),"maximum":float(d.max()),"alphaMean":float(d[:,:,3].mean()),"changedPixels":int(np.any(d>1,axis=2).sum())}
+          print(json.dumps({"box":box,"expected":[x,y],"best":[bx,by],"canonicalSize":canonical.size,"nativeSize":before.size,"expectedDiff":summary(B,expected),"bestDiff":summary(B,best),"beforeVsAfter":summary(B,C),"nativeAlpha": [float(B[:,:,3].min()),float(B[:,:,3].max())], "canonicalAlpha":[float(expected[:,:,3].min()),float(expected[:,:,3].max())]}))
+          P("_evidence").mkdir()
+          canonical.crop((bx,by,bx+w,by+h)).save("_evidence/best-native-registration.png")
+          canonical.crop((x-20,y-20,x+w+20,y+h+20)).save("_evidence/canonical-context.png")
+          before.crop((l-20,t-20,r+20,b+20)).save("_evidence/native-context.png")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dish-registration-audit
+          path: _evidence/
