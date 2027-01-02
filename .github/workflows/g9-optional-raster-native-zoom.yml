@@ -1,0 +1,85 @@
+name: Genuine native browser zoom and trusted input for common raster policies
+on:
+  push:
+    branches: [performance/g9-optional-raster-native-zoom-proof-jan2]
+    paths: [.github/workflows/g9-optional-raster-native-zoom.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {path: product, ref: e7deab44d722533bad249d4a350fc97aecaf9cd1, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C product rev-parse HEAD^{tree})" = 7b386ec5229585352edbc7558cdfce4b81c32c8b
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18455697245/zip" -o exact.zip
+          python - <<'PY'
+          import hashlib,pathlib,zipfile,shutil
+          P=pathlib.Path;assert hashlib.sha256(P("exact.zip").read_bytes()).hexdigest()=="3676213369f9eeb305c0f12c8cb5ec537e652494feb8667e61bd56a1815b2ba3"
+          with zipfile.ZipFile("exact.zip") as z:
+              assert all(not P(n).is_absolute() and ".." not in P(n).parts for n in z.namelist());z.extractall("_exact")
+          m=P("_exact/stage.sha256");assert hashlib.sha256(m.read_bytes()).hexdigest()=="90706f1eda7a89c92d9a6ad9ef920ce23d7337e77a78d0525268646d80461ed4"
+          st=P("_exact/stage");assert {x.split("  ",1)[1]:x.split("  ",1)[0] for x in m.read_text().splitlines()}=={"stage/"+p.relative_to(st).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in st.rglob("*") if p.is_file()}
+          for arm in ("base","patch"):
+              d=P("_ab")/arm;shutil.copytree(st,d)
+              normal=P("product/labs/world/native-packed-sky-regression-normal.html").read_text().replace("native-packed-sky-regression-normal-entry.js","normal.js")
+              (d/"test/normal.html").write_text(normal)
+          PY
+          (
+            cd product
+            npm ci --ignore-scripts
+            python ../harness/tools/stage-g8-full77-memory.py
+            node_modules/.bin/esbuild labs/world/.g8-memory-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__='"e7deab44d722533bad249d4a350fc97aecaf9cd1"' --define:__G6_BUILD_TREE__='"7b386ec5229585352edbc7558cdfce4b81c32c8b"' --outfile=../_ab/base/test/normal.js
+          )
+          cp _ab/base/test/normal.js _ab/patch/test/normal.js
+          python -m py_compile harness/tools/qualify-g9-native-zoom-win32.py harness/tools/qualify-g9-native-zoom-macos.py
+      - uses: actions/upload-artifact@v4
+        with: {name: exact-native-zoom-test-arms, path: _ab/, if-no-files-found: error}
+  native:
+    needs: stage
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            harness: win32
+            mode: base
+          - os: windows-latest
+            harness: win32
+            mode: patch
+          - os: macos-15
+            harness: macos
+            mode: base
+          - os: macos-15
+            harness: macos
+            mode: patch
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/download-artifact@v4
+        with: {name: exact-native-zoom-test-arms, path: _ab/}
+      - shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt pyautogui==0.9.54 pyperclip==1.9.0 psutil
+          if [[ "${{ matrix.harness }}" == macos ]]; then python -m pip install pyobjc-framework-Quartz pyobjc-framework-Cocoa; fi
+          python -m playwright install chromium
+          python -u tools/qualify-g9-native-zoom-${{ matrix.harness }}.py _ab _native "${{ matrix.mode }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "native-zoom-${{ matrix.harness }}-${{ matrix.mode }}", path: _native/, if-no-files-found: warn}
