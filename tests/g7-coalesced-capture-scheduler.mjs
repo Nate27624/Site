@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import {createNativeFrameScheduler} from "../labs/world/native-frame-lifecycle.js";
+let cb=null,id=0,sim=0,seen=0,order=[];
+const scheduler=createNativeFrameScheduler({hidden:()=>false,request:f=>{cb=f;return ++id;},cancel:()=>{cb=null;},advance:()=>{sim++;order.push("step"+sim);},finishAdvance:()=>{seen=sim;order.push("capture"+seen);},draw:()=>{assert.equal(seen,sim);order.push("draw"+sim);return true;},service:()=>order.push("service"),canAdvance:()=>true,onError:e=>{throw e;}});
+scheduler.dirty();const first=cb;first(0);order=[];
+const next=cb;next(50);
+assert.deepEqual(order,["step1","step2","step3","capture3","service","draw3"]);
+assert.equal(scheduler.snapshot().simulated,3);assert.equal(scheduler.snapshot().submitted,2);
+scheduler.park();assert.equal(scheduler.snapshot().pending,false);
+console.log("fixed steps unchanged, one capture before service and draw, no stale final frame");
