@@ -48,7 +48,11 @@ try:
   def source(t,a,mask=False):return img(p.evaluate("q=>__domeSourceAt(...q)",[t,a,mask])["png"])
   def phase(ms,t,alpha=None):
    return p.evaluate("""a=>{const e=document.querySelector('#layered-dome-lights'),q=e.getAnimations().find(x=>x.animationName==='realm-dome-twinkle');q.currentTime=a.ms;q.pause();if(!__nativeRailAt(a.t,a.alpha))throw Error('rail source');return +getComputedStyle(e).opacity;}""",dict(ms=ms,t=t,alpha=alpha))
-  idle=source(0,3);mask=source(0,0,True).getchannel("A").point(lambda a:255 if a else 0).filter(ImageFilter.MaxFilter(3));idle.save(out/"dome-idle.png");mask.save(out/"dome-dynamic-mask.png")
+  def project_at(opacity):
+   return img(p.evaluate("""a=>{const e=document.querySelector('#layered-dome-lights'),r=e.getBoundingClientRect(),q=document.createElement("canvas");q.width=716;q.height=427;const g=q.getContext("2d",{alpha:true,colorSpace:"srgb",willReadFrequently:true});g.globalAlpha=a;g.drawImage(e,r.left*devicePixelRatio-811,r.top*devicePixelRatio-76,r.width*devicePixelRatio,r.height*devicePixelRatio);return q.toDataURL("image/png").split(",")[1];}""",opacity))
+  idle=source(0,3);core=source(0,0,True).getchannel("A");mask=core.point(lambda a:255 if a else 0).filter(ImageFilter.MaxFilter(3));idle.save(out/"dome-idle.png");mask.save(out/"dome-dynamic-mask.png")
+  projectedMask=project_at(1).getchannel("A").point(lambda q:255 if q else 0).filter(ImageFilter.MaxFilter(3));projectedMask.save(out/"projected-dynamic-mask.png");report["projectedPixels"]=sum(v>0 for v in projectedMask.getdata())
+
   report["maskPixels"]=sum(q>0 for q in mask.getdata());report["sourceDimensions"]=idle.size;assert idle.size==(473,280)
   lower=capture('[data-roof-order="lower"]');lower.save(out/"lower.png")
   # These exact retained upper layers are independent of the active dome source.
@@ -68,7 +72,11 @@ try:
    for band in ("base-2","base-3"):upper=Image.alpha_composite(upper,capture(f'[data-band="{band}"]'))
    direct=Image.alpha_composite(Image.alpha_composite(lower,dome),upper)
    # Same actual original source canvas projected into the exact physical crop, including CSS fractional positioning and opacity.
-   projected=img(p.evaluate("""()=>{const e=document.querySelector('#layered-dome-lights'),r=e.getBoundingClientRect(),q=document.createElement("canvas");q.width=716;q.height=427;const g=q.getContext("2d",{alpha:true,colorSpace:"srgb"});g.globalAlpha=+getComputedStyle(e).opacity;g.drawImage(e,r.left*devicePixelRatio-811,r.top*devicePixelRatio-76,r.width*devicePixelRatio,r.height*devicePixelRatio);return q.toDataURL("image/png").split(",")[1];}"""))
+   projected=project_at(opacity);projected.save(out/f"projected-{i}.png")
+   source(t,3);idleProjected=project_at(opacity);idleProjected.save(out/f"idle-projected-{i}.png")
+   diff=ImageChops.difference(projected,idleProjected)
+   assert not any(v for d,m in zip(diff.getdata(),projectedMask.getdata()) if not m for v in d),"Projected active support escaped original solid primitive mask"
+   source(t,a)
    reconstructed=Image.alpha_composite(Image.alpha_composite(lower,projected),upper)
    row={"ms":ms,"t":t,"age":a,"opacity":opacity,"actualOrderedDecomposition":cmp(direct,full),"canvasProjection":cmp(reconstructed,full),"projectedDome":cmp(projected,dome)};report["samples"].append(row);print("DOME_DECOMP",json.dumps(row),flush=True)
    full.save(out/f"full-{i}.png")
