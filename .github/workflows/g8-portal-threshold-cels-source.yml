@@ -1,0 +1,63 @@
+name: Exact original portal threshold active cel source proof
+on:
+  push:
+    branches: [performance/g8-threshold-active-cels-jan2]
+    paths: [.github/workflows/g8-portal-threshold-cels-source.yml, labs/world/native-portal-threshold-cels.js, labs/world/native-portal-threshold-cels-proof.js, tools/qualify-g8-threshold-cels-source.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  actual:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch sealed original native authoring cels and frozen source
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p _web
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18443289231/zip" -o cels.zip
+          python - <<'PY'
+          import pathlib,zipfile,hashlib,shutil,json
+          P=pathlib.Path;sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          assert sha(P("cels.zip"))=="38d022a56286bff7d867cce7ffe50374cb7d0898f42114dd5d27dda2f18ef1d5"
+          z=zipfile.ZipFile("cels.zip")
+          cert=json.loads(z.read("threshold/threshold-cels.json"));assert cert["pass"] and cert["sourceRestPeak"]==cert["outsidePulsePeak"]==cert["afterEndPeak"]==0
+          for q in cert["assets"]:
+              b=z.read("threshold/"+q["name"]);assert hashlib.sha256(b).hexdigest()==q["sha256"]
+              P("_web",q["name"]).write_bytes(b)
+          shutil.copyfile("labs/world/art/frozen-c75/house-3.webp","_web/house-3.webp")
+          shutil.copyfile("labs/world/art/frozen-c75/world.json","_web/world.json")
+          assert sha(P("_web/house-3.webp"))=="86e9c2f7e845f7bc9c631dcdca47fa2d7f78b7e475ce9dedd2b28f8f681033b7"
+          assert sha(P("_web/world.json"))=="2e0d8ef969e028270e086a205462d98bf7541941ad2d9bb51c793958a4786aa0"
+          P("_web/index.html").write_text('<!doctype html><meta charset=utf-8><script type=module src="proof.js"></script>')
+          PY
+          npm ci --ignore-scripts
+          node_modules/.bin/esbuild labs/world/native-portal-threshold-cels-proof.js --bundle --format=esm --platform=browser --target=es2022 --outfile=_web/proof.js
+      - name: Actual independent original source replacement geometry
+        shell: bash
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g8-threshold-cels-source.py _web _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-portal-threshold-cels-source-${{ runner.os }}
+          path: _evidence/
+          if-no-files-found: warn
