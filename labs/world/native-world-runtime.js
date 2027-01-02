@@ -431,7 +431,7 @@ export function createNativeWorldRuntime(options){
   for(const room of Object.values(roomInstances)){try{room?.dispose?.();}catch{}}portalOpeningSource?.dispose();portalOpeningSource=null;
   releaseAssets();compiled=null;frame=null;map=null;roomInstances={};slotOwners=new Map();
  }
- function parkMediaView(){puppyRoom()?.park();portalOpeningSource?.park();roomInstances[pointerOwner]?.parkTransientEffects?.();if(persistentScreenRaster){roomInstances["lounge-media"]?.park();if(viewAuthority)mediaViewInvalidated=true;}}
+ function parkMediaView(){puppyRoom()?.park();portalOpeningSource?.park();roomInstances[pointerOwner]?.parkTransientEffects?.();roomInstances["printer-room"]?.parkTransientEffects?.();if(persistentScreenRaster){roomInstances["lounge-media"]?.park();if(viewAuthority)mediaViewInvalidated=true;}}
  function captureViewRevision(view){finishVisualAdvance();revision++;const c=clock(),ctx=context(c,view);for(const room of Object.values(roomInstances)){gate();room.advance(ctx);}updateCount++;capture(c,view);if(mediaViewInvalidated){mediaViewInvalidated=false;mediaViewRecaptures++;}}
  function holdViewRenderer(error){
   deferredVisual=null;
@@ -510,7 +510,7 @@ export function createNativeWorldRuntime(options){
    require(sameSet(reqs.effects,FULL_NATIVE_EFFECTS)&&sameSet(reqs.hooks,FULL_NATIVE_HOOKS)&&sameSet(reqs.plates,FULL_NATIVE_PLATES),"Frozen world scene inventory mismatch");
    const plan=fixture?fixturePlan(fullPlan,fixture):fullPlan;
    const compiler=fixture?fixture.compile:compileNativeScene;
-   if(assets.privatePackedSkyRuntime===true)require(explicitBarrier&&fixture&&plan.length===53+Number(privatePuppyRuntime)&&!!assets.privatePuppyRuntime===privatePuppyRuntime,"Private packed sky exact responsive compiler");
+   if(assets.privatePackedSkyRuntime===true)require(explicitBarrier&&fixture&&plan.length===53+Number(privatePuppyRuntime)+Number(assembly.capabilities.includes("native-original-printer-raster")&&privatePuppyRuntime&&plan.some(s=>s.key==="effect:printer"))&&!!assets.privatePuppyRuntime===privatePuppyRuntime,"Private packed sky exact responsive compiler");
    compiled=compiler(map,{textureSizes:assets.textureSizes,effects,hooks,capabilities:assembly.capabilities,maxCommands:assembly.maxCommands,scopePlan:plan,...(assets.privatePackedSkyRuntime===true?{packedSkyRootWitness:true}:{})});
    require(compiled&&typeof compiled.compose==="function"&&Array.isArray(compiled.plan)&&compiled.plan.length===plan.length&&compiled.plan.every((s,i)=>s.key===plan[i].key),"Compiled native painter order/scope mismatch");
    for(const s of plan){
