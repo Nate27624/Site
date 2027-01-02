@@ -86,7 +86,10 @@ with sync_playwright() as pw:
  # Record same trusted click's idle state at age zero. This removes
  # unrelated hover/pointer CSS state changes from the dish paint delta;
  # all actual animation phases are compared to this exact clicked baseline.
+ p.mouse.move(0,0)
+ p.wait_for_timeout(100)
  p.evaluate("window.__dishOriginalCapture.step(0)")
+ print("phase-zero dish DOM",p.evaluate("""()=>[...document.querySelectorAll(\'#kitchen-sprites [data-kitchen-part="satellite-dish"],#kitchen-sprites [data-kitchen-part="dish-receiver"],#kitchen-sprites [data-motion="satellite-dish"]\')].map(e=>({tag:e.tagName,style:e.getAttribute("style"),box:e.getBoundingClientRect().toJSON(),alpha:e.tagName==="CANVAS"?e.getContext("2d").getImageData(0,0,e.width,e.height).data.filter((v,i)=>i%4===3&&v>0).length:null}))"""))
  before1=capture("base-1")
  before2=capture("base-2")
  before3=capture("base-3")
@@ -94,6 +97,7 @@ with sync_playwright() as pw:
  before_crop=before.crop(rect)
  before_diff=bbox(before_crop,canonical)
  print("idle canonical crop diff",before_diff,ImageChops.difference(before_crop,canonical).getextrema())
+ before_crop.save(out/"native-phase-zero.png");canonical.save(out/"canonical-phase-zero.png")
  # Exact old dish silhouette crop must match canonical RGBA. A nearby
  # unrelated transparent antialias texel can differ in straight RGB by
  # 255 while contributing <=1 premultiplied unit; preserve canonical there.
