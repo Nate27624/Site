@@ -2,7 +2,7 @@ name: Original dome rib trusted hit and source active support audit
 on:
   push:
     branches: [performance/g8-dome-rib-original-source-audit-jan2]
-    paths: [.github/workflows/g8-dome-rib-source-audit.yml]
+    paths: [.github/workflows/g8-dome-rib-source-audit.yml, tools/prove-g8-dome-rib-original-hit.py]
 permissions:
   contents: read
 jobs:
