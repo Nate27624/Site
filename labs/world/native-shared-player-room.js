@@ -31,6 +31,20 @@ export const SHARED_PLAYER_HOOKS=Object.freeze(["avatar","avatar-locator","occlu
 export const SHARED_PLAYER_ROUTES=Object.freeze(["desk","mugs","cat","lounge-seats"]);
 export const SHARED_PLAYER_MASKS=Object.freeze(["desk","cat","coffee-table","sofa","lounge-books","lounge-beanbag","lounge-wii-console","reading-chair","stool-0","stool-1","stool-2"]);
 const visibleOrigin=b=>b.deskPose?.point??b.sipPose?.point??b.petPose?.point??b.player;
+// Original visual support plus bounded, scale-independent click tolerance.
+// The input mask stays read-only and the authored box is not enlarged.
+export function wiiAffordanceMask(mask,size,box){
+ const [w,h]=size,[,,bw,bh]=box;
+ check(mask instanceof Uint8Array&&Number.isSafeInteger(w)&&Number.isSafeInteger(h)&&w>0&&h>0&&mask.length===w*h&&bw>0&&bh>0,"Wii authored hit metadata");
+ const out=new Uint8Array(mask),rx=Math.min(w-1,Math.ceil(8*w/bw)),ry=Math.min(h-1,Math.ceil(8*h/bh));
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(mask[y*w+x]){
+  for(let b=Math.max(0,y-ry);b<=Math.min(h-1,y+ry);b++)for(let a=Math.max(0,x-rx);a<=Math.min(w-1,x+rx);a++){
+   const dx=(a-x)*bw/w,dy=(b-y)*bh/h;
+   if(dx*dx+dy*dy<=64)out[b*w+a]=1;
+  }
+ }
+ return out;
+}
 // Exact source lounge-seats.js priority and geometry, no DOM button
 // creation and no controller call during hit. Same mask owner used for act.
 export function createSharedSeatResolver(map,masks,{includeOriginalSeatActions=false}={}){
@@ -42,13 +56,20 @@ export function createSharedSeatResolver(map,masks,{includeOriginalSeatActions=f
   const m=id==="cat"?{size:map.catSprite.size}:map.mediaMasks[id];
   check(m&&masks[id] instanceof Uint8Array&&masks[id].length===m.size[0]*m.size[1],"Exact source seat mask "+id);
  }
+ // The tiny authored Wii alpha mask covers the opaque console, not a
+ // comfortable interaction footprint. Dilate within its existing box once,
+ // by eight world units; keep every other original hit/priority unchanged.
+ // This is a hit-only affordance, never a sprite translation or depth mask.
+ const wiiMeta=map.mediaMasks["lounge-wii-console"],wiiRaw=masks["lounge-wii-console"];
+ const wiiClickMask=includeOriginalSeatActions?wiiAffordanceMask(wiiRaw,wiiMeta.size,wiiMeta.box):wiiRaw;
+ const wiiHit=(p,u)=>spriteHit(wiiClickMask,wiiMeta.size,wiiMeta.box,p,u);
  return Object.freeze({
   hit,
   mug(p,u){return mugs.find(m=>inside(m.box,p)&&hit("coffee-table",p,u))??null;},
   seat(p,u){
    for(const s of map.stools??[]){const place={...s.seat,kitchenStool:s.i};if(inside(place.area,p)&&hit("stool-"+s.i,p,u))return {id:"stool-"+s.i,place,before:true};}
    if(map.gardenSeat&&inside(seats[3].area,p)&&(includeOriginalSeatActions||hit("reading-chair",p,u)))return {id:"greenhouse",place:seats[3],before:true};
-   if(hit("lounge-wii-console",p,u))return {id:"wii"};
+   if(wiiHit(p,u))return {id:"wii"};
    if(inside(beanbagSeat.area,p)&&hit("lounge-beanbag",p,u))return {id:"beanbag",place:beanbagSeat,before:false};
    if(hit("sofa",p,u)&&!hit("coffee-table",p,u)&&!hit("lounge-books",p,u))return {id:"sofa",place:cushionAt(...p),before:false};
    return null;
