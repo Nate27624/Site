@@ -110,7 +110,7 @@ export function orderedMixedRuns(commands,plan,meshSpans){
  return runs;
 }
 const attributes=[["iWorldX",4,0],["iWorldY",2,4],["iUv",4,6],["iClamp",4,10],["iLocal",4,14],["iMeta",4,18],["iRamp",2,22],["iShadow",4,24],["iParentX",4,28],["iParentY",2,32]];
-export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePreflight,hidden=()=>document.hidden,maxCommands=1024,maxPixels=12_000_000,maxMeshVertices=0,shapeFactory=createShapeGpuProgram,onLost=()=>{},depthData=null,enableStencilScopes=false,nativeTargets=null,deferTextureUploads=false,projectedTargets=null,projectedTargetLimits=undefined,projectedOwnerFactory=createProjectedActorOwner,enableNativeSpriteShadows=false,denseImmutableAtlas=false,denseImmutableBlossom=false,boundedLibraryStencilMarks=false,denseImmutableMonitor=false,monitorRaster=false,retainTexture=null,persistentScreenSource=null,typedGestureProvider=null,batchedNativeStrokes=false,analyticSingleSpriteClips=false,privateBootProjection=null,privateResponsiveProjection=null,privatePackedSkySource=null,puppyRasterProvider=null,privatePortalOpeningPort=null,privateMonitorCropTransfers=false,privateGpuResidentPortal=false,privatePrinterRaster=false,privateCatDreamRaster=false,privateRackVariant=false,shoreSource=null,privateStudyBooksVariant=false,privateWorkshopVariant=false,workshopPostRows=null,privateStarBeam=false,privateStarProjector=false,privateSakura=false,privateWestIsle=false,privateTableLightVariant=false,privateStudyVaultVariant=false,privateDishAtlas=null,privateGearImage=null,privateVaultPatch=null,privateCabinetAtlas=null,privateIvyAtlas=null,privateGlassImage=null,gpuElapsedProfile=false,gpuElapsedPassTiming=false,privateThresholdCelImages=null,privateStarDialAtlas=null,privateRoofAtlas=null}={}){
+export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePreflight,hidden=()=>document.hidden,maxCommands=1024,maxPixels=12_000_000,maxMeshVertices=0,shapeFactory=createShapeGpuProgram,onLost=()=>{},depthData=null,enableStencilScopes=false,nativeTargets=null,deferTextureUploads=false,projectedTargets=null,projectedTargetLimits=undefined,projectedOwnerFactory=createProjectedActorOwner,enableNativeSpriteShadows=false,denseImmutableAtlas=false,denseImmutableBlossom=false,boundedLibraryStencilMarks=false,denseImmutableMonitor=false,monitorRaster=false,retainTexture=null,retireBootTexture=null,persistentScreenSource=null,typedGestureProvider=null,batchedNativeStrokes=false,analyticSingleSpriteClips=false,privateBootProjection=null,privateResponsiveProjection=null,privatePackedSkySource=null,puppyRasterProvider=null,privatePortalOpeningPort=null,privateMonitorCropTransfers=false,privateGpuResidentPortal=false,privatePrinterRaster=false,privateCatDreamRaster=false,privateRackVariant=false,shoreSource=null,privateStudyBooksVariant=false,privateWorkshopVariant=false,workshopPostRows=null,privateStarBeam=false,privateStarProjector=false,privateSakura=false,privateWestIsle=false,privateTableLightVariant=false,privateStudyVaultVariant=false,privateDishAtlas=null,privateGearImage=null,privateVaultPatch=null,privateCabinetAtlas=null,privateIvyAtlas=null,privateGlassImage=null,gpuElapsedProfile=false,gpuElapsedPassTiming=false,privateThresholdCelImages=null,privateStarDialAtlas=null,privateRoofAtlas=null}={}){
  const packedSkyEnabled=privatePackedSkySource!==null;
  if(privateThresholdCelImages&&(!privatePortalOpeningPort||!packedSkyEnabled||!privateResponsiveProjection))return {ok:false,reason:"HOLD threshold exact original portal and static atlas scope"};
  if(privateStudyVaultVariant!==!!privateVaultPatch||privateStudyVaultVariant!==!!privateDishAtlas||privateStudyVaultVariant&&(!privateStarBeam||!privateTableLightVariant||!packedSkyEnabled||!privateRackVariant||!privateStudyBooksVariant||!privateWorkshopVariant||!shoreSource))return {ok:false,reason:"HOLD original base variants require exact composed scope"};
@@ -184,17 +184,24 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
    if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw Error("Private boot projection pre-allocation GPU guard");
   }
   gl.activeTexture(gl.TEXTURE0);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
-  for(const page of plan.pages){
-   if(hidden())throw Error("Hidden before texture allocation");
+  const incrementalBoot=retireBootTexture!==null;
+  if(incrementalBoot&&(!privateResponsiveProjection||!packedSkyEnabled||typeof retireBootTexture!=="function"||deferTextureUploads))throw Error("Unqualified incremental boot retirement");
+  const allocatePage=i=>{
+   if(tex[i])return tex[i];
+   if(i!==tex.length||hidden())throw Error("Hidden or unordered texture allocation");
+   const page=plan.pages[i];
    const t=gl.createTexture();if(!t)throw Error("Texture page allocation");tex.push(t);gl.bindTexture(gl.TEXTURE_2D,t);
    for(const p of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,p,gl.LINEAR);
    for(const p of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,p,gl.CLAMP_TO_EDGE);
    gl.texImage2D(gl.TEXTURE_2D,0,packedSkyEnabled?gl.RGBA8:gl.RGBA,page.width,page.height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
-  }
+   return t;
+  };
+  if(incrementalBoot)allocatePage(0);else for(let i=0;i<plan.pages.length;i++)allocatePage(i);
   if(packedSkyEnabled)packedSkyOwner=createNativePackedSkyMainOwner(gl,tex[0],plan,{hidden});
   if(bootProjectionOwner){
    const sourceGuard=()=>!gl.isContextLost()&&gl.getError()===gl.NO_ERROR&&!gl.isContextLost();
-   bootProjectionOwner.commit(r=>{gl.bindTexture(gl.TEXTURE_2D,tex[r.page]);gl.texSubImage2D(gl.TEXTURE_2D,0,r.rect[0],r.rect[1],gl.RGBA,gl.UNSIGNED_BYTE,r.image);return true;},sourceGuard,packedSkyEnabled?(row,raw)=>uploadNativePackedSkyRaw(gl,tex[0],row,raw,sourceGuard):null);
+   bootProjectionOwner.commit(r=>{gl.bindTexture(gl.TEXTURE_2D,incrementalBoot?allocatePage(r.page):tex[r.page]);gl.texSubImage2D(gl.TEXTURE_2D,0,r.rect[0],r.rect[1],gl.RGBA,gl.UNSIGNED_BYTE,r.image);return true;},sourceGuard,packedSkyEnabled?(row,raw)=>uploadNativePackedSkyRaw(gl,tex[0],row,raw,sourceGuard):null,retireBootTexture);
+   if(tex.length!==plan.pages.length)throw Error("Incomplete committed texture pages");
    const p=bootProjectionOwner.snapshot();uploads=p.logicalSources;uploadedPixels=p.acceptedPixels;textureReady=true;
    if(privateThresholdCelImages)thresholdOwner=createThresholdCelOwner(gl,privateThresholdCelImages,images["house-3"],{hidden});
    images=null;sizes=null;privateBootProjection=null;privateResponsiveProjection=null;privatePackedSkySource=null;

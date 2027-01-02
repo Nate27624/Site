@@ -81,12 +81,12 @@ export function preparePrivateBootProjection({map,atlas,view,images,sizes,borrow
  }catch(e){dispose();throw e;}
  // Guard the actual upload transaction once before/after; do not claim any
  // accepted physical writes when GL reports error or a source call throws.
- function commit(write,guard,writeRaw=null){
-  need(!begun&&!disposed&&typeof write==="function"&&typeof guard==="function"&&(!rawSkyRuntime||typeof writeRaw==="function"),"invalid/repeated transaction");
+ function commit(write,guard,writeRaw=null,retireSource=null){
+  need(!begun&&!disposed&&typeof write==="function"&&typeof guard==="function"&&(!rawSkyRuntime||typeof writeRaw==="function")&&(retireSource===null||rawSkyRuntime&&typeof retireSource==="function"),"invalid/repeated transaction");
   begun=true;
   try{
    gate();need(guard()===true,"pre-mutation GPU guard");
-   for(const r of writes){gate();stats.attemptedWrites++;stats.attemptedPixels+=r.rect[2]*r.rect[3];if(rawSkyRuntime&&r.rawSky){need(borrow.consumeRawSky(raw=>{stats.attemptedRawBytes=raw.byteLength;return writeRaw(r,raw);})===true,"typed RAW sky upload rejected");}else need(write(r)===true,"source upload rejected "+r.id);}
+   for(let i=0;i<writes.length;i++){const r=writes[i];gate();stats.attemptedWrites++;stats.attemptedPixels+=r.rect[2]*r.rect[3];if(rawSkyRuntime&&r.rawSky){need(borrow.consumeRawSky(raw=>{stats.attemptedRawBytes=raw.byteLength;return writeRaw(r,raw);})===true,"typed RAW sky upload rejected");}else need(write(r)===true,"source upload rejected "+r.id);if(retireSource&&writes[i+1]?.id!==r.id){gate();need(retireSource(r.id)===true,"source retirement rejected "+r.id);}}
    gate();need(guard()===true,"post-upload GPU guard");
    stats.acceptedWrites=stats.attemptedWrites;stats.acceptedPixels=stats.attemptedPixels;if(rawSkyRuntime)stats.acceptedRawBytes=stats.attemptedRawBytes;stats.logicalSources=logicalCount;stats.logicalOriginals=logicalCount-(projected?9:0);stats.logicalProjected=projected?9:0;stats.complete=true;
    return true;
