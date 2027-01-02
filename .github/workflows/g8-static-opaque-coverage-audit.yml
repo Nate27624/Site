@@ -1,0 +1,25 @@
+name: Exact full73 nominal static alpha and opaque coverage audit
+on:
+  push:
+    branches: [performance/g8-static-opaque-coverage-audit-jan2]
+    paths: [.github/workflows/g8-static-opaque-coverage-audit.yml, tools/audit-static-opaque-coverage.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Read exact normal asset stage, no product or public writes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18447862600/zip" -o normal.zip
+          python -m pip install pillow numpy
+          python -u tools/audit-static-opaque-coverage.py
