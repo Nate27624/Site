@@ -1,0 +1,102 @@
+name: Exact selected full77 resource ownership and native ten-tab ledger
+on:
+  push:
+    branches: [performance/g8-full77-resource-ledger-jan2]
+    paths: [.github/workflows/g8-full77-resource-ledger.yml, tools/g8-memory-ledger.js, tools/stage-g8-full77-memory.py, tools/qualify-g8-full77-memory-win32.py, tools/qualify-g8-full77-memory-macos.py, tools/qualify-g8-full77-memory-recovery.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {path: product, ref: 27640ac3cdb54f716be814176faacb468944d128, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: Exact stage and test-only logical resource hooks
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C product rev-parse HEAD)" = 27640ac3cdb54f716be814176faacb468944d128
+          test "$(git -C product rev-parse HEAD^{tree})" = 1980850a4d04fdab654d94080635dab3a8955728
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18452972335/zip" -o exact.zip
+          python - <<'PY'
+          import hashlib,pathlib,zipfile,shutil
+          P=pathlib.Path
+          assert hashlib.sha256(P("exact.zip").read_bytes()).hexdigest()=="ddfc6e6bc27938d4775e5bbec616c16b071d8e64f6b68876832aeba7f417131f"
+          with zipfile.ZipFile("exact.zip") as z:
+              assert all(not P(n).is_absolute() and ".." not in P(n).parts for n in z.namelist());z.extractall("_exact")
+          src=P("_exact/stage");assert len([x for x in src.rglob("*") if x.is_file()])==130
+          d=P("_ab/patch");shutil.copytree(src,d)
+          html=P("product/labs/world/native-packed-sky-regression-normal.html").read_text()
+          html=html.replace("native-packed-sky-regression-normal-entry.js","g7-coalesce.js")
+          assert '<script type="module"' in html
+          html=html.replace('<script type="module"',"<script src='g8-memory-ledger.js'></script>"+'<script type="module"',1)
+          (d/"test/g7-coalesce.html").write_text(html)
+          shutil.copyfile(P("harness/tools/g8-memory-ledger.js"),d/"test/g8-memory-ledger.js")
+          PY
+          (
+            cd product
+            npm ci --ignore-scripts
+            python ../harness/tools/stage-g8-full77-memory.py
+            node_modules/.bin/esbuild labs/world/.g8-memory-actual.js --bundle --format=esm --platform=browser --target=es2022 --define:__G6_BUILD_COMMIT__='"27640ac3cdb54f716be814176faacb468944d128"' --define:__G6_BUILD_TREE__='"1980850a4d04fdab654d94080635dab3a8955728"' --outfile="../_ab/patch/test/g7-coalesce.js"
+          )
+      - uses: actions/upload-artifact@v4
+        with: {name: exact-full77-resource-ledger, path: _ab/, if-no-files-found: error}
+  native:
+    needs: stage
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            harness: win32
+          - os: macos-15
+            harness: macos
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/download-artifact@v4
+        with: {name: exact-full77-resource-ledger, path: _ab/}
+      - shell: bash
+        run: |
+          python -m pip install -r requirements-dev.txt pyautogui==0.9.54 pyperclip==1.9.0
+          if [[ "${{ matrix.harness }}" == macos ]]; then python -m pip install pyobjc-framework-Quartz pyobjc-framework-Cocoa; fi
+          python -m playwright install chromium
+          python -u tools/qualify-g8-full77-memory-${{ matrix.harness }}.py _ab _native
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "full77-resource-ledger-${{ matrix.harness }}", path: _native/, if-no-files-found: warn}
+  recovery:
+    needs: stage
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/download-artifact@v4
+        with: {name: exact-full77-resource-ledger, path: _ab/}
+      - shell: bash
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g8-full77-memory-recovery.py _ab _memory
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "full77-resource-recovery-${{ runner.os }}", path: _memory/, if-no-files-found: warn}
