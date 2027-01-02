@@ -162,7 +162,7 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
   buffer=null;canvas.width=canvas.height=1;if(lose)gl.getExtension("WEBGL_lose_context")?.loseContext();
  };
  const lost=e=>{e.preventDefault();dispose(false);onLost();};
- let locations,bootUploadActive=false;
+ let locations,bootUploadActive=!!(privateResponsiveProjection||privateBootProjection);
  try{
   if(hidden())throw Error("Hidden");
   plan=denseImmutableAtlas?planDenseImmutableTexturePages(sizes,{maxDim:Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE)),maxPixels,maxPages:2,includeBlossom:denseImmutableBlossom,includeMonitor:denseImmutableMonitor}):planTexturePages(sizes,{maxDim:Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE)),maxPixels});
@@ -183,7 +183,6 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
    bootProjectionOwner=preparePrivateBootProjection({map:privateBootProjection.map,atlas:plan,view:privateBootProjection.view,images,sizes,borrowToken:privateBootProjection.token,hidden,includeMonitor:denseImmutableMonitor});
    if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw Error("Private boot projection pre-allocation GPU guard");
   }
-  bootUploadActive=!!bootProjectionOwner;
   gl.activeTexture(gl.TEXTURE0);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
   for(const page of plan.pages){
    if(hidden())throw Error("Hidden before texture allocation");
@@ -196,7 +195,6 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
   if(bootProjectionOwner){
    const sourceGuard=()=>!gl.isContextLost()&&gl.getError()===gl.NO_ERROR&&!gl.isContextLost();
    bootProjectionOwner.commit(r=>{gl.bindTexture(gl.TEXTURE_2D,tex[r.page]);gl.texSubImage2D(gl.TEXTURE_2D,0,r.rect[0],r.rect[1],gl.RGBA,gl.UNSIGNED_BYTE,r.image);return true;},sourceGuard,packedSkyEnabled?(row,raw)=>uploadNativePackedSkyRaw(gl,tex[0],row,raw,sourceGuard):null);
-   bootUploadActive=false;
    const p=bootProjectionOwner.snapshot();uploads=p.logicalSources;uploadedPixels=p.acceptedPixels;textureReady=true;
    if(privateThresholdCelImages)thresholdOwner=createThresholdCelOwner(gl,privateThresholdCelImages,images["house-3"],{hidden});
    images=null;sizes=null;privateBootProjection=null;privateResponsiveProjection=null;privatePackedSkySource=null;
@@ -241,6 +239,8 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
   if(gl.getError()!==gl.NO_ERROR)throw Error("GPU initialization failed");
   canvas.addEventListener("webglcontextlost",lost);listening=true;
   if(gpuElapsedProfile===true)gpuElapsed=createNativeGpuElapsedProfiler(gl,{hidden,passTiming:gpuElapsedPassTiming===true});
+  if(bootUploadActive&&hidden())throw Error("Hidden before projected backend publication");
+  bootUploadActive=false;
  }catch(e){const hiddenBootAbort=bootUploadActive&&hidden()&&!gl.isContextLost();dispose(!hiddenBootAbort);return {ok:false,reason:String(e),renderer:candidate.renderer,...(bootProjectionOwner?{privateBootProjection:bootProjectionOwner.snapshot()}:{})};}
  // Shared flat ordered renderer for main framebuffer and the bounded
  // avatar FBO. Preserve all generic sprite/shape/mesh runs and source clips.
