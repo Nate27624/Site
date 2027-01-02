@@ -1,0 +1,39 @@
+name: Immutable source resident greenhouse alpha qualification
+on:
+  push:
+    branches: [performance/g8-full74-greenhouse-glass-jan2]
+    paths: [.github/workflows/g8-greenhouse-resident-alpha.yml, labs/world/greenhouse-glass-resident-pilot.js, tools/qualify-g8-greenhouse-resident.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  actual:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18449319658/zip" -o glass-dense.zip
+          python - <<'PY'
+          import hashlib,zipfile,pathlib
+          p=pathlib.Path("glass-dense.zip");assert hashlib.sha256(p.read_bytes()).hexdigest()=="0673a06089aeb751c744ba3904643ec353afd12b2063441cb2c550cc25ee9484"
+          with zipfile.ZipFile(p) as z:
+            assert all(not pathlib.Path(n).is_absolute() and ".." not in pathlib.Path(n).parts for n in z.namelist());z.extractall("_source")
+          PY
+          python -u tools/qualify-g8-greenhouse-resident.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "glass-resident-source-${{ runner.os }}", path: _resident/, if-no-files-found: warn}
