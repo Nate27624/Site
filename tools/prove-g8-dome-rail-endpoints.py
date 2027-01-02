@@ -24,7 +24,7 @@ halos=[(205,310,269,372),(415,310,479,372)] # 3px guards around exact original 3
 assert halos[0][2]<halos[1][0]
 def png(p):return Image.open(io.BytesIO(p.screenshot(omit_background=True))).convert("RGBA")
 with sync_playwright() as pw:
- b=pw.chromium.launch(channel="chrome");p=b.new_page(viewport={"width":1400,"height":862},device_scale_factor=1.5)
+ browser=pw.chromium.launch(channel="chrome");p=browser.new_page(viewport={"width":1400,"height":862},device_scale_factor=1.5)
  p.add_init_script("""const raf=requestAnimationFrame;window.requestAnimationFrame=f=>raf(t=>{if(!window.stopFrames)f(t)});""")
  p.goto(f"http://127.0.0.1:{server.server_port}/?{QUERY}");p.wait_for_function(READY,timeout=120000);p.wait_for_function("document.querySelector('#layered-blossom-tree').dataset.swayReady==='true'");p.wait_for_timeout(1500)
  p.evaluate("""window.stopFrames=true;document.getAnimations().forEach(a=>{a.pause();if(a.animationName==='realm-water-fall')a.currentTime=0});document.querySelector('#kitchen-sprites canvas[data-motion=clock-face]').style.opacity='0';document.querySelectorAll('[data-kitchen-part^=cherry-stool-],[data-kitchen-part^=hanging-pan-],[data-kitchen-part=refrigerator-door]').forEach(c=>c.style.opacity='0')""")
@@ -47,7 +47,7 @@ with sync_playwright() as pw:
    image.save(out/(f"source-{ms}-{value}.png"))
  # Source halo supports cannot leak outside their authored bounding crop.
  for ms in (0,4000):
-  a,b=ends[ms,.52],ends[ms,.60];d=ImageChops.difference(a,b)
+  lowImage,highImage=ends[ms,.52],ends[ms,.60];d=ImageChops.difference(lowImage,highImage)
   for box in halos:d.paste((0,0,0,0),box)
   assert not any(x.getbbox() for x in d.split()),"Authored halo changes escaped crop"
  coords=[];m=mask.load()
@@ -68,7 +68,7 @@ with sync_playwright() as pw:
     low=pix[0,.52][j][k]*(1-railMix)+pix[0,.60][j][k]*railMix;high=pix[4000,.52][j][k]*(1-railMix)+pix[4000,.60][j][k]*railMix
     errors.append(abs(v[k]-round(low*(1-a)+high*a)))
   errors.sort();r=dict(ms=ms,t=t,opacity=state["opacity"],railWeights=weights,mean=sum(errors)/len(errors),p95=errors[int(.95*len(errors))],p99=errors[int(.99*len(errors))],peak=max(errors));report["samples"].append(r);print("DOME_ENDPOINT_SAMPLE",json.dumps(r),flush=True)
- b.close()
+ browser.close()
 server.shutdown();server.server_close()
 # Retain canonical exactly beyond the captured pane support and two original halo crops.
 # Four endpoint textures use two full patches with only local high-halo alternates.
