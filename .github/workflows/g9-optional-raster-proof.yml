@@ -1,0 +1,65 @@
+name: G9 common optional CSS-native raster policy actual qualification
+on:
+  push:
+    branches: [performance/g9-full77-optional-css-native-raster-lifecycle-retry-jan2]
+    paths: [.github/workflows/g9-optional-raster-proof.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 7906be3f5bf07f394fe7525b568d51b862a7c9a5, path: serial, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: e7deab44d722533bad249d4a350fc97aecaf9cd1, path: parallel, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18455316770/zip" -o normal.zip
+          (cd serial && npm ci --ignore-scripts)
+          (cd parallel && npm ci --ignore-scripts && node tests/native-mounted-responsive-runtime-source.mjs && node tests/native-world-runtime.mjs)
+          node harness/tools/qualify-g9-raster-source.mjs
+          python -u harness/tools/stage-g9-optional-raster.py
+      - uses: actions/upload-artifact@v4
+        with: {name: optional-raster-exact-arms, path: _ab/, if-no-files-found: error}
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/download-artifact@v4
+        with: {name: optional-raster-exact-arms, path: _ab/}
+      - shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g9-optional-raster.py _ab _evidence
+          python -u tools/qualify-g9-optional-raster-cost.py _ab _timing
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: optional-raster-evidence-${{ runner.os }}
+          path: |
+            _evidence/
+            _timing/
+          if-no-files-found: warn
