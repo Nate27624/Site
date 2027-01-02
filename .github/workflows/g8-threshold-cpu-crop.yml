@@ -1,0 +1,85 @@
+name: Exact bounded threshold CPU crop source and contextual qualification
+on:
+  push:
+    branches: [performance/g8-threshold-cpu-crop-jan2]
+    paths: [.github/workflows/g8-threshold-cpu-crop.yml, tools/stage-g8-threshold-cpu-crop-proof.py, tools/qualify-g8-threshold-cpu-crop.py, tools/qualify-g8-threshold-crop-kernel.py, labs/world/native-portal-threshold-full-proof.js]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {path: base, ref: 27640ac3cdb54f716be814176faacb468944d128, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {path: patch, ref: 7ae5769fc4fae14ff026c8b20edfd54c95bf24f5, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C base rev-parse HEAD)" = 27640ac3cdb54f716be814176faacb468944d128
+          test "$(git -C base rev-parse HEAD^{tree})" = 1980850a4d04fdab654d94080635dab3a8955728
+          test "$(git -C patch rev-parse HEAD)" = 7ae5769fc4fae14ff026c8b20edfd54c95bf24f5
+          test "$(git -C patch rev-parse HEAD^{tree})" = a5908caf1b7e0f143ce306a615fac26f76a4c66b
+          git -C patch fetch --no-tags origin 27640ac3cdb54f716be814176faacb468944d128
+          test "$(git -C patch diff --name-only 27640ac3cdb54f716be814176faacb468944d128 HEAD)" = labs/world/native-portal-threshold-cels.js
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18452972335/zip" -o exact.zip
+          python - <<'PY'
+          import hashlib,pathlib,zipfile,shutil
+          P=pathlib.Path
+          assert hashlib.sha256(P("exact.zip").read_bytes()).hexdigest()=="ddfc6e6bc27938d4775e5bbec616c16b071d8e64f6b68876832aeba7f417131f"
+          with zipfile.ZipFile("exact.zip") as z:
+              assert all(not P(n).is_absolute() and ".." not in P(n).parts for n in z.namelist());z.extractall("_exact")
+          src=P("_exact/stage");assert len([x for x in src.rglob("*") if x.is_file()])==130
+          for a in ("base","patch"):
+              d=P("_ab")/a;shutil.copytree(src,d)
+              html=P(a,"labs/world/native-packed-sky-regression-normal.html").read_text().replace("native-packed-sky-regression-normal-entry.js","g7-coalesce.js")
+              (d/"test/g7-coalesce.html").write_text(html)
+              (d/"test/kernel.html").write_text("<!doctype html><title>Threshold source kernel</title>")
+          PY
+          for arm in base patch; do
+            (
+              cd "$arm"
+              COMMIT=$(git rev-parse HEAD);TREE=$(git rev-parse HEAD^{tree})
+              npm ci --ignore-scripts
+              python ../harness/tools/stage-g8-threshold-cpu-crop-proof.py
+              node_modules/.bin/esbuild labs/world/.g7-coalesce-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__="\"$COMMIT\"" --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile="../_ab/$arm/test/g7-coalesce.js"
+            )
+          done
+      - uses: actions/upload-artifact@v4
+        with: {name: exact-threshold-cpu-crop-ab, path: _ab/, if-no-files-found: error}
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+        lane: [kernel, contextual]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/download-artifact@v4
+        with: {name: exact-threshold-cpu-crop-ab, path: _ab/}
+      - shell: bash
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          if [[ "${{ matrix.lane }}" == kernel ]]; then
+            python -u tools/qualify-g8-threshold-crop-kernel.py _ab _evidence
+          else
+            python -u tools/qualify-g8-threshold-cpu-crop.py _ab _evidence 7ae5769fc4fae14ff026c8b20edfd54c95bf24f5
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "threshold-cpu-crop-${{ runner.os }}-${{ matrix.lane }}", path: _evidence/, if-no-files-found: warn}
