@@ -1,0 +1,32 @@
+// Derive only the two disjoint original base restorations from the already
+// independently verified exact composed table map. No replacement map bytes
+// or unverified art paths. Reverse the declared edits to the full64 source.
+import {assertComposedTableSeal} from "./native-study-workshop-table.js";
+import {VAULT_ID,VAULT_PARENT,VAULT_CLEAN,VAULT_BYTES,VAULT_DEST,makeStudyVaultMap} from "./native-study-vault-room.js";
+import {DISH_SOURCE,DISH_ASSET,withOriginalDishMap,isOriginalDishMap} from "./native-original-dish-cels.js";
+const F=Object.freeze,eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),need=(v,m)=>{if(!v)throw Error("Vault/dish composed base: "+m);};
+export const VAULT_DISH_SUFFIX="-study-vault-dish-cels";
+export const VAULT_BASE_ROW=F({destination:"test/vault-variant/base-consolidated-0.webp",bytes:2191744,sha256:"eae4188dada1168c26fc2d07fb853931884d7841ab6a834656a1b2158ef20f51",dimensions:F([1997,1240])});
+const support=F([1800,528,1911,740]);
+const intersects=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1];
+const group=map=>map?.staticMerge?.groups?.find(g=>g.name==="base-consolidated-0");
+const freezeDeep=x=>{if(x&&typeof x==="object"&&!Object.isFrozen(x)){for(const v of Object.values(x))freezeDeep(v);F(x);}return x;};
+export function assertVaultDishMap(map){
+ assertComposedTableSeal(map);need(VAULT_BASE_ROW.destination===VAULT_DEST&&VAULT_BASE_ROW.bytes===VAULT_BYTES&&VAULT_BASE_ROW.sha256===VAULT_CLEAN,"exact source contract");
+ const g=group(map),m=map.studyVaultMotion,s=map.painterBands?.base;
+ const crop=DISH_SOURCE.deviceCrop.map((v,i)=>v-(i%2?22:61));
+ need(isOriginalDishMap(map)&&map.dishMotion===DISH_ASSET.sha256&&g?.sha256===VAULT_CLEAN&&m?.cleanPlateSha256===VAULT_CLEAN&&m?.parentPlateSha256===VAULT_PARENT&&eq(m?.cleanPlateRect,support)&&eq(g.nativeStudyVault?.support,support)&&g.nativeStudyVault?.affectedPixels===18628&&s?.at(-1)?.effect===VAULT_ID&&!intersects(crop,support),"exact disjoint source registration and clean base");
+ return true;
+}
+export function makeVaultDishMap(composed){
+ assertComposedTableSeal(composed);
+ need(group(composed)?.sha256===VAULT_PARENT&&!composed.studyVaultMotion&&!composed.dishMotion,"exact full64 predecessor");
+ const result=withOriginalDishMap(freezeDeep(makeStudyVaultMap(composed)));
+ assertVaultDishMap(result);
+ const before=structuredClone(result),g=group(before);
+ delete before.studyVaultMotion;delete before.dishMotion;delete before.boxes[VAULT_ID];
+ const slots=before.painterBands.base,rows=before.effectSources;
+ need(eq(slots.pop(),{effect:VAULT_ID})&&rows.at(-1)?.nativeSmallMotion===VAULT_ID,"only appended vault source slot");
+ rows.pop();g.sha256=VAULT_PARENT;delete g.nativeStudyVault;
+ need(eq(before,composed),"no unrelated full64 map mutation");return result;
+}
