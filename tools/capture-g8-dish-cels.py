@@ -109,7 +109,22 @@ with sync_playwright() as pw:
   full=full1.copy();full.alpha_composite(before2);full.alpha_composite(before3)
   diff=bbox(full,before)
   if diff:
-   assert rect[0]+2<=diff[0] and rect[1]+2<=diff[1] and diff[2]<=rect[2]-2 and diff[3]<=rect[3]-2,(i,diff)
+   if not(rect[0]+2<=diff[0] and rect[1]+2<=diff[1] and diff[2]<=rect[2]-2 and diff[3]<=rect[3]-2):
+    d=ImageChops.difference(full,before)
+    d.paste((0,0,0,0),rect)
+    bb=bbox(d,Image.new("RGBA",d.size))
+    bad=[]
+    if bb:
+     for yy in range(bb[1],bb[3]):
+      for xx in range(bb[0],bb[2]):
+       delta=d.getpixel((xx,yy))
+       if any(delta):bad.append((max(delta),xx,yy,delta,full.getpixel((xx,yy)),before.getpixel((xx,yy))))
+    bad.sort(reverse=True)
+    print("OUTSIDE_DIAG",i,diff,bb,len(bad),d.getextrema(),bad[:20])
+    if bb:full.crop(bb).save(out/"outside-current.png");before.crop(bb).save(out/"outside-reference.png")
+    before.save(out/"full-idle.png");full.save(out/"full-actual.png")
+    raise AssertionError((i,diff,"outside support"))
+
    max_extent=[min(max_extent[0],diff[0]),min(max_extent[1],diff[1]),max(max_extent[2],diff[2]),max(max_extent[3],diff[3])]
   native_sample=full.crop(rect)
   # Copy only source pixels demonstrably changed by the original dish
