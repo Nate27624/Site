@@ -1,14 +1,14 @@
 name: Original dome rib trusted hit and source active support audit
 on:
   push:
-    branches: [performance/g8-dome-rib-original-source-audit-jan2]
-    paths: [.github/workflows/g8-dome-rib-source-audit.yml, tools/prove-g8-dome-rib-original-hit.py]
+    branches: [performance/g9-dome-rib-original-hit-authority-jan2]
+    paths: [.github/workflows/g8-dome-rib-source-audit.yml]
 permissions:
   contents: read
 jobs:
   original:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
@@ -34,6 +34,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: g8-dome-rib-original-hit-source
+          name: g9-dome-original-hit-authority-source
           path: _audit/
           if-no-files-found: warn

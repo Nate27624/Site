@@ -39,6 +39,20 @@ try:
    assert hit["trusted"] and hit["id"]=="dome-lights",(xy,hit)
    assert (z["at"]!=s["at"])== (not reduced),(s,z)
    row={"reduced":reduced,"initial":s,"after":z,"hit":hit,"point":xy,"hitPoints":points}
+   grid=p.evaluate("""()=>{const out={};for(let y=10;y<250;y+=10)for(let x=540;x<960;x+=10){const id=__roofAudit.hit(x,y)??"none";(out[id]??=[]).push([x,y]);}return out;}""");row["allHits"]=grid
+   print("DOME_ORIGINAL_PRIORITY",json.dumps({k:len(v) for k,v in grid.items()}),flush=True)
+   (out/"priority.json").write_text(json.dumps(row,indent=2))
+   if not reduced:
+    p.evaluate("window.stopRoofAudit=true")
+    mask=bytearray(473*280);center=bytearray(473*280);owners={}
+    for y0 in range(0,280,16):
+     data=p.evaluate("""y0=>{const center=[],safe=[],counts={};for(let y=y0;y<Math.min(y0+16,280);y++)for(let x=0;x<473;x++){const id=__roofAudit.hit(515+x+.5,y+.5);counts[id??"none"]=(counts[id??"none"]??0)+1;center.push(id==="dome-lights"?255:0);let ok=id==="dome-lights";if(ok)for(const dx of [.005,.995])for(const dy of [.005,.995])if(__roofAudit.hit(515+x+dx,y+dy)!=="dome-lights")ok=false;safe.push(ok?255:0);}return {center,safe,counts};}""",y0)
+     center[y0*473:(y0*473)+len(data["center"])]=bytes(data["center"]);mask[y0*473:y0*473+len(data["safe"])]=bytes(data["safe"])
+     for k,v in data["counts"].items():owners[k]=owners.get(k,0)+v
+     print("DOME_DENSE_ROW",y0,sum(v>0 for v in data["center"]),flush=True)
+    Image.frombytes("L",(473,280),bytes(center)).save(out/"dome-hit-center.png");Image.frombytes("L",(473,280),bytes(mask)).save(out/"dome-hit-conservative.png");row["denseOwners"]=owners;row["denseCenters"]=sum(v>0 for v in center);row["denseConservative"]=sum(v>0 for v in mask)
+    print("DOME_DENSE_COUNTS",json.dumps({"owners":owners,"center":row["denseCenters"],"safe":row["denseConservative"]}),flush=True)
+
    if not reduced:
     p.evaluate("window.stopRoofAudit=true")
     def render(t,a):return Image.open(io.BytesIO(base64.b64decode(p.evaluate("q=>__roofAudit.paint(...q)",[t,a])))).convert("RGBA")
