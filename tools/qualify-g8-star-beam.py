@@ -8,7 +8,8 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
  def log_message(self,*a):pass
 def main(root,out):
  out.mkdir();report={"scope":"hosted software original source and actual interaction, not hardware FPS","proofs":[],"behavior":[],"pass":False}
- def save():(out/"report.json").write_text(json.dumps(report,indent=2))
+ def save():
+  (out/"report.json").write_text(json.dumps(report,indent=2));print("CHECKPOINT",json.dumps(report),flush=True)
  srv=http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(Quiet,directory=str(root)));threading.Thread(target=srv.serve_forever,daemon=True).start()
  origin=f"http://127.0.0.1:{srv.server_port}"
  def prof(p):return p.evaluate("__nativeWorldProfile()")
@@ -62,7 +63,10 @@ def main(root,out):
    # and viewport reacquisition. Original paint texture stays 115x65.
    c,p=open_arm(b,"patch",{"width":1536,"height":791},2.5)
    try:
-    frames(p,3);initial=p.evaluate("__studyWitness");stats=patch_stats(p);frames(p,8);idle=patch_stats(p);assert idle["uploads"]>=stats["uploads"] and idle["uploads"]<=stats["uploads"]+8
+    frames(p,3);initial=p.evaluate("__studyWitness");stats=patch_stats(p);begin=prof(p)["sourceCounters"]["frames"];t0=p.evaluate("performance.now()");frames(p,20);idle=patch_stats(p);end=prof(p)["sourceCounters"]["frames"];elapsed=p.evaluate("performance.now()")-t0
+    import math
+    cadence={"start":begin,"end":end,"durationMs":elapsed,"uploads":idle["uploads"]-stats["uploads"]};report["cadence"]=cadence;save()
+    assert 0<cadence["uploads"]<=end-begin and cadence["uploads"]<=math.ceil(elapsed/(4000/60))+2,cadence
     click(p)
     p.wait_for_function("()=>window.__studyWitness?.age>2.6",timeout=30000)
     active=patch_stats(p);assert active["uploads"]>idle["uploads"] and active["allocatedPixels"]==11508 and active["bytes"]==active["uploads"]*46032
