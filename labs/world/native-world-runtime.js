@@ -29,7 +29,7 @@ function plainFrozen(value,seen=new Set(),done=new WeakSet()){
 // Thus draw never invokes a room controller (including mailbox sync events).
 export function validateNativeWorldAssembly({fixture=null,owners,effects,hooks,routes,pointerOwner,capabilities,maxCommands=1024,independentMonitorClick=false,persistentScreenRaster=false,typedLoungeGestures=false}){
  require(owners&&effects&&hooks&&routes,"Missing world assembly registrations");
- const caps=unique(capabilities,"world capabilities");require(caps.includes("sprite"),"Missing native sprite capability");
+ const caps=unique(capabilities,"world capabilities"),rackVariant=fixture?.id?.endsWith("-rack-variant")&&caps.includes("native-original-server-rack");require(caps.includes("sprite"),"Missing native sprite capability");
  require(Number.isSafeInteger(maxCommands)&&maxCommands>0,"Invalid native command limit");
  const expectedEffects=fixture?unique(fixture.effects??[],"fixture effects"):FULL_NATIVE_EFFECTS;
  const expectedHooks=fixture?unique(fixture.hooks??[],"fixture hooks"):FULL_NATIVE_HOOKS;
@@ -39,7 +39,7 @@ export function validateNativeWorldAssembly({fixture=null,owners,effects,hooks,r
   unique(fixture.slotKeys,"fixture painter slots");require(fixture.slotKeys.length>0,"Empty fixture painter scope");
   const keys=unique(fixture.inputKeys,"fixture asset keys");require(keys.includes("worldMap"),"Fixture requires canonical world map");
   for(const k of keys)require(own(NATIVE_ASSET_ALIASES,k),"Unknown fixture native asset "+k);
-  require(expectedEffects.every(x=>FULL_NATIVE_EFFECTS.includes(x))&&expectedHooks.every(x=>FULL_NATIVE_HOOKS.includes(x))&&expectedRoutes.every(x=>FULL_NATIVE_INPUT_ORDER.includes(x)),"Unexpected fixture effect/hook/input");
+  require(expectedEffects.every(x=>FULL_NATIVE_EFFECTS.includes(x)||rackVariant&&x==="server-rack")&&expectedHooks.every(x=>FULL_NATIVE_HOOKS.includes(x))&&expectedRoutes.every(x=>FULL_NATIVE_INPUT_ORDER.includes(x)||rackVariant&&x==="server-rack"),"Unexpected fixture effect/hook/input");
  }
  require(sameSet(Object.keys(effects),expectedEffects)&&sameSet(Object.keys(hooks),expectedHooks),"Missing/unexpected native effect or hook registrations");
  require(sameSet(Object.keys(routes),expectedRoutes),"Missing/unexpected native source input routes");
@@ -67,7 +67,7 @@ export function validateNativeWorldAssembly({fixture=null,owners,effects,hooks,r
  require(sameSet(Object.keys(owners),[...used]),"Unused or missing room owners");
  for(const [id,o] of Object.entries(owners))require(o&&typeof o.create==="function","Missing room owner factory "+id);
  if(fixture)for(const k of assetKeys)require(fixture.inputKeys.includes(k),"Fixture omitted provider asset "+k);
- return freeze({mode:fixture?"fixture":"full",effects:freeze([...expectedEffects]),hooks:freeze([...expectedHooks]),routes:freeze(FULL_NATIVE_INPUT_ORDER.filter(x=>expectedRoutes.includes(x))),capabilities:freeze([...caps]),maxCommands,assetKeys:freeze([...assetKeys]),fullWorld:!fixture});
+ return freeze({mode:fixture?"fixture":"full",effects:freeze([...expectedEffects]),hooks:freeze([...expectedHooks]),routes:freeze((rackVariant?[...FULL_NATIVE_INPUT_ORDER.slice(0,FULL_NATIVE_INPUT_ORDER.indexOf("cat")),"server-rack",...FULL_NATIVE_INPUT_ORDER.slice(FULL_NATIVE_INPUT_ORDER.indexOf("cat"))]:FULL_NATIVE_INPUT_ORDER).filter(x=>expectedRoutes.includes(x))),capabilities:freeze([...caps]),maxCommands,assetKeys:freeze([...assetKeys]),fullWorld:!fixture});
 }
 function registrations(table){
  // Native compiler receives immutable per-frame snapshots, not room objects.
@@ -122,7 +122,8 @@ export function createNativeWorldRuntime(options){
  ready.catch(()=>{});
  const clock=()=>freeze({revision,t:revision*stepMs/1000,wallMs:wallNow(),reduced:!!reduced(),visible:true,...(privatePortalOpening?{portalWall:now()/1000}:{})});
  function gate(){require(!disposed&&!hidden(),"Native world hidden or disposed");}
- function context(c,view){return freeze({clock:c,view,frame,worldMap:map,...(ui?{ui:freeze({state:plainFrozen(ui.state()),hitMailbox:ui.hitMailbox,activateMailbox:ui.activateMailbox})}:{})});}
+ let rackPaintTimestamp=null;
+ function context(c,view){return freeze({clock:c,view,frame,worldMap:map,...(assembly.capabilities.includes("native-original-server-rack")?{paintMs:rackPaintTimestamp}:{}),...(ui?{ui:freeze({state:plainFrozen(ui.state()),hitMailbox:ui.hitMailbox,activateMailbox:ui.activateMailbox})}:{})});}
  function blocked(ctx){return !!ui?.blocked()||!!isInputBlocked?.(frame,ctx);}
  const puppyRoom=()=>privatePuppyRuntime?roomInstances["lab-puppy-room"]:null;
  function clearGesture(){candidate=monitorCandidate=null;queue=[];queuedGesture=false;puppyRoom()?.clear();}
@@ -415,7 +416,7 @@ export function createNativeWorldRuntime(options){
   const v=currentView();const ok=submitCaptured(v);if(ok){finishFirstFrame(v);readyTabDraw();}return ok;
  }
  function canAdvance(){try{return (status==="ready"||status==="first-frame")&&!hidden()&&(!viewAuthority||ensureView())&&(queue.length>0||viewDirty||uiDirty||Object.values(roomInstances).some(r=>r.wantsFrame(frame))||!!portalOpeningSource&&!frame?.reduced);}catch(e){fail(e);return false;}}
- const scheduler=createNativeFrameScheduler({hidden,request,cancel,advance,draw,canAdvance,finishAdvance:coalesceVisualCapture?finishVisualAdvance:null,service:ms=>{if(["ready","first-frame"].includes(status)&&(!viewAuthority||!viewUiSuspended&&(explicitBarrier&&viewDeferred||ensureView())))ui?.flush(ms);},hasWork:()=>["ready","first-frame"].includes(status)&&(!viewAuthority||!viewBlocked&&!viewUiSuspended&&(!viewInputLocked||explicitBarrier&&viewDeferred))&&!!ui?.needsFrame(),now,stepMs,maxDelta,profile:profile?sample=>profiler?.record(sample):null,onError:fail,onCallback:eventProfile?ts=>eventProbe?.raf(ts):null});
+ const scheduler=createNativeFrameScheduler({hidden,request,cancel,advance,draw,canAdvance,finishAdvance:coalesceVisualCapture?finishVisualAdvance:null,service:ms=>{if(["ready","first-frame"].includes(status)&&(!viewAuthority||!viewUiSuspended&&(explicitBarrier&&viewDeferred||ensureView())))ui?.flush(ms);},hasWork:()=>["ready","first-frame"].includes(status)&&(!viewAuthority||!viewBlocked&&!viewUiSuspended&&(!viewInputLocked||explicitBarrier&&viewDeferred))&&!!ui?.needsFrame(),now,stepMs,maxDelta,profile:profile?sample=>profiler?.record(sample):null,onError:fail,onCallback:assembly.capabilities.includes("native-original-server-rack")?ts=>{rackPaintTimestamp=ts;eventProbe?.raf(ts);}:eventProfile?ts=>eventProbe?.raf(ts):null});
  // Profile-only compact event snapshot: no GL calls, readback or new scheduler.
  function tabDiagnosticSnapshot(){
   const s=scheduler.snapshot();let b=null;try{b=backend?.snapshot()??null;}catch{}if(status==="ready"&&(!b||![b.frames,b.calls,b.uploads].every(Number.isSafeInteger)))return null;
@@ -431,7 +432,7 @@ export function createNativeWorldRuntime(options){
   for(const room of Object.values(roomInstances)){try{room?.dispose?.();}catch{}}portalOpeningSource?.dispose();portalOpeningSource=null;
   releaseAssets();compiled=null;frame=null;map=null;roomInstances={};slotOwners=new Map();
  }
- function parkMediaView(){puppyRoom()?.park();portalOpeningSource?.park();roomInstances[pointerOwner]?.parkTransientEffects?.();if(persistentScreenRaster){roomInstances["lounge-media"]?.park();if(viewAuthority)mediaViewInvalidated=true;}}
+ function parkMediaView(){puppyRoom()?.park();portalOpeningSource?.park();roomInstances[pointerOwner]?.parkTransientEffects?.();roomInstances["server-rack"]?.parkTransientEffects?.();if(persistentScreenRaster){roomInstances["lounge-media"]?.park();if(viewAuthority)mediaViewInvalidated=true;}}
  function captureViewRevision(view){finishVisualAdvance();revision++;const c=clock(),ctx=context(c,view);for(const room of Object.values(roomInstances)){gate();room.advance(ctx);}updateCount++;capture(c,view);if(mediaViewInvalidated){mediaViewInvalidated=false;mediaViewRecaptures++;}}
  function holdViewRenderer(error){
   deferredVisual=null;
@@ -449,7 +450,7 @@ export function createNativeWorldRuntime(options){
   if(privatePuppyRuntime&&["ready","first-frame"].includes(status)&&backend?.isContextLost?.()===true){contextLost(backendGeneration);return;}
   eventProbe?.cancelAll("error");if(viewAuthority&&ui&&(explicitBarrier||viewBlocked||viewInputLocked||status==="first-frame"||status==="recovering"||status==="context-lost")){holdViewRenderer(error);return;}failure=String(error?.message??error);status="failed";clearRuntime();readyReject(error);onError(error);
  }
- function assetRequest(){return fixture?{fixture:{id:fixture.id,inputKeys:fixture.inputKeys,effects:assembly.effects,hooks:assembly.hooks},effects,hooks,capabilities:assembly.capabilities}:{effects,hooks,capabilities:assembly.capabilities};}
+ function assetRequest(){return fixture?{fixture:{id:fixture.id,inputKeys:fixture.inputKeys,effects:assembly.effects,hooks:assembly.hooks,...(assembly.capabilities.includes("native-original-server-rack")?{slotKeys:fixture.slotKeys,excludedSlotKeys:fixture.excludedSlotKeys,routes:fixture.routes}:{})},effects,hooks,capabilities:assembly.capabilities}:{effects,hooks,capabilities:assembly.capabilities};}
  function openBackend(){
   const media=persistentScreenRaster?roomInstances["lounge-media"]:null;
   if(persistentScreenRaster)require(media?.screenSource&&typeof media.refresh==="function"&&typeof media.park==="function","Missing original screen source binding");
@@ -510,7 +511,7 @@ export function createNativeWorldRuntime(options){
    require(sameSet(reqs.effects,FULL_NATIVE_EFFECTS)&&sameSet(reqs.hooks,FULL_NATIVE_HOOKS)&&sameSet(reqs.plates,FULL_NATIVE_PLATES),"Frozen world scene inventory mismatch");
    const plan=fixture?fixturePlan(fullPlan,fixture):fullPlan;
    const compiler=fixture?fixture.compile:compileNativeScene;
-   if(assets.privatePackedSkyRuntime===true)require(explicitBarrier&&fixture&&plan.length===53+Number(privatePuppyRuntime)&&!!assets.privatePuppyRuntime===privatePuppyRuntime,"Private packed sky exact responsive compiler");
+   if(assets.privatePackedSkyRuntime===true)require(explicitBarrier&&fixture&&plan.length===53+Number(privatePuppyRuntime)+Number(assembly.capabilities.includes("native-original-server-rack")&&privatePuppyRuntime&&plan.some(s=>s.key==="effect:server-rack"))&&!!assets.privatePuppyRuntime===privatePuppyRuntime,"Private packed sky exact responsive compiler");
    compiled=compiler(map,{textureSizes:assets.textureSizes,effects,hooks,capabilities:assembly.capabilities,maxCommands:assembly.maxCommands,scopePlan:plan,...(assets.privatePackedSkyRuntime===true?{packedSkyRootWitness:true}:{})});
    require(compiled&&typeof compiled.compose==="function"&&Array.isArray(compiled.plan)&&compiled.plan.length===plan.length&&compiled.plan.every((s,i)=>s.key===plan[i].key),"Compiled native painter order/scope mismatch");
    for(const s of plan){
