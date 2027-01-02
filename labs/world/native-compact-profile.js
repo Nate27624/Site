@@ -10,7 +10,7 @@ const perfKeys=["callbackGapMs","callbackWorkMs","successfulSubmissionGapMs","ui
 function rankPhases(rows){
  const groups=new Map();
  for(const r of rows){for(const [k,v] of Object.entries(r.phases??{})){if(!groups.has(k))groups.set(k,[]);groups.get(k).push(v.totalMs);}}
- return Object.fromEntries([...groups].map(([k,values])=>[k,dist(values)]).sort((a,b)=>(b[1].p95??-1)-(a[1].p95??-1)).slice(0,5));
+ return Object.fromEntries([...groups].map(([k,values])=>[k,dist(values)]).sort((a,b)=>(b[1].p95??-1)-(a[1].p95??-1)).slice(0,3));
 }
 function events(e){
  if(!e)return null;
@@ -20,7 +20,7 @@ function events(e){
 }
 function owner(o){
  if(!o)return null;
- return {...pick(o,["sampleEvery","historyPerOwnerPhase","ownerCount","rejected"]),topByP95:Object.fromEntries(Object.entries(o.phases??{}).map(([p,values])=>[p,Object.fromEntries(Object.entries(values).sort((a,b)=>(b[1].p95??-1)-(a[1].p95??-1)).slice(0,4).map(([k,v])=>[k,d(v)]))]))};
+ return {...pick(o,["sampleEvery","historyPerOwnerPhase","ownerCount","rejected"]),topByP95:Object.fromEntries(Object.entries(o.phases??{}).map(([p,values])=>[p,Object.fromEntries(Object.entries(values).sort((a,b)=>(b[1].p95??-1)-(a[1].p95??-1)).slice(0,3).map(([k,v])=>[k,d(v)]))]))};
 }
 function boundedTree(o,depth=0){
  if(o===null||typeof o==="boolean")return o;
@@ -38,13 +38,16 @@ function cohort(c){
 export function createNativeCompactProfile(raw){
  if(raw?.schema!=="realm-native-profile-v3")throw Error("Compact profile requires native v3 source");
  const p=raw.profiler??{},input=p.inputDelivery?.categories;
- const source={...counts(raw.sourceCounters),byOwner:Object.fromEntries(Object.entries(raw.sourceCounters??{}).filter(([,v])=>v&&typeof v==="object"&&!Array.isArray(v)).map(([k,v])=>[k,counts(v)]).filter(([,v])=>Object.keys(v).length))};
- const out={schema:"realm-native-profile-compact-v1",scope:"CPU callback/submission and optional asynchronous WebGL GPU command interval proxies, not physical FPS or scanout. Use full JSON for detailed samples.",sourceSeal:boundedTree(raw.sourceSeal),device:boundedTree(raw.device),viewport:boundedTree(raw.viewport),entryBoot:boundedTree(raw.entryBoot),authority:boundedTree(raw.authority),profiler:{...pick(p,["samples","returnAttempts","returnCompleted","returnCanceled","startupFromFirstVisibleMs","pendingReturn"]),phaseCounts:counts(p.phaseCounts),...Object.fromEntries(perfKeys.map(k=>[k,d(p[k])])),inputDelivery:input?Object.fromEntries(Object.entries(input).map(([k,v])=>[k,{...counts(v),deliveryMs:d(v.deliveryMs)}])):null},ownerCpu:owner(raw.ownerCpu),gpuElapsed:boundedTree(raw.gpuElapsed),events:events(raw.eventProfile),tabCohort:cohort(raw.tabCohort),tabCohortError:typeof raw.tabCohortError==="string"?raw.tabCohortError.slice(0,220):null,visualCapture:counts(raw.visualCapture),actions:counts(raw.actions),sourceCounters:source,memoryEstimate:counts(raw.memoryEstimate)};
+ const important=/^(?:frames|draws|samples|uploads|bytes|uploadedBytes|uploadedPixels|allocatedBytes|allocatedPixels|residentBytes|residentPixels|targetCount|failures|guards|attempts|commits|monitorPaints|monitorUploads|monitorTransferCalls|monitorBytes|crtPaints|crtUploads|crtBytes|dirtyBatches|combinedBatches|acceptedBytes|puppyBytes|depthUploads|maxProjectedBytes|residentMaskUploads|residentImmutableMaskBytes|residentTransientBytes|residentPrograms|residentTargetAllocations|residentTargetParks|projectedUploads|projectedPixels|maxProjectedPixels|sheetPixels|residentProjected|retainedCpuSourcePixels|scopeUploads|scopeUploadBytes|displayPixelUploads|postPixels|staticUploads|geometryBytes|gpuCalls|cpuPixelUploads|cpuReadbacks|scratchPixels|vertexBytes|bufferBytes|acceptedRawBytes|acceptedWrites|acceptedPixels|attemptedPixels|projectedParts|atlasPixels|retainedBitmaps|retainedBitmapPixels|rawBytes|peakRawBytes|peakPrivateCompressedBytes|peakPrivateSourceBytes|allocations|releases|paintMs|uploadCallMs|lastPaintMs|lastUploadMs|maxWriteMs|lastDirtyPixels|lastUploadBytes|verified|decoded|uploaded|presentations|zeroWritePresents|geometryUploads|geometryUploadBytes|primitiveBytes|sourceUploads|sourceBytes|mipPixels|mipAllocations)$/i;
+ const byOwner=Object.fromEntries(Object.entries(raw.sourceCounters??{}).filter(([,v])=>v&&typeof v==="object"&&!Array.isArray(v)).map(([k,v])=>[k,Object.fromEntries(Object.entries(counts(v)).filter(([name])=>(important.test(name)||/(?:uploads?|transfers?|bytes|pixels|guard(?:s|ms))$/i.test(name))))]).filter(([,v])=>Object.keys(v).length));
+ const source={...counts(raw.sourceCounters),detailPolicy:"Selected transfer, allocation, guard, work and memory counters; full JSON has all owner fields.",byOwner};
+ const out={schema:"realm-native-profile-compact-v1",scope:"CPU callback/submission and optional asynchronous WebGL GPU command interval proxies, not physical FPS or scanout. Use full JSON for detailed samples.",sourceSeal:boundedTree(pick(raw.sourceSeal,["rendererCommit","seatSourceCommit","buildCommit","buildTree","entryRevision","worldMapSHA256","artManifestSHA256","scope"])),device:boundedTree(raw.device),viewport:boundedTree(raw.viewport),entryBoot:boundedTree(raw.entryBoot),authority:boundedTree(raw.authority),profiler:{...pick(p,["samples","returnAttempts","returnCompleted","returnCanceled","startupFromFirstVisibleMs","pendingReturn"]),phaseCounts:counts(p.phaseCounts),...Object.fromEntries(perfKeys.map(k=>[k,d(p[k])])),inputDelivery:input?Object.fromEntries(Object.entries(input).map(([k,v])=>[k,{...counts(v),deliveryMs:d(v.deliveryMs)}])):null},ownerCpu:owner(raw.ownerCpu),gpuElapsed:raw.gpuElapsed?{...pick(raw.gpuElapsed,["schema","supported","status","reason","attemptedVisibleDraws","sampleEvery","pending","disjointEvents"]),wholeFrameGpuElapsedMs:d(raw.gpuElapsed.wholeFrameGpuElapsedMs),portalPreparationGpuElapsedMs:d(raw.gpuElapsed.portalPreparationGpuElapsedMs),started:counts(raw.gpuElapsed.started),accepted:counts(raw.gpuElapsed.accepted),discarded:counts(raw.gpuElapsed.discarded)}:null,events:events(raw.eventProfile),tabCohort:cohort(raw.tabCohort),tabCohortError:typeof raw.tabCohortError==="string"?raw.tabCohortError.slice(0,220):null,visualCapture:counts(raw.visualCapture),actions:counts(raw.actions),sourceCounters:source,memoryEstimate:counts(raw.memoryEstimate)};
  // Typical compact reports are much smaller; retain critical data even if
  // new owner/counter fields expand the summary. Explicitly report omission.
  let json=JSON.stringify(out);
- if(new TextEncoder().encode(json).length>16000){out.sourceCounters={...counts(raw.sourceCounters),detailOmitted:true};json=JSON.stringify(out);}
- if(new TextEncoder().encode(json).length>16000){for(const group of Object.values(out.events?.groups??{}))delete group.phaseTotalsMs;out.eventPhaseDetailsOmitted=true;json=JSON.stringify(out);}
- if(new TextEncoder().encode(json).length>16000)throw Error("Compact summary exceeds safe paste size; use full JSON download");
+ if(new TextEncoder().encode(json).length>12000){out.sourceCounters={...counts(raw.sourceCounters),detailPolicy:"Only essential transfer and allocation counters retained; full JSON has details.",byOwner:Object.fromEntries(Object.entries(byOwner).map(([k,v])=>[k,Object.fromEntries(Object.entries(v).filter(([name])=>/bytes|upload|allocated|resident|pixel|guard|failure/i.test(name)))]).filter(([,v])=>Object.keys(v).length))};json=JSON.stringify(out);}
+ if(new TextEncoder().encode(json).length>12000){for(const group of Object.values(out.events?.groups??{}))delete group.phaseTotalsMs;out.eventPhaseDetailsOmitted=true;json=JSON.stringify(out);}
+ if(new TextEncoder().encode(json).length>12000){out.sourceCounters={...counts(raw.sourceCounters),detailOmitted:true};json=JSON.stringify(out);}
+ if(new TextEncoder().encode(json).length>12000)throw Error("Compact summary exceeds safe paste size; use full JSON download");
  return json;
 }
