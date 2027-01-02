@@ -30,23 +30,26 @@ uniform sampler2D uImage;
 out vec4 color;
 vec2 project(vec2 p){return vec2(vM.x*p.x+vM.w,vM.y*p.x+vM.z*p.y+vO.x);}
 vec2 inverseP(vec2 p){float x=(p.x-vM.w)/vM.x;return vec2(x,(p.y-vO.x-vM.y*x)/vM.z);}
-void cut(inout vec2 p[12],inout int n,vec2 axis,float c){
- if(n==0)return;vec2 q[12];int k=0;vec2 a=p[n-1];float da=dot(a,axis)-c;
- for(int i=0;i<12;i++){if(i>=n)break;vec2 b=p[i];float db=dot(b,axis)-c;
-  if((da>=0.)!=(db>=0.)){q[k++]=mix(a,b,da/(da-db));}
-  if(db>=0.)q[k++]=b;a=b;da=db;
- }
- n=k;for(int i=0;i<12;i++){if(i>=n)break;p[i]=q[i];}
+// Integral of a linearly varying positive ramp over one interval. The
+// affine chart rectangle and pixel intersection reduces to four ramps;
+// no fragment polygon arrays/loops or triangulation approximation.
+float positiveArea(float a,float b,float w){
+ if(a>=0.&&b>=0.)return w*(a+b)*.5;
+ if(a<=0.&&b<=0.)return 0.;
+ float p=max(a,b);return w*.5*p*p/abs(b-a);
 }
 float coverage(vec2 center){
  vec2 lo=center-.5,hi=center+.5;
- vec2 a=project(vBox.xy),b=project(vec2(vBox.z,vBox.y)),c=project(vBox.zw),d=project(vec2(vBox.x,vBox.w));
- if(abs(vM.y)<.000001){vec2 q=max(vec2(0.),min(c,hi)-max(a,lo));return q.x*q.y;}
- vec2 p[12];p[0]=a;p[1]=b;p[2]=c;p[3]=d;int n=4;
- cut(p,n,vec2(1.,0.),lo.x);cut(p,n,vec2(-1.,0.),-hi.x);cut(p,n,vec2(0.,1.),lo.y);cut(p,n,vec2(0.,-1.),-hi.y);
- if(n<3)return 0.;float area=0.;vec2 z=p[n-1]-lo;
- for(int i=0;i<12;i++){if(i>=n)break;vec2 q=p[i]-lo;area+=z.x*q.y-z.y*q.x;z=q;}
- return clamp(abs(area)*.5,0.,1.);
+ vec2 a=project(vBox.xy),b=project(vec2(vBox.z,vBox.y)),c=project(vBox.zw);
+ float l=max(lo.x,a.x),r=min(hi.x,b.x),w=r-l;if(w<=0.)return 0.;
+ if(abs(vM.y)<.000001)return w*max(0.,min(c.y,hi.y)-max(a.y,lo.y));
+ float slope=vM.y/vM.x,yl=a.y+slope*(l-a.x),yr=a.y+slope*(r-a.x),h=vM.z*(vBox.w-vBox.y),bl=yl+h,br=yr+h;
+ if(max(bl,br)<=lo.y||min(yl,yr)>=hi.y)return 0.;
+ if(max(yl,yr)<=lo.y&&min(bl,br)>=hi.y)return w;
+ // length([top,bottom] ∩ [lo,hi]) = (bottom-lo)+ -(top-lo)+
+ // -(bottom-hi)+ +(top-hi)+. Integrate each term over intersected x.
+ float z=positiveArea(bl-lo.y,br-lo.y,w)-positiveArea(yl-lo.y,yr-lo.y,w)-positiveArea(bl-hi.y,br-hi.y,w)+positiveArea(yl-hi.y,yr-hi.y,w);
+ return clamp(z,0.,w);
 }
 bool region(vec2 p,vec4 b){return p.x>=b.x&&p.x<b.z&&p.y>=b.y&&p.y<b.w;}
 void main(){
