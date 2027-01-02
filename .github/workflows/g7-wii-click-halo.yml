@@ -1,0 +1,105 @@
+name: G7 Wii comfortable click area actual qualification
+on:
+  push:
+    branches: [performance/g7-wii-hit-halo-jan1]
+    paths: [.github/workflows/g7-wii-click-halo.yml, tools/qualify-g7-wii-click-halo.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: d86dabd1c050600cc42652e9b137968979113408
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Pin source-only hit change and actual original G7 asset bytes
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = d86dabd1c050600cc42652e9b137968979113408
+          test "$(git rev-parse HEAD^)" = 9ce96dcdcde5836d88d95d021e5dc19822e32a3a
+          test "$(git diff --name-only HEAD^ HEAD)" = labs/world/native-shared-player-room.js
+          test "$(git rev-parse HEAD:labs/world/native-shared-player-room.js)" = d08e69c83acb1697c7489f4f71b677c461385c35
+          npm ci --ignore-scripts
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18437160132/zip" -o g7.zip
+          python - <<'PY'
+          import hashlib,json,pathlib,zipfile,shutil
+          P=pathlib.Path
+          assert hashlib.sha256(P("g7.zip").read_bytes()).hexdigest()=="8072f3c49065c1eab3f5d4808436de6c772288dc0ec345a310040b6e8b7adcdb"
+          zipfile.ZipFile("g7.zip").extractall("_normal");n=P("_normal");raw=(n/"stage.sha256").read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=="3d7a6012e15ee121dcc7b004bb7d44e72325258285cf7f1c3e265f276ea60fa6"
+          expected={r.split("  ",1)[1]:r.split("  ",1)[0] for r in raw.decode().splitlines()}
+          actual={f.relative_to(n).as_posix():hashlib.sha256(f.read_bytes()).hexdigest() for f in (n/"stage").rglob("*") if f.is_file()}
+          assert actual==expected and len(actual)==100
+          src=P("labs/world/native-packed-sky-regression-normal-entry.js").read_text();a=src.index("function identity(){");b=src.index("function terminal(e)",a)
+          fixture=src[:a]+'''function identity(){
+            if(!["127.0.0.1","localhost"].includes(location.hostname)||qp.get("softwareCorrectness")!=="1")throw Error("Loopback correctness only");
+            const gl=canvas.getContext("webgl2",{alpha:false,antialias:false,depth:false,stencil:true,preserveDrawingBuffer:false,failIfMajorPerformanceCaveat:false});
+            if(!gl||gl.isContextLost())throw Error("Actual software WebGL2 unavailable");
+            const ext=gl.getExtension("WEBGL_debug_renderer_info"),renderer=ext&&String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)),vendor=ext&&String(gl.getParameter(ext.UNMASKED_VENDOR_WEBGL));
+            if(!renderer||!/swiftshader/i.test(renderer))throw Error("Explicit software witness only");
+            witness={physicalCandidate:false,correctnessOnly:true,renderer,vendor,reason:null};return {ok:true,gl,renderer};
+          }
+          '''+src[b:]
+          P("labs/world/.g7-wii-actual.js").write_text(fixture)
+          P("_normal/stage/test/g7-http-actual.html").write_text(P("labs/world/native-packed-sky-regression-normal.html").read_text().replace("native-packed-sky-regression-normal-entry.js","g7-http-actual.js"))
+          PY
+          TREE=$(git rev-parse HEAD^{tree})
+          node_modules/.bin/esbuild labs/world/.g7-wii-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__='"d86dabd1c050600cc42652e9b137968979113408"' --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile=_normal/stage/test/g7-http-actual.js
+          printf '%s\n' "$TREE" > _normal/stage/candidate-tree.txt
+          node --input-type=module - <<'JS'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import {wiiAffordanceMask} from './labs/world/native-shared-player-room.js';
+          import {spriteHit} from './labs/world/sprite-hit.js';
+          const m=JSON.parse(fs.readFileSync('_normal/stage/test/world.json')).mediaMasks['lounge-wii-console'];
+          const original=Uint8Array.from(fs.readFileSync('_normal/stage/test/lounge-wii-console-hit.bin'));
+          const saved=original.slice();const next=wiiAffordanceMask(original,m.size,m.box);
+          assert.deepEqual(original,saved);assert.equal(next.length,original.length);
+          assert(original.every((n,i)=>!n||next[i]));
+          for(const p of [[259,458],[254,471],[254,475],[273,463],[239,460]])assert(spriteHit(next,m.size,m.box,p,.9176),p.join());
+          for(const p of [[228,475],[321,466],[266,410],[290,464]])assert(!spriteHit(next,m.size,m.box,p,.9176),p.join());
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: g7-wii-halo-software-only
+          path: _normal/stage/
+          if-no-files-found: error
+  actual:
+    needs: package
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: g7-wii-halo-software-only
+          path: _stage/
+      - name: Actual trusted interaction at visual console and neighboring regions
+        shell: bash
+        run: |
+          set -euo pipefail
+          export CANDIDATE_TREE="$(cat _stage/candidate-tree.txt)"
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g7-wii-click-halo.py _stage _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g7-wii-halo-actual-evidence
+          path: _evidence/
+          if-no-files-found: warn
