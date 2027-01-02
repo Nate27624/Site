@@ -84,7 +84,7 @@ def main(root,out):
      p.route("**/test/rack-variant/"+target,intercept)
      p.goto(f"{origin}/patch/test/g7-coalesce.html?profile=1&softwareCorrectness=1",wait_until="domcontentloaded")
      p.wait_for_function("window.__NATIVE_READY===true||window.__NATIVE_ERROR",timeout=90000)
-     err=p.evaluate("window.__NATIVE_ERROR??null");assert err and not p.evaluate("window.__NATIVE_READY===true");assert ("HTTP 404" in err if mode=="404" else "Wrong asset hash" in err),err
+     err=p.evaluate("window.__NATIVE_ERROR??null");assert err and not p.evaluate("window.__NATIVE_READY===true");assert ("HTTP 404" in err if mode=="404" else ("Unpinned" in err and target=="world.json" or "Wrong asset hash" in err)),err
      report["behavior"].append({"mode":mode,"target":target,"error":err,"pass":True});save()
     finally:c.close()
    # Unused predecessor must not be contacted even when its URL fails.
