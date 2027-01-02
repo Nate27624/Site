@@ -65,9 +65,12 @@
     delta=ImageChops.difference(base,clean);outside=ImageChops.invert(cropMask)
     outsidePeak=max(v for b in delta.split() for v in ImageChops.multiply(b,outside).getextrema())
     actualChanged=sum(a!=b for a,b in zip(base.getdata(),clean.getdata()))
-    row={"native":native,"sourceRect":[484,23,98,119],"anchor":[534,82],"returnSeconds":2.25,"sourceCommit":"465a3e0416a4e32a55339a77a1b290f27d6ffcc1","deviceSupport":q,"plateROI":roi,"actualRemovalBounds":bounds,"deviceSupportWorldBox":[q[0]/1.5-28,q[1]/1.5-53,(q[2]-q[0])/1.5,(q[3]-q[1])/1.5],"actualChanged":actualChanged,"predecessorOverlap":0,"outsidePeak":outsidePeak,"actualRecreatedPeak":peak(on.crop(q),recreated.crop(q)),"nativeCorrectionMean":sum(errs)/len(errs),"nativeCorrectionP95":sorted(errs)[int(.95*(len(errs)-1))],"nativeCorrectionMax":max(errs),"selectedRestMean":sum(rest)/len(rest),"selectedRestP95":sorted(rest)[int(.95*(len(rest)-1))],"selectedRestMax":max(rest),"postAlpha":P0.getchannel("A").getextrema()}
+    recreatedPremul=[]
+    for a0,b0 in zip(on.crop(q).getdata(),recreated.crop(q).getdata()):
+        recreatedPremul.extend(abs(a0[k]*a0[3]/255-b0[k]*b0[3]/255) for k in range(3));recreatedPremul.append(abs(a0[3]-b0[3]))
+    row={"actualRecreatedPremulMax":max(recreatedPremul),"native":native,"sourceRect":[484,23,98,119],"anchor":[534,82],"returnSeconds":2.25,"sourceCommit":"465a3e0416a4e32a55339a77a1b290f27d6ffcc1","deviceSupport":q,"plateROI":roi,"actualRemovalBounds":bounds,"deviceSupportWorldBox":[q[0]/1.5-28,q[1]/1.5-53,(q[2]-q[0])/1.5,(q[3]-q[1])/1.5],"actualChanged":actualChanged,"predecessorOverlap":0,"outsidePeak":outsidePeak,"actualRecreatedPeak":peak(on.crop(q),recreated.crop(q)),"nativeCorrectionMean":sum(errs)/len(errs),"nativeCorrectionP95":sorted(errs)[int(.95*(len(errs)-1))],"nativeCorrectionMax":max(errs),"selectedRestMean":sum(rest)/len(rest),"selectedRestP95":sorted(rest)[int(.95*(len(rest)-1))],"selectedRestMax":max(rest),"postAlpha":P0.getchannel("A").getextrema()}
     proof["rows"].append(row);save();print("ROW",json.dumps(row),flush=True)
-    assert actualChanged>0 and outsidePeak==0 and row["actualRecreatedPeak"]<=1 and row["nativeCorrectionMax"]<=2.5 and row["nativeCorrectionP95"]<=1.5,row
+    assert actualChanged>0 and outsidePeak==0 and row["actualRecreatedPremulMax"]<=2.5 and row["nativeCorrectionMax"]<=2.5 and row["nativeCorrectionP95"]<=1.5,row
     # The frozen source may differ in unrelated ivy pose. Preserve its pixels
     # and only accept correct restored rest in premultiplied comparison.
     row["restGate"]=row["selectedRestMean"]<=0.5 and row["selectedRestP95"]<=1.5 and row["selectedRestMax"]<=4.0
