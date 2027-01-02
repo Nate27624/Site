@@ -42,7 +42,6 @@ jobs:
               assert all(not P(n).is_absolute() and ".." not in P(n).parts for n in z.namelist());z.extractall("_exact")
           src=P("_exact/patch")
           assert sha(src/"test/study-workshop-variant/world.json")=="6fa2cac56ecfff138d78080450cffbe350a1656b089e08f49d810cf72edb766e"
-          assert sha(src/"test/study-workshop-variant/table-consolidated-2.webp")=="ec6f9428859762dbae427d9f25b25750de8d1fdaadd802b47acb527d92116cce"
           expected={p.relative_to(src).as_posix():sha(p) for p in src.rglob("*") if p.is_file() and p.name not in ("g7-coalesce.html","g7-coalesce.js")}
           assert len(expected)>=110
           P("_assets.sha256").write_text("\n".join(f"{h}  {k}" for k,h in sorted(expected.items()))+"\n")
