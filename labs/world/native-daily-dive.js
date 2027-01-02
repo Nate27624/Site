@@ -2,7 +2,7 @@
 // artwork is the guide while the dialog is open, not another hidden scene.
 import {initializeDailyDive} from "../../src/ui/daily-deep-dive.js";
 import {createCursorView} from "../../src/player/presentation/cursor-view.js";
-export function mountWorldDailyDive({heading,continuousPointerPresentation=false,frameQueue,location,move,resume,geometry,onOpen,onClose,onOpenRequest,onOpenError,canOpen,reduce,resolveAsset,observeInput=null,eventProfile=null,viewSuspension=false,privateGeometryAuthority=false,admitWorldMove=null,admitStageMove=null,authorizeViewRelease=null,hostInputAllowed=null,hostEventAllowed=null,hostFreshInputAllowed=null,hostInputFloor=null,onViewReadinessChange=null,onViewTerminalHold=null}){
+export function mountWorldDailyDive({heading,continuousPointerPresentation=false,privatePriorityHoverTask=false,frameQueue,location,move,resume,geometry,onOpen,onClose,onOpenRequest,onOpenError,canOpen,reduce,resolveAsset,observeInput=null,eventProfile=null,viewSuspension=false,privateGeometryAuthority=false,admitWorldMove=null,admitStageMove=null,authorizeViewRelease=null,hostInputAllowed=null,hostEventAllowed=null,hostFreshInputAllowed=null,hostInputFloor=null,onViewReadinessChange=null,onViewTerminalHold=null}){
  const stage=document.createElement("div");
  stage.id="world-ui-stage";
  stage.style.cssText="position:absolute;pointer-events:none;z-index:2";
@@ -26,7 +26,7 @@ export function mountWorldDailyDive({heading,continuousPointerPresentation=false
  function resize(){if(ui?.viewSuspension&&!ui.viewSuspension.allows())return;applyGeometry();ui?.reposition();}
  if(!privateGeometryAuthority)resize();
  ui=initializeDailyDive({
-  sceneStage:stage,resolveAsset,
+  sceneStage:stage,resolveAsset,priorityHoverTask:privatePriorityHoverTask,
   createAvatar:()=>createCursorView().querySelector(".pointer-pal"),
   queueFrame:fn=>frameQueue.request(fn),cancelFrame:id=>frameQueue.cancel(id),
   onOpenRequest,onOpenError,canOpen,cacheGuideGeometry:true,observeInput,eventProfile,viewSuspension,privateGeometryAuthority,authorizeCommittedMotion:admitWorldMove,authorizeViewRelease,hostInputAllowed,hostEventAllowed,hostFreshInputAllowed,hostInputFloor,onViewReadinessChange,onViewTerminalHold,onViewResume(){previousTime=null;},

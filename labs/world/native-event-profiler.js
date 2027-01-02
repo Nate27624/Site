@@ -1,7 +1,7 @@
 // Optional bounded event correlation. CPU source durations/RAF/submission only.
 // No draft text, link, coordinates, DOM references, timers, or presentation claims.
 const kinds=new Set(["dailyDive","mailbox","journal"]),actions=new Set(["open","close","toggle"]),modes=new Set(["mouse","touch","keyboard","hover","scene","pointer-exit","game-link","backdrop","escape","api","native","unknown"]);
-const labels=new Set(["guide-open","guide-prewarm","show-modal","position-menu","splash-launch","close-modal","close-cleanup","legacy-notice","draft-refresh","draft-sync","draft-render","mailbox-show","action","library-advance","library-snapshot","compose","gpu-submit"]);
+const labels=new Set(["guide-open","guide-prewarm","hover-priority-task","hover-timer","hover-frame-due","show-modal","position-menu","splash-launch","close-modal","close-cleanup","legacy-notice","draft-refresh","draft-sync","draft-render","mailbox-show","action","library-advance","library-snapshot","compose","gpu-submit"]);
 export function createNativeEventProfiler({now=()=>performance.now(),hidden=()=>false,revision=()=>null,admitted=()=>true,limit=64}={}){
  if(!Number.isSafeInteger(limit)||limit<1||limit>512)throw Error("Invalid event profiler capacity");
  let seq=0,index=0,completed=0,dropped=0,canceled=0,failed=0,invalid=0,rafSerial=0,lastRafAt=null;
