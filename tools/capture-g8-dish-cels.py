@@ -2,7 +2,7 @@
 
 Pinned native build is generated first and independently verified. Instrument
 only its staged copy to expose the existing original paint closure with a
-controlled time. A trusted click must start the original action. The motion
+controlled time. A separate trusted click verifies the original action and retrigger guard; cels use its exact source-local age. The motion
 formula, authored art and original CSS/Canvas compositing are unchanged.
 The generated cels replace, not overlay, the entire localized base crop.
 """
@@ -26,11 +26,12 @@ hook="""  // Test-only capture: no modification to original painter or trusted c
   if(id==='satellite-dish')globalThis.__dishOriginalCapture={
    started:()=>starts.get('dish'),
    step(seconds){
-    if(!starts.has('dish'))throw new Error('Dish action did not start');
-    const t=starts.get('dish')+seconds;
+    // The exact original paint closure only examines age('dish') in
+    // this effect. Isolate that input without unrelated pointer effects.
+    if(!Number.isFinite(seconds)||seconds<0||seconds>2.65)throw new Error('Invalid source phase');
     changed=new Set();
     previous=new Set([part('satellite-dish').sprite,part('dish-receiver').sprite]);
-    paint(t,name=>t-(starts.get(name)??-Infinity));
+    paint(seconds,name=>name==='dish'?seconds:Infinity);
     restoreInactive();
    }
   };
@@ -77,19 +78,6 @@ with sync_playwright() as pw:
   p.wait_for_timeout(34)
   img=Image.open(io.BytesIO(p.screenshot(omit_background=True,**({"clip":css} if clip else {})))).convert("RGBA")
   style.evaluate("e=>e.remove()");return img
- # Browser pointer action through the original DOM, not dispatchEvent.
- hit=p.locator('#kitchen-sprites [data-kitchen-part="satellite-dish"]').bounding_box()
- assert hit
- p.mouse.click(hit["x"]+hit["width"]/2,hit["y"]+hit["height"]/2)
- started=p.evaluate("window.__dishOriginalCapture.started()")
- assert isinstance(started,(int,float)),started
- # Record same trusted click's idle state at age zero. This removes
- # unrelated hover/pointer CSS state changes from the dish paint delta;
- # all actual animation phases are compared to this exact clicked baseline.
- p.mouse.move(0,0)
- p.wait_for_timeout(100)
- p.evaluate("window.__dishOriginalCapture.step(0)")
- print("phase-zero dish DOM",p.evaluate("""()=>[...document.querySelectorAll(\'#kitchen-sprites [data-kitchen-part="satellite-dish"],#kitchen-sprites [data-kitchen-part="dish-receiver"],#kitchen-sprites [data-motion="satellite-dish"]\')].map(e=>({tag:e.tagName,style:e.getAttribute("style"),box:e.getBoundingClientRect().toJSON(),alpha:e.tagName==="CANVAS"?e.getContext("2d").getImageData(0,0,e.width,e.height).data.filter((v,i)=>i%4===3&&v>0).length:null}))"""))
  before1=capture("base-1")
  before2=capture("base-2")
  before3=capture("base-3")
@@ -144,15 +132,18 @@ with sync_playwright() as pw:
   records.append({"frame":i,"seconds":seconds,"localDiff":diff,"rgbaSHA256":sha(sample.tobytes())})
   cells.append(sample)
  assert sum(c.tobytes()!=canonical.tobytes() for c in cells)>70
- # Native original retrigger guard: a second real click while active cannot
- # replace starts timestamp; once actual 2.65s clock passes it can.
+ # Independently exercise trusted original pointer action after source
+ # capture. No input-side scenery drift enters the isolated authored cels.
+ hit=p.locator('#kitchen-sprites [data-kitchen-part="satellite-dish"]').bounding_box()
+ assert hit
+ assert p.evaluate("window.__dishOriginalCapture.started()===undefined")
  p.mouse.click(hit["x"]+hit["width"]/2,hit["y"]+hit["height"]/2)
- # Source uses wall-clock performance.now(), not stepped capture time, and
- # rendering captures themselves took wall time. Verify guard separately
- # with two immediate trusted clicks on an independent action.
- s1=p.evaluate("window.__dishOriginalCapture.started()")
+ started=p.evaluate("window.__dishOriginalCapture.started()");assert isinstance(started,(int,float)),started
  p.mouse.click(hit["x"]+hit["width"]/2,hit["y"]+hit["height"]/2)
- s2=p.evaluate("window.__dishOriginalCapture.started()");assert s1==s2
+ assert p.evaluate("window.__dishOriginalCapture.started()")==started
+ p.wait_for_timeout(2700)
+ p.mouse.click(hit["x"]+hit["width"]/2,hit["y"]+hit["height"]/2)
+ assert p.evaluate("window.__dishOriginalCapture.started()")>started+2.65
  b.close()
  server.shutdown();server.server_close()
 # Lossless compact atlas using RGBA with exact RGB underneath alpha. Add
