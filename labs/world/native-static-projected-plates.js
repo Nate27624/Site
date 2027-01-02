@@ -1,6 +1,7 @@
 // Optional source-only projected immutable plate ownership. No renderer entry
 // uses it yet. Preserve original slots, source math and one GPU atlas/clock.
 import {NATIVE_PLATES,NATIVE_ASSET_ALIASES,C75_MANIFEST_SHA} from "./native-asset-contract.js";
+import {COFFEE_COMPOSED_TABLE_PLATE_ROW} from "./native-coffee-table-composed-source.js";
 import {COMPOSED_TABLE_PLATE_ROW} from "./native-study-workshop-table.js";
 import {createViewportPlateCache,viewportPlateBounds} from "./viewport-plate-cache.js";
 import {plateSubrects} from "./plate-subrect.js";
@@ -107,7 +108,7 @@ export function transformProjectedStaticCommands(commands,plan,maxCommands){
 // verifies bytes independently before decoding, with no retained byte/bitmap
 // cache. Browser decoding can finish after cancel; close that stale image.
 const defaultSHA=async b=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",b)),x=>x.toString(16).padStart(2,"0")).join("");
-export async function createVerifiedPlateAcquirer({manifestBytes,fetchBytes,decode=(b,path)=>createImageBitmap(new Blob([b],{type:"image/webp"}),{premultiplyAlpha:"premultiply",colorSpaceConversion:"default"}),sha=defaultSHA,hidden=()=>false,privateRackVariant=false,privateStudyBooksVariant=false,privateWorkshopVariant=false}){
+export async function createVerifiedPlateAcquirer({manifestBytes,fetchBytes,decode=(b,path)=>createImageBitmap(new Blob([b],{type:"image/webp"}),{premultiplyAlpha:"premultiply",colorSpaceConversion:"default"}),sha=defaultSHA,hidden=()=>false,privateRackVariant=false,privateStudyBooksVariant=false,privateWorkshopVariant=false,privateTableLightVariant=false}){
  require(typeof fetchBytes==="function"&&typeof decode==="function"&&typeof sha==="function"&&!hidden(),"missing or hidden source acquisition");
  require(await sha(manifestBytes)===C75_MANIFEST_SHA&&!hidden(),"exact frozen manifest drift");
  const m=JSON.parse(new TextDecoder().decode(manifestBytes));require(m.files.length===83,"canonical art count");
@@ -116,7 +117,8 @@ export async function createVerifiedPlateAcquirer({manifestBytes,fetchBytes,deco
  if(privateRackVariant){const base=rows.get("table-consolidated-2");require(base?.sha256==="7ce457cd2820383513842c34cdf34fd3faf6e18e0c05f60f4d81394563efd425"&&eq(base.dimensions,[1793,957]),"exact canonical rack predecessor");rows.set("table-consolidated-2",F({...base,destination:"test/rack-variant/table-consolidated-2.webp",bytes:594260,sha256:"2249e092ca03b3de40c211508702c6f277846f5b69393fd2e7d59d6d130fa46c"}));}
  if(privateStudyBooksVariant||privateWorkshopVariant){
   const base=rows.get("table-consolidated-2");require(privateRackVariant&&base?.sha256==="2249e092ca03b3de40c211508702c6f277846f5b69393fd2e7d59d6d130fa46c","exact original rack predecessor");
-  const row=privateStudyBooksVariant&&privateWorkshopVariant?COMPOSED_TABLE_PLATE_ROW:privateStudyBooksVariant?{destination:"test/study-variant/table-consolidated-2.webp",bytes:585058,sha256:"0175ddc75687ef1499a4052f54c63860fe11fbdef8e15fd8be2b3c6f63841682"}:{destination:"test/workshop-variant/table-consolidated-2.webp",bytes:593876,sha256:"7f7156fd2b262a6fdb94b1f9ed2ae75976d51c97d783849050c4fba4731e2ba7"};
+  require(!privateTableLightVariant||privateStudyBooksVariant&&privateWorkshopVariant,"exact final coffee table composition");
+  const row=privateTableLightVariant?COFFEE_COMPOSED_TABLE_PLATE_ROW:privateStudyBooksVariant&&privateWorkshopVariant?COMPOSED_TABLE_PLATE_ROW:privateStudyBooksVariant?{destination:"test/study-variant/table-consolidated-2.webp",bytes:585058,sha256:"0175ddc75687ef1499a4052f54c63860fe11fbdef8e15fd8be2b3c6f63841682"}:{destination:"test/workshop-variant/table-consolidated-2.webp",bytes:593876,sha256:"7f7156fd2b262a6fdb94b1f9ed2ae75976d51c97d783849050c4fba4731e2ba7"};
   rows.set("table-consolidated-2",F({...base,...row}));
  }
  return async function acquire(id,{signal}={}){

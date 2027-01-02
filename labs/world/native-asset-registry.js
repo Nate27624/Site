@@ -4,6 +4,8 @@ import {WORKSHOP_CAP} from "./native-workshop-display-scope-gpu.js";
 import {COMPOSED_TABLE_SUFFIX,COMPOSED_TABLE_MAP_ROW,COMPOSED_TABLE_PLATE_ROW,composedWorkshopRow,verifyComposedTableMapPair} from "./native-study-workshop-table.js";
 import {C75_MANIFEST_SHA,MAIL_GLYPH_MANIFEST_SHA,NATIVE_ASSET_ALIASES,PROVIDER_ASSETS,MAIL_GLYPH_KEYS,NATIVE_PLATES} from "./native-asset-contract.js";
 import {PUPPY_SOURCE_CAP,PUPPY_SOURCE_SHA,PUPPY_ALPHA_SHA} from "./native-puppy-lease.js";
+import {TABLE_CONSTELLATION_CAP} from "./native-coffee-table-light.js";
+import {COFFEE_COMPOSED_TABLE_MAP_ROW,COFFEE_COMPOSED_TABLE_PLATE_ROW,COFFEE_COMPOSED_RECEIPT,verifyCoffeeComposedTableMapPair} from "./native-coffee-table-composed-source.js";
 import {SHORE_CAP,SHORE_PINS} from "./native-shore-raster.js";
 const shoreConsumers=new WeakSet();
 export const isVerifiedShoreSource=value=>shoreConsumers.has(value);
@@ -92,7 +94,7 @@ const defaultDecode=(bytes,path)=>{const type=mime(path);fail(type,"Unsupported 
 // Glyph URLs are relative to the separate supplemental root, never c75.
 export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fetchBytes=async(url,{signal})=>{
  const r=await fetch(url,{signal,credentials:"same-origin",cache:"force-cache",redirect:"error"});fail(r.ok,"Asset HTTP "+r.status);return new Uint8Array(await r.arrayBuffer());
-},decode=defaultDecode,hidden=()=>document.hidden,visibilityTarget=globalThis.document,base=globalThis.location?.href,decodeStrategy="eager",measureBoot=false,privateProjectionBorrow=false,privatePackedSkySourceProbe=false,privatePackedSkyBootInventory=false,privatePackedSkyShaderQualification=false,privatePackedSkyRuntime=false,privatePuppyRuntime=false,privateParallelVerifiedFetch=false,privateRackVariant=false,privateShoreRaster=false,privateSelectedRackPlate=false,privateStudyBooksVariant=false,privateWorkshopVariant=false}={}){
+},decode=defaultDecode,hidden=()=>document.hidden,visibilityTarget=globalThis.document,base=globalThis.location?.href,decodeStrategy="eager",measureBoot=false,privateProjectionBorrow=false,privatePackedSkySourceProbe=false,privatePackedSkyBootInventory=false,privatePackedSkyShaderQualification=false,privatePackedSkyRuntime=false,privatePuppyRuntime=false,privateParallelVerifiedFetch=false,privateRackVariant=false,privateShoreRaster=false,privateSelectedRackPlate=false,privateStudyBooksVariant=false,privateWorkshopVariant=false,privateTableLightVariant=false}={}){
  fail(["eager","stream"].includes(decodeStrategy),"Unknown native decode strategy");
  const streaming=decodeStrategy==="stream";
  fail(typeof privatePackedSkySourceProbe==="boolean"&&typeof privatePackedSkyBootInventory==="boolean"&&typeof privatePackedSkyShaderQualification==="boolean"&&typeof privatePackedSkyRuntime==="boolean"&&(!privatePackedSkySourceProbe||!streaming&&decode===defaultDecode&&!privateProjectionBorrow&&!privatePackedSkyBootInventory)&&(!privatePackedSkyBootInventory||!streaming&&decode===defaultDecode&&privateProjectionBorrow)&&(!privatePackedSkyShaderQualification||!streaming&&decode===defaultDecode&&!privateProjectionBorrow&&!privatePackedSkySourceProbe&&!privatePackedSkyBootInventory&&!privatePackedSkyRuntime)&&(!privatePackedSkyRuntime||!streaming&&decode===defaultDecode&&privateProjectionBorrow&&!privatePackedSkySourceProbe&&!privatePackedSkyBootInventory&&!privatePackedSkyShaderQualification),"RAW sky source-only registry mode");
@@ -101,6 +103,7 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
  fail(typeof privateRackVariant==="boolean"&&(!privateRackVariant||privatePuppyRuntime&&privatePackedSkyRuntime&&privateProjectionBorrow&&!streaming),"Exact private clean rack asset scope");
  fail(typeof privateSelectedRackPlate==="boolean"&&(!privateSelectedRackPlate||privateRackVariant&&privateParallelVerifiedFetch&&privatePackedSkyRuntime&&privatePuppyRuntime&&privateProjectionBorrow&&!streaming&&decode===defaultDecode),"Selected rack plate requires exact eager guarded batch");
  fail(typeof privateStudyBooksVariant==="boolean"&&typeof privateWorkshopVariant==="boolean"&&privateStudyBooksVariant===privateWorkshopVariant&&(!privateStudyBooksVariant||privateSelectedRackPlate&&privateRackVariant),"Exact composed table requires both verified source variants and selected plate path");
+ fail(typeof privateTableLightVariant==="boolean"&&(!privateTableLightVariant||privateStudyBooksVariant&&privateWorkshopVariant&&privateSelectedRackPlate&&privateShoreRaster),"Exact final coffee table composition scope");
  fail(typeof privateShoreRaster==="boolean"&&(!privateShoreRaster||privateRackVariant&&privatePuppyRuntime&&privatePackedSkyRuntime&&privateProjectionBorrow&&!streaming),"Exact original shoreline scope");
  const shoreKey=k=>privateShoreRaster&&own(SHORE_PINS,k);
  const rawMode=privatePackedSkySourceProbe||privatePackedSkyBootInventory||privatePackedSkyShaderQualification||privatePackedSkyRuntime;
@@ -151,6 +154,7 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
    if(privatePackedSkyRuntime){
     const fixture=options.fixture,printer=options.capabilities.includes("native-original-printer-raster"),dreams=options.capabilities.includes("native-original-cat-dream-raster"),rack=options.capabilities.includes("native-original-server-rack");
     const shore=options.capabilities.includes(SHORE_CAP),study=options.capabilities.includes(STUDY_CAP),workshop=options.capabilities.includes(WORKSHOP_CAP);fail(shore===privateShoreRaster&&study===privateStudyBooksVariant&&workshop===privateWorkshopVariant,"Exact original shore/composed table capabilities");
+    const table=options.effects?.["coffee-table"];fail(options.capabilities.includes(TABLE_CONSTELLATION_CAP)===privateTableLightVariant,"Exact original table-light capability");if(privateTableLightVariant)fail(table?.maxCommands===48&&["shape",TABLE_CONSTELLATION_CAP].every(k=>table.requires.includes(k)),"Exact original table-light owner capacity");
     const extra=Number(printer)+Number(dreams)+Number(rack)+4*Number(shore)+Number(study)+2*Number(workshop);
     const id="c75-kitchen-observatory-desk-mail-ui-assembly-projected-cat-projected-mug-combined-lounge-original-library-decorative-ambient-original-atlas-ordinary-world-pointer-static-tree-locator-monitor-raster-pilot-persistent-screen-held-typed-wii-source-held-native-pond"+(shore?"-shore-animals":"")+"-original-ambient"+(privatePuppyRuntime?"-puppy-actual":"")+(printer?"-printer-raster":"")+(dreams?"-cat-dream-raster":"")+(rack?"-rack-variant":"")+(study&&workshop?COMPOSED_TABLE_SUFFIX:"");
     fail(plan.mode==="fixture"&&plan.id===id&&plan.inputKeys.filter(k=>NATIVE_ASSET_ALIASES[k].kind==="texture").length===55+Number(privatePuppyRuntime)+4*Number(shore)&&rack===privateRackVariant,"Exact private RAW source scope");
@@ -173,11 +177,12 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
    // put bytes verified under one URL/hash into another URL's cache key.
    const rackMapRow=freeze({destination:"test/rack-variant/world.json",bytes:131934,sha256:"47f0def69892a18a932815cbc95a3f87143fb358b96663e7fad74ce8a80bb879"});
    const rackPlateRow=freeze({destination:"test/rack-variant/table-consolidated-2.webp",bytes:594260,sha256:"2249e092ca03b3de40c211508702c6f277846f5b69393fd2e7d59d6d130fa46c",dimensions:freeze([1793,957])});
-   const finalPlateRow=privateStudyBooksVariant?COMPOSED_TABLE_PLATE_ROW:rackPlateRow;
+   const finalPlateRow=privateTableLightVariant?COFFEE_COMPOSED_TABLE_PLATE_ROW:privateStudyBooksVariant?COMPOSED_TABLE_PLATE_ROW:rackPlateRow;
+   const finalMapRow=privateTableLightVariant?COFFEE_COMPOSED_TABLE_MAP_ROW:COMPOSED_TABLE_MAP_ROW;
    if(privateRackVariant){
     const mapRow=rows.get("test/world.json"),tableRow=rows.get("test/table-consolidated-2.webp");
     fail(mapRow?.sha256==="2e0d8ef969e028270e086a205462d98bf7541941ad2d9bb51c793958a4786aa0"&&tableRow?.sha256==="7ce457cd2820383513842c34cdf34fd3faf6e18e0c05f60f4d81394563efd425"&&tableRow.dimensions?.[0]===1793&&tableRow.dimensions?.[1]===957,"Exact canonical rack predecessors");
-    if(privateSelectedRackPlate){fail(plan.inputKeys.includes("table-consolidated-2")&&plan.inputKeys.includes("worldMap")&&Number.isSafeInteger(tableRow.bytes),"Exact selected clean source inputs");selectedRackSource=freeze({skippedPredecessorBytes:tableRow.bytes,skippedIntermediateBytes:privateStudyBooksVariant?rackPlateRow.bytes:0,selectedBytes:finalPlateRow.bytes,selectedSHA256:finalPlateRow.sha256,selectedPath:finalPlateRow.destination});}
+    if(privateSelectedRackPlate){fail(plan.inputKeys.includes("table-consolidated-2")&&plan.inputKeys.includes("worldMap")&&Number.isSafeInteger(tableRow.bytes),"Exact selected clean source inputs");selectedRackSource=freeze({skippedPredecessorBytes:tableRow.bytes,skippedIntermediateBytes:privateStudyBooksVariant?rackPlateRow.bytes:0,skippedIndependentComposedBytes:privateTableLightVariant?COMPOSED_TABLE_PLATE_ROW.bytes:0,selectedBytes:finalPlateRow.bytes,selectedSHA256:finalPlateRow.sha256,selectedPath:finalPlateRow.destination});}
    }
    const selectedRow=(key,a,glyph)=>a.supplemental?{...glyph.glyphs[key],dimensions:glyph.glyphs[key].size,destination:a.path}:privateSelectedRackPlate&&key==="table-consolidated-2"?finalPlateRow:rows.get(a.path);
    let glyph=null;
@@ -198,7 +203,7 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
      else selected.set(url,{row,root});
     }
     if(privateSelectedRackPlate){
-     for(const row of privateStudyBooksVariant?[rackMapRow,COMPOSED_TABLE_MAP_ROW]:[rackMapRow]){const url=assetURL(stage,row.destination).href;fail(!selected.has(url),"Duplicate selected original map URL");selected.set(url,{row,root:stage});}
+     for(const row of privateStudyBooksVariant?[rackMapRow,finalMapRow]:[rackMapRow]){const url=assetURL(stage,row.destination).href;fail(!selected.has(url),"Duplicate selected original map URL");selected.set(url,{row,root:stage});}
     }
     const queue=[...selected.values()];let index=0,inFlight=0,failed=false,firstFailure=null;
     async function worker(){
@@ -224,7 +229,7 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
    if(privateRackVariant){
     const nextMap=deepFreeze(decodeJSON(await verifyRow(rackMapRow,stage)));
     const {verifyRackMapPair}=await import("./native-server-rack-source.js");gate();verifyRackMapPair(data.worldMap,nextMap);data.worldMap=nextMap;
-    if(privateStudyBooksVariant){const composed=deepFreeze(decodeJSON(await verifyRow(COMPOSED_TABLE_MAP_ROW,stage)));gate();verifyComposedTableMapPair(data.worldMap,composed,{makeStudyBooksMap,verifyWorkshopMapPair});data.worldMap=composed;}
+    if(privateStudyBooksVariant){const composed=deepFreeze(decodeJSON(await verifyRow(finalMapRow,stage)));gate();if(privateTableLightVariant)data.worldMap=deepFreeze(verifyCoffeeComposedTableMapPair(data.worldMap,composed,COFFEE_COMPOSED_RECEIPT,{makeStudyBooksMap,verifyWorkshopMapPair}));else{verifyComposedTableMapPair(data.worldMap,composed,{makeStudyBooksMap,verifyWorkshopMapPair});data.worldMap=composed;}}
     const clean=await verifyRow(finalPlateRow,stage);gate();
     if(!privateSelectedRackPlate)verified.set(assetURL(stage,"test/table-consolidated-2.webp").href,clean);
     else fail(!verified.has(assetURL(stage,"test/table-consolidated-2.webp").href)&&verified.get(assetURL(stage,finalPlateRow.destination).href)===clean&&(!privateStudyBooksVariant||!verified.has(assetURL(stage,rackPlateRow.destination).href)),"Only selected clean plate verified and decoded");
