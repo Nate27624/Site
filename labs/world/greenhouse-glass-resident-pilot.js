@@ -31,10 +31,10 @@ precision highp float;uniform sampler2D uAtlas;uniform ivec4 uBounds0,uBounds1;u
 float cell(ivec2 p,ivec4 b,ivec2 o){ivec2 q=p-b.xy;if(any(lessThan(q,ivec2(0)))||any(greaterThanEqual(q,b.zw)))return 0.;return texelFetch(uAtlas,o+q,0).r;}
 float alphaAt(ivec2 p){return mix(cell(p,uBounds0,uOrigin0),cell(p,uBounds1,uOrigin1),uMix);}
 void main(){vec2 q=uv*vec2(281.,196.)-.5;ivec2 p=ivec2(floor(q));vec2 f=fract(q);float a=mix(mix(alphaAt(p),alphaAt(p+ivec2(1,0)),f.x),mix(alphaAt(p+ivec2(0,1)),alphaAt(p+ivec2(1,1)),f.x),f.y);color=vec4(vec3(1.,248./255.,205./255.)*a,a);}`;
-function makeRaster(gl,atlas){
+function makeRaster(gl,atlas,bitmap=null){
  const shader=(kind,src)=>{const s=gl.createShader(kind);gl.shaderSource(s,src);gl.compileShader(s);need(gl.getShaderParameter(s,gl.COMPILE_STATUS),gl.getShaderInfoLog(s));return s;};
  const p=gl.createProgram(),v=shader(gl.VERTEX_SHADER,vertex),f=shader(gl.FRAGMENT_SHADER,frag);gl.attachShader(p,v);gl.attachShader(p,f);gl.linkProgram(p);gl.deleteShader(v);gl.deleteShader(f);need(gl.getProgramParameter(p,gl.LINK_STATUS),gl.getProgramInfoLog(p));const vao=gl.createVertexArray(),tex=gl.createTexture();
- gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,atlas.width,atlas.height,0,gl.RED,gl.UNSIGNED_BYTE,atlas.pixels);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);for(const k of [gl.TEXTURE_MAG_FILTER,gl.TEXTURE_MIN_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);need(gl.getError()===gl.NO_ERROR,'resident alpha atlas upload');
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);if(bitmap)gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,gl.RED,gl.UNSIGNED_BYTE,bitmap);else gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,atlas.width,atlas.height,0,gl.RED,gl.UNSIGNED_BYTE,atlas.pixels);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);for(const k of [gl.TEXTURE_MAG_FILTER,gl.TEXTURE_MIN_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);need(gl.getError()===gl.NO_ERROR,'resident alpha atlas upload');
  const loc=Object.fromEntries(['uAtlas','uBounds0','uBounds1','uOrigin0','uOrigin1','uMix','uRect','uUv','uSize'].map(k=>[k,gl.getUniformLocation(p,k)]));
  function draw(age,rect,w,h){
   const n=Math.min(atlas.rows.length-1,Math.max(0,age*atlas.fps)),i=Math.floor(n),j=Math.min(i+1,atlas.rows.length-1),a=atlas.rows[i],b=atlas.rows[j],mix=n-i;
@@ -45,7 +45,7 @@ function makeRaster(gl,atlas){
  return {draw,dispose(){gl.deleteTexture(tex);gl.deleteVertexArray(vao);gl.deleteProgram(p);}};
 }
 export async function proveResident(fps,emit=false){
- const atlas=makeAlphaAtlas(fps),c=new OffscreenCanvas(281,196),gl=c.getContext('webgl2',{alpha:true,antialias:false,premultipliedAlpha:true,preserveDrawingBuffer:true}),gpu=makeRaster(gl,atlas),src=sourceCanvas(),out=new Uint8Array(281*196*4),ages=Array.from({length:97},(_,i)=>i/80),rows=[];
+ const atlas=makeAlphaAtlas(fps),c=new OffscreenCanvas(281,196),gl=c.getContext('webgl2',{alpha:true,antialias:false,premultipliedAlpha:true,preserveDrawingBuffer:true});let bitmap=null;if(emit){const ac=new OffscreenCanvas(atlas.width,atlas.height),ag=ac.getContext('2d',{willReadFrequently:true}),rgba=new Uint8ClampedArray(atlas.pixels.length*4);for(let i=0;i<atlas.pixels.length;i++){rgba[i*4]=rgba[i*4+1]=rgba[i*4+2]=atlas.pixels[i];rgba[i*4+3]=255;}ag.putImageData(new ImageData(rgba,atlas.width,atlas.height),0,0);bitmap=await createImageBitmap(await ac.convertToBlob({type:'image/png'}),{premultiplyAlpha:'premultiply',colorSpaceConversion:'default'});}const gpu=makeRaster(gl,atlas,bitmap);bitmap?.close();const src=sourceCanvas(),out=new Uint8Array(281*196*4),ages=Array.from({length:97},(_,i)=>i/80),rows=[];
  for(let i=0;i<193;i++){const f=(i+.371)/193;ages.push(1.2*f);}
  // Additional near-entry and near-exit phases that previously tripped
  // strict source threshold. These are not the generated cel timestamps.

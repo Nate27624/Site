@@ -21,7 +21,7 @@ with sync_playwright() as pw:
    winner=fps;break
  assert winner,"No exact resident source fidelity"
  d=p.evaluate("""async n=>{const m=await import('./greenhouse-glass-resident-pilot.js');return m.proveResident(n,true)}""",winner)
- raw=base64.b64decode(d.pop("raw"));meta=d.pop("table");assert len(raw)==d["pixels"]
+ assert d["error"]==0 and all(r["outside"]==0 and r["mean"]<=1.5 and r["p95"]<=6 for r in d["rows"]),("exact immutable PNG source path mismatch",d["rows"]);raw=base64.b64decode(d.pop("raw"));meta=d.pop("table");assert len(raw)==d["pixels"]
  Image.frombytes("L",tuple(d["size"]),raw).save(out/"glass-alpha.png",optimize=True)
  (out/"glass-alpha.json").write_text(json.dumps({"fps":winner,"size":d["size"],"rows":meta},separators=(",",":"))+"\n")
  for r in out.iterdir():
