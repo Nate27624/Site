@@ -1,7 +1,7 @@
 name: G8 full76 keyboard plus opt-in pass timing actual qualification
 on:
   push:
-    branches: [performance/g8-full76-timing-keyboard-media-witness-jan2]
+    branches: [performance/g8-roof-west-timing-keyboard-witness-jan2]
     paths: ['.github/workflows/g8-full76-timing-keyboard-media.yml', 'tools/qualify-g8-full76-timing-keyboard-media.py', 'tools/stage-g8-full76-timing-keyboard-media.py']
 permissions:
   contents: read
