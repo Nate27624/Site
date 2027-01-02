@@ -79,7 +79,7 @@ export function pondFlightCommands(map,t,state){
 // common engine. This state module does not create competing listeners/RAF.
 export function createPondGpuState(map,mask,bankBox){
  const pond=createWorldPond(mask,bankBox),animals=createPondAnimals();
- let render=null,last=null,revision=0,applied=-1;
+ let render=null,pending=null,last=null,revision=0,applied=-1;
  function ownerAt(point,{earlierOwner=null,modal=false}={}){
   if(modal||earlierOwner)return null;
   if(contains(map.boxes['frog-hit'],point))return 'frog';
@@ -101,16 +101,28 @@ export function createPondGpuState(map,mask,bankBox){
   if(owner==='turtle'){animals.toggle(t,reduced);revision++;return true}
   return false;
  }
- function update({time,visible=true,reduced=false}){
-  if(!visible){render=null;last=null;return null}
+ // Keep original fish integration, pellet/nip and animal state on every
+ // fixed simulation step. The detached IR is generated only when requested
+ // for the latest step, never by running simulation a second time.
+ function advanceState({time,visible=true,reduced=false}){
+  if(!visible){render=pending=last=null;return null}
   if(!Number.isFinite(time))throw Error('Invalid shared time');
-  if(last&&time===last.time&&reduced===last.reduced&&applied===revision)return render;
-  const poses=pond.update(time,{still:reduced}),state=pond.paintState,actors=animals.update(time);
-  // Paint descriptors detached from mutable state. Do not call update twice during render.
-  render=Object.freeze({surface:pondSurfaceCommands(map,time,poses,state,reduced),flight:pondFlightCommands(map,time,state),actors,poses,time,reduced});
-  last={time,reduced};applied=revision;return render;
+  if(last&&time===last.time&&reduced===last.reduced&&applied===revision)return pending;
+  const poses=pond.update(time,{still:reduced}),actors=animals.update(time);
+  pending=Object.freeze({actors,poses,time,reduced});render=null;
+  last={time,reduced};applied=revision;return pending;
  }
- return {ownerAt,activateOwned,activateAccessible,update,snapshot:t=>({pond:pond.snapshot(t),animals:render?.actors??null})};
+ function captureCurrent(){
+  if(!pending)return null;
+  if(applied!==revision)throw Error('Pond input changed before next fixed step');
+  if(!render){
+   const {time,poses,actors,reduced}=pending,state=pond.paintState;
+   render=Object.freeze({surface:pondSurfaceCommands(map,time,poses,state,reduced),flight:pondFlightCommands(map,time,state),actors,poses,time,reduced});
+  }
+  return render;
+ }
+ function update(input){return advanceState(input)?captureCurrent():null;}
+ return {ownerAt,activateOwned,activateAccessible,update,advanceState,captureCurrent,snapshot:t=>({pond:pond.snapshot(t),animals:pending?.actors??null})};
 }
 export function staticShoreSprites(map,actors,size){
  if(actors.turtle.active)throw Error('HOLD native turtle articulation requires exact vector path renderer');
