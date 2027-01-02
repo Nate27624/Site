@@ -1,3 +1,4 @@
+import {createGpuMonitorRaster} from "./native-resident-monitor-raster.js";
 // HELD source-only option: one existing monitor texture, three original
 // monitor crops plus an exact projected CRT subregion. No runtime selects
 // this owner until source integration and independent contextual qualification.
@@ -66,19 +67,19 @@ export function crtAtlasTexel(plan,physicalX,physicalTopY){
  demand(Number.isInteger(physicalX)&&Number.isInteger(physicalTopY)&&physicalX>=x&&physicalX<x+w&&physicalTopY>=y&&physicalTopY<y+h,"CRT sample outside support");
  return [ax+physicalX-x,H-1-ay-(physicalTopY-y)];
 }
-export function createPersistentScreenBatch(gl,image,crtSource,{hidden=()=>false,makeCanvas=(w,h)=>new OffscreenCanvas(w,h),makeProgram,now=()=>performance.now(),cropOnly=false}={}){
+export function createPersistentScreenBatch(gl,image,crtSource,{hidden=()=>false,makeCanvas=(w,h)=>new OffscreenCanvas(w,h),makeProgram,now=()=>performance.now(),cropOnly=false,residentMonitor=false}={}){
  demand(image?.width===771&&image?.height===287&&crtSource?.owns&&typeof makeProgram==="function"&&typeof gl.getError==="function"&&typeof gl.isContextLost==="function","invalid bitmap, source or GL ownership");
- demand(gl.getParameter(gl.MAX_TEXTURE_SIZE)>=W&&typeof cropOnly==="boolean","texture limit or private crop mode");
+ demand(gl.getParameter(gl.MAX_TEXTURE_SIZE)>=W&&typeof cropOnly==="boolean"&&typeof residentMonitor==="boolean"&&(!residentMonitor||cropOnly),"texture limit or private crop mode");
  if(cropOnly)demand(CROP_PIXELS===21979&&monitorRegions.length===3,"Exact original crop support");
  let texture=null,monitorSurface=null,crtSurface=null,monitorState=null,crtState=null,closed=false,pending=null,written=false;
- let monitorProgram=null,crtProgram=null,vao=null,mu=null,cu=null;
+ let monitorProgram=null,crtProgram=null,vao=null,mu=null,cu=null,resident=null;
  let allocations=0,releases=0,monitorPaints=0,crtPaints=0,monitorUploads=0,monitorTransferCalls=0,crtUploads=0,monitorBytes=0,crtBytes=0,attempts=0,commits=0,guards=0,lostChecks=0,failures=0,lastFailure=null,checks=[];
  const stat=()=>{const a=checks.slice().sort((x,y)=>x-y),at=p=>a[Math.max(0,Math.ceil(a.length*p)-1)]??0;return {samples:a.length,p50:at(.5),p95:at(.95),p99:at(.99),max:a.at(-1)??0};};
  const source=createMonitorMotion(image,{makeCanvas(w,h){demand(!monitorSurface&&w===W&&h===H&&!hidden(),"monitor source cap");const c=makeCanvas(w,h);if(c?.width!==w||c.height!==h){if(c)c.width=c.height=1;throw Error("monitor source dimensions");}return monitorSurface=c;}});
  function clearSurfaces(){if(monitorSurface){source.release();monitorSurface=null;}if(crtSurface){crtSurface.width=crtSurface.height=1;crtSurface=null;}}
- function releaseTexture(){if(texture){gl.deleteTexture(texture);texture=null;releases++;}}
+ function releaseTexture(){if(texture){resident?.detach();gl.deleteTexture(texture);texture=null;releases++;}}
  function park(){releaseTexture();clearSurfaces();monitorState=crtState=pending=null;written=false;}
- function dispose(){if(closed)return;park();if(vao)gl.deleteVertexArray(vao);if(monitorProgram)gl.deleteProgram(monitorProgram);if(crtProgram)gl.deleteProgram(crtProgram);vao=monitorProgram=crtProgram=null;closed=true;}
+ function dispose(){if(closed)return;park();resident?.dispose();resident=null;if(vao)gl.deleteVertexArray(vao);if(monitorProgram)gl.deleteProgram(monitorProgram);if(crtProgram)gl.deleteProgram(crtProgram);vao=monitorProgram=crtProgram=null;closed=true;}
  function guard(phase,readError=true){
   const began=now();try{lostChecks++;demand(!gl.isContextLost(),"GL context lost "+phase);
    if(readError){guards++;const code=gl.getError();demand(code===gl.NO_ERROR,"GL error 0x"+code.toString(16)+" "+phase);lostChecks++;demand(!gl.isContextLost(),"GL context lost "+phase);}
@@ -89,7 +90,7 @@ export function createPersistentScreenBatch(gl,image,crtSource,{hidden=()=>false
   monitorProgram=makeProgram(gl,NATIVE_TARGET_VERTEX,NATIVE_TARGET_FRAGMENT);crtProgram=makeProgram(gl,CRT_ATLAS_VERTEX,CRT_ATLAS_FRAGMENT);vao=gl.createVertexArray();demand(monitorProgram&&crtProgram&&vao,"screen sampler allocation");
   mu=uniforms(monitorProgram,["uSize","uOrigin","uDx","uDy","uParentOrigin","uParentDx","uParentDy","uTarget","uSource","uTargetSize","uAlpha","uParentClip"]);
   cu=uniforms(crtProgram,["uSize","uOrigin","uExtent","uStart","uAtlas","uHeight","uTexture"]);
-  gl.useProgram(monitorProgram);gl.uniform1i(mu.uTarget,0);gl.useProgram(crtProgram);gl.uniform1i(cu.uTexture,0);
+  gl.useProgram(monitorProgram);gl.uniform1i(mu.uTarget,0);gl.useProgram(crtProgram);gl.uniform1i(cu.uTexture,0);if(residentMonitor)resident=createGpuMonitorRaster(gl,image);
  }catch(e){dispose();throw e;}
  function allocate(){
   texture=gl.createTexture();demand(texture,"GL screen allocation");
@@ -114,7 +115,7 @@ export function createPersistentScreenBatch(gl,image,crtSource,{hidden=()=>false
   const monitorDirty=!!mon&&(!texture||!monitorState||monitorState.revision!==mon.revision);
   const crtDirty=!!crt&&(!texture||!crtState||!same(crtState.key,crtKey)||!crtSurface);
   const crtWrite=!!crt&&(crtDirty||!cropOnly&&monitorDirty);
-  const token=Object.freeze({mon,crt,plan,crtKey,monitorDirty,crtDirty,crtWrite,dirty:monitorDirty||crtWrite,bytes:(monitorDirty?(cropOnly?CROP_BYTES:MONITOR_BYTES):0)+(crtWrite?plan.bytes:0)});
+  const token=Object.freeze({mon,crt,plan,crtKey,monitorDirty,crtDirty,crtWrite,dirty:monitorDirty||crtWrite,bytes:(monitorDirty&&!residentMonitor?(cropOnly?CROP_BYTES:MONITOR_BYTES):0)+(crtWrite?plan.bytes:0)});
   pending=token;written=false;return token;
  }
  function writePlan(token,beforeTransfer=()=>{}){
@@ -125,17 +126,17 @@ export function createPersistentScreenBatch(gl,image,crtSource,{hidden=()=>false
    if(dirty){
     stage="GL allocation";if(!texture)allocate();
     stage="source paint";
-    if(monitorDirty){source.activate(mon.rasterPose.activation);source.update(mon.rasterPose.t,false);demand(monitorSurface?.width===W&&monitorSurface.height===H,"monitor source invalid");}
+    if(monitorDirty&&!residentMonitor){source.activate(mon.rasterPose.activation);source.update(mon.rasterPose.t,false);demand(monitorSurface?.width===W&&monitorSurface.height===H,"monitor source invalid");}
     if(crtDirty){
      const [,,w,h]=plan.rect;if(!crtSurface)crtSurface=makeCanvas(w,h);else if(crtSurface.width!==w||crtSurface.height!==h){crtSurface.width=w;crtSurface.height=h;}
      demand(crtSurface?.width===w&&crtSurface.height===h,"CRT source dimensions");
      const g=crtSurface.getContext("2d",{alpha:true,colorSpace:"srgb"});demand(g&&typeof g.reset==="function","CRT source context");
      g.reset();g.setTransform(plan.local[0],0,0,plan.local[1],plan.local[2],plan.local[3]);crtSource.paint(g,crt);
     }
-    demand(!hidden(),"hidden before transfer");stage="GL upload";beforeTransfer();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);
+    demand(!hidden(),"hidden before transfer");stage="GL upload";beforeTransfer();if(monitorDirty&&residentMonitor){stage="resident monitor raster";demand(resident.render(texture,mon.rasterPose.t,mon.rasterPose.activation),"resident source raster rejected");stage="GL upload";}gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);
     try{
      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
-     if(monitorDirty){
+     if(monitorDirty&&!residentMonitor){
       if(cropOnly){
        // Proven actual WebGL2 flipped TexImageSource addressing: skipRows is
        // measured in flipped rows. The CRT reservation is disjoint from all
@@ -162,7 +163,7 @@ export function createPersistentScreenBatch(gl,image,crtSource,{hidden=()=>false
   demand(!closed&&token===pending&&written,"unverified pending screen commit");
   const {mon,crt,plan,crtKey,monitorDirty,crtDirty,crtWrite,dirty}=token;
   // Only pure metadata/counter publication after the shared guard.
-  if(monitorDirty){monitorPaints++;monitorUploads++;monitorTransferCalls+=cropOnly?3:1;monitorBytes+=cropOnly?CROP_BYTES:MONITOR_BYTES;}
+  if(monitorDirty){monitorPaints++;if(!residentMonitor){monitorUploads++;monitorTransferCalls+=cropOnly?3:1;monitorBytes+=cropOnly?CROP_BYTES:MONITOR_BYTES;}}
   if(crtDirty)crtPaints++;
   if(crtWrite){crtUploads++;crtBytes+=plan.bytes;}
   monitorState=mon;crtState=crt?{key:crtKey,command:crt,plan}:null;if(dirty)commits++;pending=null;written=false;
@@ -191,5 +192,5 @@ export function createPersistentScreenBatch(gl,image,crtSource,{hidden=()=>false
   bind(crtProgram);const [x,y,w,h]=crtState.plan.rect,[ax,ay]=crtState.plan.atlas;
   gl.uniform2f(cu.uSize,width,height);gl.uniform2f(cu.uOrigin,x,y);gl.uniform2f(cu.uExtent,w,h);gl.uniform2i(cu.uStart,x,y);gl.uniform2i(cu.uAtlas,ax,ay);gl.uniform1i(cu.uHeight,height);gl.drawArrays(gl.TRIANGLES,0,6);
  }
- return Object.freeze({prepare,planFrame,writePlan,readyPlan,commitPlan,abortPlan,guardBatch:guard,sampleMonitor,sampleCRT,park,dispose,snapshot:()=>({textureCount:texture?1:0,allocatedPixels:texture?MONITOR_PIXELS:0,monitorSourcePixels:monitorSurface?MONITOR_PIXELS:0,crtSourcePixels:crtSurface?crtSurface.width*crtSurface.height:0,monitorRevision:pending?null:monitorState?.revision??null,crtSerial:pending?null:crtState?.command.state.serial??null,allocations,releases,monitorPaints,crtPaints,monitorUploads,monitorTransferCalls,crtUploads,monitorBytes,crtBytes,cropOnly,attempts,commits,guards,lostChecks,failures,lastFailure,cpuGuardCheckMs:stat(),qualified:false})});
+ return Object.freeze({prepare,planFrame,writePlan,readyPlan,commitPlan,abortPlan,guardBatch:guard,sampleMonitor,sampleCRT,park,dispose,snapshot:()=>({textureCount:texture?1:0,allocatedPixels:texture?MONITOR_PIXELS:0,monitorSourcePixels:monitorSurface?MONITOR_PIXELS:0,crtSourcePixels:crtSurface?crtSurface.width*crtSurface.height:0,monitorRevision:pending?null:monitorState?.revision??null,crtSerial:pending?null:crtState?.command.state.serial??null,allocations,releases,monitorPaints,crtPaints,monitorUploads,monitorTransferCalls,crtUploads,monitorBytes,crtBytes,cropOnly,residentMonitor:resident?.snapshot()??null,attempts,commits,guards,lostChecks,failures,lastFailure,cpuGuardCheckMs:stat(),qualified:false})});
 }
