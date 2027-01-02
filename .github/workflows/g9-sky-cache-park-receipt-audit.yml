@@ -1,0 +1,32 @@
+name: Read exact native sky cache park receipts
+on:
+  push:
+    branches: [performance/g9-sky-cache-native-park-receipt-audit-jan2]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    steps:
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18458332574/zip" -o exact.zip
+          python - <<'PY'
+          import hashlib,pathlib,zipfile,json
+          p=pathlib.Path("exact.zip");assert hashlib.sha256(p.read_bytes()).hexdigest()=="08e9d877073314a63d5325c08405f64130e308aee2cdf54f385fc904868ba3f5"
+          with zipfile.ZipFile(p) as z:
+              for n in z.namelist():
+                  if n.endswith("bridge-events.json"):
+                      events=json.loads(z.read(n));park=[e for e in events if e["kind"]=="sky-park"]
+                      for e in park:
+                          q=e["sky"].get("opaqueCache");earlier=[r for r in events if r["ordinal"]==e["ordinal"] and r["kind"]=="ready" and r["epoch"]<e["epoch"]]
+                          later=[r for r in events if r["ordinal"]==e["ordinal"] and r["kind"]=="ready" and r["epoch"]>e["epoch"]]
+                          if q:
+                              print("PARK",json.dumps({"file":n,"epoch":e["epoch"],"tab":e["ordinal"],"hidden":e["hidden"],"cache":q,"before":earlier[-1]["profile"]["sky"]["opaqueCache"] if earlier else None,"after":later[0]["profile"]["sky"]["opaqueCache"] if later else None}))
+                  if n.endswith("report.json"):
+                      d=json.loads(z.read(n));print("REPORT",n,{"pass":d["pass"],"failure":d.get("failure"),"loaded":len(d["loaded"]),"visits":len(d["visits"])})
+          PY
