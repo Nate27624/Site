@@ -1,0 +1,94 @@
+name: Full70 original copper flywheel exact contextual qualification
+on:
+  push:
+    branches: [performance/g8-gear-full70-jan2]
+    paths: [.github/workflows/g8-gear-full70-proof.yml, tools/stage-g8-gear-full70-proof.py, tools/qualify-g8-gear-full70.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {path: base, ref: 7d6b1e1d9a2af714bfc9366cc9c308e4805f302f, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {path: patch, ref: 4a367796e1068f6583742a725f5238a834fa59d4, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Same exact sealed assets, exact integrated source, test-only instrumentation
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C base rev-parse HEAD)" = 7d6b1e1d9a2af714bfc9366cc9c308e4805f302f
+          test "$(git -C base rev-parse HEAD^{tree})" = b60481ea8e1283897f8271f7313fb06e7ad23a67
+          test "$(git -C patch rev-parse HEAD)" = 4a367796e1068f6583742a725f5238a834fa59d4
+          test "$(git -C patch rev-parse HEAD^{tree})" = 02210628c12e9d179901b4cc37931862569bf672
+          (cd base && npm ci --ignore-scripts)
+          (cd patch && npm ci --ignore-scripts && find labs/world -maxdepth 1 -name '*.js' -print0 | xargs -0 -n1 node --check)
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18446846460/zip" -o full67.zip
+          python - <<'PY'
+          import hashlib,pathlib,shutil,zipfile
+          P=pathlib.Path;sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          assert sha(P("full67.zip"))=="b623c49260423e1048b0ec8dfc24c71ed5e55e854639f6adad01d36b3ef294dc"
+          with zipfile.ZipFile("full67.zip") as z:
+              assert all(not P(n).is_absolute() and ".." not in P(n).parts for n in z.namelist());z.extractall("_exact")
+          src=P("_exact/patch")
+          assert sha(src/"test/study-workshop-variant/world.json")=="6fa2cac56ecfff138d78080450cffbe350a1656b089e08f49d810cf72edb766e"
+          assert sha(src/"test/study-workshop-variant/table-consolidated-2.webp")=="ec6f9428859762dbae427d9f25b25750de8d1fdaadd802b47acb527d92116cce"
+          expected={p.relative_to(src).as_posix():sha(p) for p in src.rglob("*") if p.is_file() and p.name not in ("g7-coalesce.html","g7-coalesce.js")}
+          assert len(expected)>=110
+          P("_assets.sha256").write_text("\n".join(f"{h}  {k}" for k,h in sorted(expected.items()))+"\n")
+          for a in ("base","patch"):
+              d=P("_ab")/a;shutil.copytree(src,d);(d/"test/g7-coalesce.js").unlink()
+              (d/"test/g7-coalesce.html").write_text(P(a,"labs/world/native-packed-sky-regression-normal.html").read_text().replace("native-packed-sky-regression-normal-entry.js","g7-coalesce.js"))
+              assert expected=={p.relative_to(d).as_posix():sha(p) for p in d.rglob("*") if p.is_file() and p.name not in ("g7-coalesce.html","g7-coalesce.js")}
+          print("Identical exact full67 asset stage",len(expected),sha(P("_assets.sha256")))
+          PY
+          python -m pip install -r harness/requirements-dev.txt
+          python patch/tools/stage-g8-lab-gear-composed.py patch/labs/world/art/optional-lab-gear _ab/patch/test/study-workshop-variant patch/labs/world/art/optional-server-rack/table-consolidated-2.webp _ab/patch/test/gear-variant
+          python - <<'PY'
+          import hashlib,pathlib
+          p=pathlib.Path('_ab/patch/test/gear-variant/world.json');assert hashlib.sha256(p.read_bytes()).hexdigest()=='3ef88259cdd55f641e26a4552e2da99da017f1236301aa6125273835feac2183'
+          PY
+          for arm in base patch; do
+            (
+              cd "$arm"
+              COMMIT=$(git rev-parse HEAD);TREE=$(git rev-parse HEAD^{tree})
+              python ../harness/tools/stage-g8-gear-full70-proof.py
+              node_modules/.bin/esbuild labs/world/.g7-coalesce-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__="\"$COMMIT\"" --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile="../_ab/$arm/test/g7-coalesce.js"
+            )
+          done
+      - uses: actions/upload-artifact@v4
+        with: {name: exact-full70-gear-ab, path: _ab/, if-no-files-found: error}
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/download-artifact@v4
+        with: {name: exact-full70-gear-ab, path: _ab/}
+      - shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g8-gear-full70.py _ab _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "enhanced-full70-gear-${{ runner.os }}", path: _evidence/, if-no-files-found: warn}
