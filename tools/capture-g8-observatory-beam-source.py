@@ -44,23 +44,37 @@ with sync_playwright() as pw:
  # Beam is first member within house-3 so the clean later members are
  # composited AFTER the restored source, never underneath the source.
  box=extent(ImageChops.difference(before,after));print("difference",box,flush=True)
- # Full registered bounds contain every phase. Replace exclusively within
- # this box, including any alternate-phase baked beam pixels.
+ # Conservatively bound every authored phase from the literal painter:
+ # shaft + top halo + every possible star, plus bottom r27 halo. The
+ # native source canvas is clipped at h137; include two device pixels
+ # for CSS and GPU filtering. Preserve all unrelated canonical pixels.
  x,y,w,h=data["box"];sx,sy=data["stage"][:2]
  import math
- region=[math.floor((x+sx)*1.5),math.floor((y+sy)*1.5),math.ceil((x+sx+w)*1.5),math.ceil((y+sy+h)*1.5)]
- l,t,r,d=region;reg=[l-258,t-205,r-258,d-205]
- assert box and l<=box[0]<box[2]<=r and t<=box[1]<box[3]<=d,(box,region)
- canonical=Image.open(rack).convert("RGBA");native=before.crop(tuple(region));clean=after.crop(tuple(region));old=canonical.crop(tuple(reg))
+ l,t,r,d=1131,373,1214,573
+ region=[l,t,r,d];reg=[l-258,t-205,r-258,d-205]
+ canonical=Image.open(rack).convert("RGBA");native=before.crop(tuple(region));clean=after.crop(tuple(region));old=canonical.crop(tuple(reg));patch=old.copy()
  assert canonical.size==(956,650)
- # Measure local original mismatch and exact equality outside registered support.
- diff=ImageChops.difference(old,native);peak=max(v[1] for v in diff.getextrema());mismatch=sum(a!=b for a,b in zip(old.getdata(),native.getdata()))
- clean_bytes=io.BytesIO();clean.save(clean_bytes,format="PNG");emit("beam-clean-patch.png",clean_bytes.getvalue())
- for name,img in (("beam-native-reference.png",native),("beam-native-original.png",old)):
+ mask=Image.new("L",(r-l,d-t))
+ def supported(xx,yy):
+  # Map device pixel center to the original local canvas. Two device
+  # pixels' margin, conservative authored full-phase support.
+  X=(xx+.5)/1.5-(x+sx);Y=(yy+.5)/1.5-(y+sy)
+  return (29<=X<=55 and 5<=Y<=112) or (20<=X<=64 and 12<=Y<=112) or ((X-42)**2+(Y-110)**2<=29**2) or ((X-42)**2+(Y-13)**2<=10**2) or ((X-42)**2+(Y-17)**2<=11**2)
+ changed=0;outside_current=0;mismatch=0;peak=0
+ for yy in range(d-t):
+  for xx in range(r-l):
+   before_px=native.getpixel((xx,yy));clean_px=clean.getpixel((xx,yy));prior=old.getpixel((xx,yy))
+   allow=supported(l+xx,t+yy)
+   if before_px!=clean_px:assert allow,("source contribution outside analytic support",xx,yy)
+   if not allow:continue
+   mask.putpixel((xx,yy),255);patch.putpixel((xx,yy),clean_px);changed+=prior!=clean_px
+   delta=max(abs(a-b) for a,b in zip(before_px,prior));mismatch+=delta>0;peak=max(peak,delta)
+   outside_current+=prior!=clean_px and before_px==clean_px
+ for name,img in (("beam-clean-patch.png",patch),("beam-clean-mask.png",mask),("beam-native-reference.png",native),("beam-native-clean.png",clean),("beam-native-original.png",old)):
   buf=io.BytesIO();img.save(buf,format="PNG");emit(name,buf.getvalue())
- canonical.paste(clean,tuple(reg[:2]));dest=out/"house-3.webp";canonical.save(dest,lossless=True,method=2,exact=True);check=Image.open(dest).convert("RGBA");assert check.tobytes()==canonical.tobytes()
+ canonical.paste(patch,tuple(reg[:2]));dest=out/"house-3.webp";canonical.save(dest,lossless=True,method=2,exact=True);check=Image.open(dest).convert("RGBA");assert check.tobytes()==canonical.tobytes()
  d=ImageChops.difference(Image.open(rack).convert("RGBA"),check);d.paste((0,0,0,0),tuple(reg));assert not extent(d)
- report={"registration":data,"sourceContribution":box,"fullDeviceSupport":region,"plateRect":reg,"canonicalOriginalMismatchPixels":mismatch,"canonicalOriginalPeak":peak,"cleanPlateSha256":sha(dest.read_bytes()),"cleanPlateBytes":dest.stat().st_size}
+ report={"registration":data,"sourceContribution":box,"fullDeviceSupport":region,"plateRect":reg,"canonicalOriginalMismatchPixels":mismatch,"canonicalOriginalPeak":peak,"changedPixels":changed,"changedOutsideCurrentFrame":outside_current,"maskPixels":sum(x==255 for x in mask.getdata()),"cleanPlateSha256":sha(dest.read_bytes()),"cleanPlateBytes":dest.stat().st_size}
  print("REPORT",json.dumps(report),flush=True)
  # At matched clock measure a real trusted click: same timestamp for both
  # baseline and gesture, original visual clock frozen before click.
