@@ -1,0 +1,31 @@
+name: Original projector hit and paint helper contract
+on:
+  push:
+    branches: [performance/g8-observatory-projector-source-jan2]
+    paths: [.github/workflows/g8-projector-source-contract.yml]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          path: native
+          persist-credentials: false
+      - shell: bash
+        run: |
+          set -euo pipefail
+          grep -R -n -E 'staticAtlasLastInteraction|function (star|path|ramp|hitVisual|hitAlpha|hitSprite)|alpha.*(>=|>) *([0-9]+)' native/src | head -n 150 || true
+          python -m pip install pillow==13.0.0
+          python harness/tools/build-star-projector-variant.py harness _projector
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-projector-selected-source
+          path: _projector/
+          if-no-files-found: error
