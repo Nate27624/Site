@@ -1,4 +1,4 @@
-name: Original sakura island and full70 contextual qualification
+name: Original sakura island full70 strict alpha repeat
 on:
   push:
     branches: [performance/g8-sakura-isle-hit-jan2]
