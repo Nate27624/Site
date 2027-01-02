@@ -4,6 +4,7 @@
 import {sleepMarkPose} from "../../src/rooms/lounge/cat-sleep.js";
 import {colorPremultiplied} from "./gpu-native-shapes.js";
 import {createNativeScenePlan} from "./native-scene-order.js";
+import {PROVIDER_ASSETS} from "./native-asset-contract.js";
 const F=Object.freeze,need=(v,m)=>{if(!v)throw Error("Cat dream vector: "+m);};
 const ID="cat-dreams",KEY="effect:"+ID,BOX=F([461,338,48,55]),CAP="native-round-segment-stroke-union",MAX=8;
 const eq=(a,b)=>a?.length===b.length&&a.every((x,i)=>x===b[i]);
@@ -37,9 +38,10 @@ export function catDreamVectorCommands(time,{still=false,petting=false}={}){
  }
  need(out.length<=MAX,"bounded original stroke count");return F(out);
 }
-function binding(){return F({owner:ID,requires:F([CAP]),maxCommands:MAX,assetKeys:F(["worldMap"])});}
+function binding(){return F({owner:ID,requires:F([CAP]),maxCommands:MAX,assetKeys:PROVIDER_ASSETS[ID]});}
 export function extendNativeCatDreamVectorAssembly(base,map){
  need(base.fixture&&base.pointerOwner==="player-room"&&base.typedLoungeGestures&&base.capabilities.includes(CAP)&&base.fixture.excludedSlotKeys.includes(KEY)&&!base.effects[ID]&&eq(map.boxes[ID],BOX),"exact original shared cat owner and painter support required");
+ need(PROVIDER_ASSETS[ID].every(k=>base.fixture.inputKeys.includes(k)),"Original lounge asset inventory already present");
  const selected=new Set([...base.fixture.slotKeys,KEY]),full=createNativeScenePlan(map),keys=full.filter(s=>selected.has(s.key)).map(s=>s.key),i=keys.indexOf(KEY);
  need(keys[i-1]==="effect:cat","sleep marks must follow cat painter");
  let playerState=null;
