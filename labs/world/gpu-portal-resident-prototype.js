@@ -7,7 +7,7 @@ const VERT=`#version 300 es
 void main(){vec2 p=gl_VertexID==0?vec2(-1,-1):gl_VertexID==1?vec2(3,-1):vec2(-1,3);gl_Position=vec4(p,0,1);}
 `;
 const FRAG=`#version 300 es
-precision highp float;
+precision highp float;precision highp int;
 uniform sampler2D uMask;uniform float uTime,uPull;uniform vec4 uStars[74];uniform highp uvec3 uStarTileMasks[105];out vec4 outColor;
 const float PI=3.141592653589793,TAU=6.283185307179586;
 vec3 rgb(float r,float g,float b){return vec3(r,g,b)/255.;}
@@ -35,6 +35,17 @@ float spiralDistance(vec2 p,float phase){
  float a=seedDistance(p,phase,theta/8.1);
  return min(a,min(seedDistance(p,phase,(theta+TAU)/8.1),seedDistance(p,phase,(theta-TAU)/8.1)));
 }
+// WebGL2 GLSL ES 3.00 lacks the later findLSB builtin. Exact 32-bit
+// unsigned binary search selects the same next original star index.
+int lowestSetBit(uint x){
+ int i=0;
+ if((x&65535u)==0u){i+=16;x=x>>16u;}
+ if((x&255u)==0u){i+=8;x=x>>8u;}
+ if((x&15u)==0u){i+=4;x=x>>4u;}
+ if((x&3u)==0u){i+=2;x=x>>2u;}
+ if((x&1u)==0u)i++;
+ return i;
+}
 float tint(float r){float q=r/38.;return q<=.7?1.:q<=.91?mix(1.,1./3.,(q-.7)/.21):max(0.,(1.-q)/(1.-.91)/3.);}
 void main(){
  ivec2 pixel=ivec2(gl_FragCoord.xy);float mask=texelFetch(uMask,pixel,0).a;if(mask<=0.){outColor=vec4(0);return;}
@@ -51,7 +62,7 @@ void main(){
   uint bits=tileMasks[group];
   for(int j=0;j<32;j++){
    if(bits==0u)break;
-   int i=group*32+findLSB(bits);bits=bits&(bits-1u);
+   int i=group*32+lowestSetBit(bits);bits=bits&(bits-1u);
    vec4 star=uStars[i];float d=length(p-star.xy);
    float a=star.w*cov(d,star.z);c+=rgb(187.,234.,255.)*a;alpha+=a;
   }
