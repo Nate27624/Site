@@ -1,4 +1,4 @@
-name: Publish isolated combined GPU Windows test
+name: Publish isolated history-fixed G6 Windows test
 on:
   push:
     branches: [main]
@@ -18,41 +18,37 @@ jobs:
     timeout-minutes: 20
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}g5/
+      url: ${{ steps.deployment.outputs.page_url }}g6/
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 3
+          fetch-depth: 2
           persist-credentials: false
           path: production
-      - name: Verify forward-only publication metadata
+      - name: Verify only approved forward publication metadata
         shell: bash
         run: |
           set -euo pipefail
           test "$(git -C production rev-parse HEAD)" = "${{ github.sha }}"
-          test "$(git -C production rev-parse HEAD^)" = f4be1279eba866191a4676661f886b35c17682dd
-          test "$(git -C production rev-parse HEAD^^)" = a7156a0d52b21fa364c024904bf88da05d97da39
-          test "$(git -C production rev-parse 'HEAD^^{tree}')" = 766ac473c3c971f7da1b793739c45a5bdca68bc7
-          test "$(git -C production rev-parse 'HEAD^^^{tree}')" = f5773349478bbefdf925be0d32c955d58eb880e0
-          test "$(git -C production rev-parse HEAD^:.github/workflows/publish-beta-preview.yml)" = 951f66bf428e21db4f1b47e5898b791f7333e9c1
-          test "$(git -C production rev-parse HEAD^^:.github/workflows/publish-beta-preview.yml)" = 1594309c2775f36f9cce4a1bb7240bcb6cf5b51f
+          test "$(git -C production rev-parse HEAD^)" = a196220905a3ef50e2411236677afc623d960bd8
+          test "$(git -C production rev-parse HEAD^:.github/workflows/publish-beta-preview.yml)" = 8d80ae5272ecdbd22c6cf9b0848df6fa2adc3e27
           test "$(git -C production diff --name-only HEAD^ HEAD)" = .github/workflows/publish-beta-preview.yml
           test "$(git -C production ls-remote origin refs/heads/main | cut -f1)" = "${{ github.sha }}"
-          test "$(git -C production ls-remote origin refs/heads/pages/frozen-20261231-2042 | cut -f1)" = 9f3174966daa6290535dde5e74b1f6332a686b07
+          test "$(git -C production ls-remote origin refs/heads/pages/frozen-20270101-2142 | cut -f1)" = 947f00598eedf1cfc33cb8e3f32f1b75371b4bcc
       - uses: actions/checkout@v4
         with:
-          ref: a44177cacc98e0a7178b5526aacf3c88cf4d0b16
+          ref: cea19f6e11f5020fd327efc1ee6e28eb26473677
           path: test-source
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 9f3174966daa6290535dde5e74b1f6332a686b07
+          ref: 947f00598eedf1cfc33cb8e3f32f1b75371b4bcc
           path: frozen-public
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 7fa43a2ebb6924b3ff357df92d234a3cacb09049
-          fetch-depth: 2
+          ref: 607ee5a03b0454346e5adce69d3cf59b968f63d5
+          fetch-depth: 0
           path: candidate-source
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -61,53 +57,63 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Rebuild exact reviewed normal candidate from checkout
+      - name: Exact already-tested G6 private normal artifact, not a new build
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           umask 022
-          test "$(git -C test-source rev-parse HEAD)" = a44177cacc98e0a7178b5526aacf3c88cf4d0b16
-          test "$(git -C test-source rev-parse HEAD^{tree})" = cf212f2aaeabc9d5c5b0fe5619709392a7d5554e
-          test "$(git -C test-source rev-parse HEAD:tools/stage_g5_typed53_additive_dryrun.py)" = ec90c3dce9feeb6def8eecafccd126b461569380
-          test "$(git -C test-source rev-parse HEAD:tools/materialize_frozen_pages.py)" = 5a4aee1b6be29ac9abb778359d59081fbe765efe
-          test "$(git -C test-source rev-parse HEAD:tools/test_materialize_frozen_pages.py)" = 9b510182d0368de046ce579b40a20f903756e7d3
-          cd candidate-source
-          test "$(git rev-parse HEAD)" = 7fa43a2ebb6924b3ff357df92d234a3cacb09049
-          test "$(git rev-parse HEAD^{tree})" = 13f1a77ad88bbe591b5323461d1ed738129c347a
-          test "$(git rev-parse HEAD:tools/stage_native_stroke_batch_physical.py)" = 040dd6b046a73f8489c6989aef79338f6882766d
-          npm ci --ignore-scripts
-          python -u tools/stage_native_stroke_batch_physical.py . "$RUNNER_TEMP/native-g5"
-          python -u tools/stage_native_stroke_batch_physical.py . "$RUNNER_TEMP/native-g5" --verify-only
-      - name: Materialize frozen public files and exact additive test namespace
+          test "$(git -C test-source rev-parse HEAD)" = cea19f6e11f5020fd327efc1ee6e28eb26473677
+          test "$(git -C test-source rev-parse HEAD:tools/stage-g6-history-normal.py)" = 72e120bc0183252a362ead7a6d3f8a7c3f981081
+          test "$(git -C candidate-source rev-parse HEAD)" = 607ee5a03b0454346e5adce69d3cf59b968f63d5
+          test "$(git -C candidate-source rev-parse HEAD^{tree})" = 4eb9d0fb0820eb7d36d478295e0e3e1c5750be8c
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18432595595/zip" -o "$RUNNER_TEMP/g6-tested.zip"
+          python - <<'PY'
+          import hashlib,json,os,pathlib,zipfile
+          p=pathlib.Path(os.environ["RUNNER_TEMP"])
+          raw=(p/"g6-tested.zip").read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=="77b854001b4d1048b5ca8e2d275597b07e1936ea8e632ce154a5c5ac89ff9b3b"
+          with zipfile.ZipFile(p/"g6-tested.zip") as z:
+              assert all(not pathlib.PurePosixPath(n).is_absolute() and ".." not in pathlib.PurePosixPath(n).parts for n in z.namelist())
+              z.extractall(p/"native-g6")
+          root=p/"native-g6";manifest=(root/"stage.sha256").read_bytes()
+          assert hashlib.sha256(manifest).hexdigest()=="e98a84058533a1e46498b3e9feddead318b4e1defe6b40936c4ce77cd595857d"
+          expected={l.split("  ",1)[1]:l.split("  ",1)[0] for l in manifest.decode().splitlines()}
+          actual={f.relative_to(root).as_posix():hashlib.sha256(f.read_bytes()).hexdigest() for f in (root/"stage").rglob("*") if f.is_file()}
+          assert len(expected)==100 and actual==expected
+          assert sum(f.stat().st_size for f in (root/"stage").rglob("*") if f.is_file())==11873281
+          assert expected["stage/test/native-packed-sky-regression-normal-entry.js"]=="7c4f185f8fb8bff1c16d9a533e40772297d0cc30f9d4815f181275ce4d6fdb46"
+          prov=json.loads((root/"provenance.json").read_bytes());assert prov["sourceCommit"]=="607ee5a03b0454346e5adce69d3cf59b968f63d5" and prov["sourceTree"]=="4eb9d0fb0820eb7d36d478295e0e3e1c5750be8c" and prov["normalHardwareOnly"] and not prov["physicalDeviceVerified"]
+          PY
+      - name: Materialize frozen 2142 prior public paths plus exact G6 only
         shell: bash
         run: |
           set -euo pipefail
           umask 022
           mkdir -p _validation
-          python test-source/tools/test_materialize_frozen_pages.py
-          python -u test-source/tools/stage_g5_typed53_additive_dryrun.py frozen-public candidate-source "$RUNNER_TEMP/native-g5" "$RUNNER_TEMP/combined-stage" | tee _validation/inventory.json
+          python -u test-source/tools/stage-g6-history-normal.py additive candidate-source "$RUNNER_TEMP/native-g6" --snapshot frozen-public --dry "$RUNNER_TEMP/combined-stage" | tee _validation/inventory.json
           node --input-type=module - <<'JS'
           import fs from "node:fs";
           import vm from "node:vm";
           import assert from "node:assert/strict";
-          const html=fs.readFileSync(process.env.RUNNER_TEMP+"/combined-stage/g5/index.html","utf8");
-          const script=html.match(/<script>\n([\s\S]*?)<\/script>/)?.[1];
-          assert(script);
+          const html=fs.readFileSync(process.env.RUNNER_TEMP+"/combined-stage/g6/index.html","utf8");
+          const script=html.match(/<script>\n([\s\S]*?)<\/script>/)?.[1];assert(script);
           for(const suffix of ["","?profile=1#anchor","?next=https%3A%2F%2Fexample.invalid#x"]){
-            const origin=new URL("https://example.invalid/Site/g5/"+suffix);
+            const origin=new URL("https://example.invalid/Site/g6/"+suffix);
             let result=null;
             vm.runInNewContext(script,{URL,location:{href:origin.href,search:origin.search,hash:origin.hash,replace:x=>{result=x;}}});
-            assert.equal(result,"https://example.invalid/Site/g5/test/native-stroke-batch-physical.html"+suffix);
+            assert.equal(result,"https://example.invalid/Site/g6/test/native-packed-sky-regression-normal.html"+suffix);
           }
           JS
           test ! -e "$RUNNER_TEMP/combined-stage/.git"
           test ! -e "$RUNNER_TEMP/combined-stage/PUBLIC.sha256"
           test ! -e "$RUNNER_TEMP/combined-stage/SNAPSHOT.md"
-          test ! -e "$RUNNER_TEMP/combined-stage/g5/provenance.json"
-          test ! -e "$RUNNER_TEMP/combined-stage/g5/stage.sha256"
+          test ! -e "$RUNNER_TEMP/combined-stage/g6/provenance.json"
+          test ! -e "$RUNNER_TEMP/combined-stage/g6/stage.sha256"
           test "$(git -C production ls-remote origin refs/heads/main | cut -f1)" = "${{ github.sha }}"
-          test "$(git -C production ls-remote origin refs/heads/pages/frozen-20261231-2042 | cut -f1)" = 9f3174966daa6290535dde5e74b1f6332a686b07
-      - name: Verify current public representative bytes before any deployment
+          test "$(git -C production ls-remote origin refs/heads/pages/frozen-20270101-2142 | cut -f1)" = 947f00598eedf1cfc33cb8e3f32f1b75371b4bcc
+      - name: Verify current public bytes and unused G6 namespace before deployment
         shell: bash
         run: |
           set -euo pipefail
@@ -121,40 +127,40 @@ jobs:
           for row in Path("frozen-public/PUBLIC.sha256").read_text(encoding="utf-8").splitlines():
               assert row[64:73]=="  public/"
               old[row[73:]]=row[:64]
-          assert len(old)==2042
+          assert len(old)==2142
           root=Path(os.environ["RUNNER_TEMP"])/"combined-stage"
-          assert root.is_dir()
           def digest(path):return hashlib.sha256(path.read_bytes()).hexdigest()
-          added={p.relative_to(root).as_posix():digest(p) for p in (root/"g5").rglob("*") if p.is_file()}
-          assert len(added)==100 and added["g5/index.html"]=="e3fc4f96f5eb7312b09b3bf9d32e99f2a97f3a4aa13726032a430f1ed6d5951c"
-          reps=["index.html","build-info.json","try/index.html","test/index.html","next/index.html","beta/index.html","gpu/index.html","gpu/try/index.html","preview/index.html","preview/test/world.js","static/profile/index.html","p2/index.html","p2/test/world.js","g2/index.html"]
+          # Every preserved local byte must match frozen production, exactly.
+          actual={p.relative_to(root).as_posix():digest(p) for p in root.rglob("*") if p.is_file()}
+          assert len(actual)==2243 and all(actual.get(n)==h for n,h in old.items())
+          added={n:h for n,h in actual.items() if n not in old}
+          assert len(added)==101 and all(n.startswith("g6/") for n in added)
+          assert added["g6/index.html"]=="b7398b5a4628855a8a49132690010339962b6ebcbb1766aa91644391461eed2d"
+          reps=["index.html","build-info.json","try/index.html","test/index.html","next/index.html","beta/index.html","gpu/index.html","gpu/try/index.html","preview/index.html","preview/test/world.js","static/profile/index.html","p2/index.html","g2/index.html","g5/index.html"]
           assert all(n in old for n in reps)
-          expected={n:h for n,h in old.items() if n in reps or n.startswith(("p2/","g2/"))}
-          for alias,index in (("","index.html"),("test/","test/index.html"),("p2/","p2/index.html"),("g2/","g2/index.html")):
+          expected={n:h for n,h in old.items() if n in reps or n.startswith("g5/")}
+          for alias,index in (("","index.html"),("test/","test/index.html"),("p2/","p2/index.html"),("g5/","g5/index.html")):
               expected[alias]=old[index]
           mode=sys.argv[1];nonce=os.environ["GITHUB_RUN_ID"]+"-"+os.environ["GITHUB_RUN_ATTEMPT"]+"-"+mode
-          def uri(name):return base+quote(name,safe="/")+"?g5_verify="+nonce
+          def uri(name):return base+quote(name,safe="/")+"?g6_verify="+nonce
           def request(name):
-              u=uri(name)
-              return urllib.request.urlopen(urllib.request.Request(u,headers={"Accept-Encoding":"identity","Cache-Control":"no-cache","User-Agent":"Site-g5-byte-check"}),timeout=15)
+              return urllib.request.urlopen(urllib.request.Request(uri(name),headers={"Accept-Encoding":"identity","Cache-Control":"no-cache","User-Agent":"Site-g6-byte-check"}),timeout=15)
           if mode=="pre":
-              for name in ("g5/","g5/index.html"):
+              for name in ("g6/","g6/index.html"):
                   try:
-                      with request(name) as r:
-                          raise RuntimeError(f"Unexpected existing g5 path HTTP{r.status}")
+                      with request(name) as r:raise RuntimeError(f"Unexpected existing G6 path HTTP{r.status}")
                   except urllib.error.HTTPError as e:
                       if e.code!=404:raise
           else:
-              expected.update(added)
-              expected["g5/"]=added["g5/index.html"]
-          pending=dict(expected);last={};deadline=time.monotonic()+(120 if mode=="pre" else 300)
+              expected.update(added);expected["g6/"]=added["g6/index.html"]
+          pending=dict(expected);last={};deadline=time.monotonic()+(120 if mode=="pre" else 360)
           def check(pair):
               n,h=pair
               try:
                   with request(n) as r:
                       if r.status!=200 or r.geturl()!=uri(n):return n,False,f"Status/URL {r.status} {r.geturl()}"
-                      actual=hashlib.sha256(r.read()).hexdigest()
-                  return n,actual==h,actual
+                      value=hashlib.sha256(r.read()).hexdigest()
+                      return n,value==h,value
               except Exception as e:return n,False,f"{type(e).__name__}: {e}"
           while pending and time.monotonic()<deadline:
               with ThreadPoolExecutor(max_workers=8) as pool:
@@ -162,8 +168,7 @@ jobs:
                       last[n]=value
                       if ok:del pending[n]
               if pending:time.sleep(4)
-          report={"scope":"separate g5 test only","mode":mode,"checked":len(expected),"pass":not pending,
-                  "unverified":{n:last.get(n) for n in pending},"physicalDeviceVerified":False}
+          report={"scope":"authorized separate G6 test only","mode":mode,"checked":len(expected),"pass":not pending,"oldLocalPathsPreserved":2142,"unverified":{n:last.get(n) for n in pending},"physicalDeviceVerified":False}
           Path("_validation/public-"+mode+".json").write_text(json.dumps(report,indent=2)+"\n")
           if pending:raise RuntimeError("Exact public bytes not verified: "+str(list(pending)[:20]))
           print(mode,"verified",len(expected),"exact public HTTP bytes")
@@ -174,23 +179,22 @@ jobs:
         with:
           path: ${{ runner.temp }}/combined-stage
           name: github-pages-${{ github.run_attempt }}
-      - name: Refuse an intervening main or frozen reference change
+      - name: Refuse intervening main or frozen reference change before publication
         shell: bash
         run: |
           set -euo pipefail
-          sleep 20
           test "$(git -C production ls-remote origin refs/heads/main | cut -f1)" = "${{ github.sha }}"
-          test "$(git -C production ls-remote origin refs/heads/pages/frozen-20261231-2042 | cut -f1)" = 9f3174966daa6290535dde5e74b1f6332a686b07
+          test "$(git -C production ls-remote origin refs/heads/pages/frozen-20270101-2142 | cut -f1)" = 947f00598eedf1cfc33cb8e3f32f1b75371b4bcc
       - id: deployment
         uses: actions/deploy-pages@v4
         with:
           artifact_name: github-pages-${{ github.run_attempt }}
-      - name: Verify exact new test route and preserved old representative public bytes
+      - name: Verify all new test paths and preserved public representative bytes
         shell: bash
         run: python _validation/verify-public.py post
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: g5-publication-evidence-${{ github.run_attempt }}
+          name: g6-publication-evidence-${{ github.run_attempt }}
           path: _validation
           if-no-files-found: warn
