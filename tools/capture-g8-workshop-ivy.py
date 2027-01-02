@@ -158,6 +158,33 @@ with sync_playwright() as pw:
   atlas.paste(atlas.crop((x-pad,y,x+cw+pad,y+1)).resize((cw+2*pad,pad)),(x-pad,y-pad));atlas.paste(atlas.crop((x-pad,y+ch-1,x+cw+pad,y+ch)).resize((cw+2*pad,pad)),(x-pad,y+ch))
  dest=out/"ivy-cels.webp";atlas.save(dest,lossless=True,method=2,exact=True);assert Image.open(dest).convert("RGBA").tobytes()==atlas.tobytes()
  hitfile=out/"ivy-hit.bin";hitfile.write_bytes(b"".join(hit_frames))
+
+ # Independent clean-table experiment: transplant only the verified ivy mask
+ # onto the already selected gear-clean table. The original later gear and all
+ # previous selected source regions stay untouched; no other mask is widened.
+ clean_local=base.copy();clean_local.paste(mix(under,post),(0,0),am)
+ clean=selected.copy();clean.paste(clean_local,(reg[0],reg[1]))
+ global_mask=Image.new("L",selected.size);global_mask.paste(am,(reg[0],reg[1]))
+ delta=ImageChops.difference(clean,selected)
+ assert all(ImageChops.multiply(c,global_mask.point(lambda x:255-x)).getbbox() is None for c in delta.split()),"Unrelated selected gear table changed"
+ assert overlap(post)==0,"Direct ivy source must not overdraw later foreground"
+ clean_path=out/"ivy-clean-table.webp";clean.save(clean_path,lossless=True,method=2,exact=True);assert Image.open(clean_path).convert("RGBA").tobytes()==clean.tobytes()
+ direct_cells=[im.crop(tight) for im in atlas_frames]
+ direct=Image.new("RGBA",atlas.size)
+ for j,im in enumerate(direct_cells):
+  x=(j%cols)*stride[0]+pad;y=(j//cols)*stride[1]+pad;direct.paste(im,(x,y));cw,ch=cell
+  direct.paste(im.crop((0,0,1,ch)).resize((pad,ch)),(x-pad,y));direct.paste(im.crop((cw-1,0,cw,ch)).resize((pad,ch)),(x+cw,y))
+  direct.paste(direct.crop((x-pad,y,x+cw+pad,y+1)).resize((cw+2*pad,pad)),(x-pad,y-pad));direct.paste(direct.crop((x-pad,y+ch-1,x+cw+pad,y+ch)).resize((cw+2*pad,pad)),(x-pad,y+ch))
+ direct_path=out/"ivy-direct-cels.webp";direct.save(direct_path,lossless=True,method=2,exact=True);assert Image.open(direct_path).convert("RGBA").tobytes()==direct.tobytes()
+ # Recompose all original angle cels over the exact newly selected clean
+ # rectangle. Preserve root bytes outside the removal mask, not a wholesale
+ # canonical table replacement. All later gear cels remain separate.
+ reconstructed_diffs=[]
+ for j,own in enumerate(atlas_frames):
+  q=clean_local.copy();q.alpha_composite(own);a=q.crop(tight);b=cells[j];d=ImageChops.difference(a,b)
+  reconstructed_diffs.append(max(max(ch.getextrema()) for ch in d.split()))
+ assert max(reconstructed_diffs)==0,reconstructed_diffs
+ report["directExperiment"]={"cleanPlateSHA256":sha(clean_path.read_bytes()),"cleanPlateBytes":clean_path.stat().st_size,"cleanPlateDecodedSHA256":sha(clean.tobytes()),"directAtlasSHA256":sha(direct_path.read_bytes()),"directAtlasBytes":direct_path.stat().st_size,"directCellSHA256":[sha(im.tobytes()) for im in direct_cells],"selectedGearParentSHA256":sha(selected_path.read_bytes()),"maskSupportPixels":sum(x!=0 for x in am.getdata()),"changedPixels":diff_pixels(clean,selected),"outsideChanged":0,"all138DirectRecompositionMax":max(reconstructed_diffs)}
  report["atlas"]={"angleMin":amin,"angleMax":amax,"count":count,"cell":cell,"stride":stride,"cols":cols,"padding":pad,"size":list(atlas.size),"bytes":dest.stat().st_size,"sha256":sha(dest.read_bytes()),"hitGrid":[27,58],"hitFrameBytes":len(hit_frames[0]),"hitSHA256":sha(hitfile.read_bytes()),"hitBytes":hitfile.stat().st_size,"cellSHA256":[sha(im.tobytes()) for im in cells],"sourceSupportPixels":sum(x!=0 for x in am.getdata()),"selectedGearOverlap":overlap(gear),"concurrentGearCases":overlap_cases}
  report.update({"sourceCommit":"465a3e0416a4e32a55339a77a1b290f27d6ffcc1","deviceCrop":support,"plateCrop":plateSupport,"sourceSupportPixels":sum(v!=0 for v in mask.getdata()),"gearOverlap":overlap(gear),"planterOverlap":overlap(planter),"allPostOverlap":overlap(allpost),"selectedChangeSupport":diff_pixels(canonical.crop(reg),selected.crop(reg),mask),"selectedChangeWholeCrop":diff_pixels(canonical.crop(reg).crop(tight),selected.crop(reg).crop(tight)),"nativeCompositions":results,"records":records,"selectedTableSHA256":sha(selected_path.read_bytes())})
  p.close()
