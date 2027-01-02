@@ -1,0 +1,124 @@
+name: Original sakura island and full70 contextual qualification
+on:
+  push:
+    branches: [performance/g8-sakura-compact-mip-jan2]
+    paths: [.github/workflows/g8-full70-sakura.yml, tools/qualify-g8-full70-sakura.py, tools/stage-g8-full70-sakura-proof.py, tools/g8-sakura-source-proof.mjs, tools/g8-sakura-source-proof.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 7d6b1e1d9a2af714bfc9366cc9c308e4805f302f
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 2c2379d06d02f8f59a12f31294eb339e9d7641cd
+          path: patch
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          path: native
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Pin full67 threshold source and exact projector composition
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C base rev-parse HEAD)" = 7d6b1e1d9a2af714bfc9366cc9c308e4805f302f
+          test "$(git -C patch rev-parse HEAD)" = 2c2379d06d02f8f59a12f31294eb339e9d7641cd
+          git -C patch merge-base --is-ancestor 7d6b1e1d9a2af714bfc9366cc9c308e4805f302f HEAD
+          (cd patch && npm ci --ignore-scripts && node tests/native-mounted-responsive-runtime-source.mjs && node tests/native-world-runtime.mjs)
+          (cd base && npm ci --ignore-scripts)
+          python -m pip install -r patch/requirements-dev.txt
+          python -m playwright install chromium
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18446846460/zip" -o previous.zip
+          python - <<'PY'
+          import hashlib,pathlib,shutil,zipfile
+          P=pathlib.Path;sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          assert sha(P("previous.zip"))=="b623c49260423e1048b0ec8dfc24c71ed5e55e854639f6adad01d36b3ef294dc"
+          z=zipfile.ZipFile("previous.zip");names=z.namelist();assert "patch/test/study-workshop-variant/world.json" in names and "patch/test/projector-variant/house-3.webp" in names,names[:40]
+          z.extractall("_previous")
+          n=P("_previous/patch");m=P("_previous/base")
+          for a in ("base","patch"):
+              d=P("_ab")/a;shutil.copytree(n,d)
+              assert sha(d/"frozen-art-manifest.json")=="2662c414a513a902d4f039a6708715f03e03b0d529cc1c98e5c50bca37e64630"
+              assert sha(d/"test/study-workshop-variant/world.json")=="6fa2cac56ecfff138d78080450cffbe350a1656b089e08f49d810cf72edb766e"
+              assert sha(d/"test/study-workshop-variant/table-consolidated-2.webp")=="ec6f9428859762dbae427d9f25b25750de8d1fdaadd802b47acb527d92116cce"
+              assert sha(d/"test/projector-variant/house-3.webp")=="ca844363f5dfe1be20cffaa954d8cc2b76eec086cd3857675b16f020048c6873"
+              assert (d/"test/threshold-cels/threshold-pulse-0.webp").is_file() and (d/"test/threshold-cels/threshold-pulse-1.webp").is_file()
+              for p in (d/"test/house-3.webp",d/"test/table-consolidated-2.webp",d/"test/rack-variant/table-consolidated-2.webp"):p.unlink(missing_ok=True)
+              html=P(a,"labs/world/native-packed-sky-regression-normal.html").read_text()
+              (d/"test/g7-coalesce.html").write_text(html.replace("native-packed-sky-regression-normal-entry.js","g7-coalesce.js"))
+          PY
+          python patch/tools/build-sakura-isle-variant.py patch _ab/patch/test/sakura-variant
+          rm _ab/patch/test/base-consolidated-0.webp
+          find _ab/patch -name base-consolidated-0.webp -print
+          find _ab/patch -name base-consolidated-0.webp ! -path "_ab/patch/test/sakura-variant/base-consolidated-0.webp" -delete
+          test -f _ab/patch/test/sakura-variant/base-consolidated-0.webp
+          test "$(find _ab/patch -name base-consolidated-0.webp | wc -l)" = 1
+          cp patch/labs/world/art/optional-sakura-isle/sakura-native-later.png _ab/patch/test/sakura-proof-later.png
+          (cd native && npm ci --ignore-scripts && REALM_RELEASE_PRESENTATION=native-static python tools/build_site.py --output candidate-site)
+          test "$(find native/candidate-site -name realm-concept.webp | wc -l)" = 1
+          cp "$(find native/candidate-site -name realm-concept.webp)" concept.webp
+          python -u harness/tools/g8-sakura-source-proof.py
+          for arm in base patch; do
+            (
+              cd "$arm"
+              COMMIT=$(git rev-parse HEAD);TREE=$(git rev-parse HEAD^{tree})
+              python ../harness/tools/stage-g8-full70-sakura-proof.py
+              node_modules/.bin/esbuild labs/world/.g7-coalesce-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__="\"$COMMIT\"" --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile="../_ab/$arm/test/g7-coalesce.js"
+            )
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-g8-full70-sakura-ab
+          path: _ab/
+          if-no-files-found: error
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-g8-full70-sakura-ab
+          path: _ab/
+      - name: Actual four viewport projector source and trusted original route
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g8-full70-sakura.py _ab _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-full70-sakura-evidence-${{ runner.os }}
+          path: _evidence/
+          if-no-files-found: warn
