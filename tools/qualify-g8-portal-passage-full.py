@@ -3,19 +3,19 @@ import functools,http.server,json,pathlib,sys,threading,traceback,math
 from playwright.sync_api import sync_playwright
 P=pathlib.Path
 BASE="834460ab854ff4cb91627a2579e9885f214a9b30"
-CAND="130d6f1b7707095370f7c6eda61093fe6294093f"
+CAND="4a5e566daca9ca97586ce85f4c3f3934d0e4e9f3"
 class Quiet(http.server.SimpleHTTPRequestHandler):
  def log_message(self,*a):pass
 def main(root,out):
- out.mkdir();report={"scope":"actual trusted browser software WebGL2; no physical FPS claim","idle":[],"passages":[],"reduced":[],"pass":False}
+ out.mkdir();report={"scope":"actual trusted browser software WebGL2; no physical FPS claim","idle":[],"passages":[],"reduced":[],"realClock":[],"pass":False}
  def save():(out/"report.json").write_text(json.dumps(report,indent=2))
  srv=http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(Quiet,directory=str(root)));threading.Thread(target=srv.serve_forever,daemon=True).start()
  origin=f"http://127.0.0.1:{srv.server_port}"
  def prof(p):return p.evaluate("__nativeWorldProfile()")
- def open_arm(b,arm,viewport,dpr,controlled=False,reduced=False):
+ def open_arm(b,arm,viewport,dpr,controlled=False,reduced=False,real=False):
   c=b.new_context(viewport=viewport,device_scale_factor=dpr,reduced_motion="reduce" if reduced else "no-preference");p=c.new_page();errors=[]
   p.on("requestfailed",lambda req:errors.append({"url":req.url,"failure":req.failure}));p.on("pageerror",lambda e:errors.append({"pageError":str(e)}))
-  p.add_init_script(("window.__coalesceProofMode=true;" if controlled else "window.__coalesceProofMode=false;window.__portalTestWall=10;")+"""window.__trusted=[];document.addEventListener('click',e=>window.__trusted.push({trust:e.isTrusted,target:e.target.id,x:e.clientX,y:e.clientY}),true);localStorage.setItem("personalrealm.workshop-print.v1",JSON.stringify({index:0,start:1798849990000}));""")
+  p.add_init_script(("window.__coalesceProofMode=true;" if controlled else ("window.__coalesceProofMode=false;window.__portalPerfMode=true;" if real else "window.__coalesceProofMode=false;window.__portalTestWall=10;"))+"""window.__trusted=[];document.addEventListener('click',e=>window.__trusted.push({trust:e.isTrusted,target:e.target.id,x:e.clientX,y:e.clientY}),true);localStorage.setItem("personalrealm.workshop-print.v1",JSON.stringify({index:0,start:1798849990000}));""")
   p.goto(f"{origin}/{arm}/test/g7-coalesce.html?profile=1&softwareCorrectness=1",wait_until="domcontentloaded")
   p.wait_for_function("window.__NATIVE_READY===true||window.__NATIVE_ERROR",timeout=90000)
   assert p.evaluate("window.__NATIVE_READY===true"),(arm,p.evaluate("window.__NATIVE_ERROR??null"),errors)
@@ -76,6 +76,10 @@ def main(root,out):
       if age==1.0:
        click(p,(405.675,278.495));wait(p,"window.__passageWitness?.portal?.activations===2")
        assert p.evaluate("__passageWitness.portal.passageStarts")==1
+      if age==1.7:
+       old=q["player"]["visiblePlayer"];p.mouse.move(*world(p,(650,520)))
+       p.wait_for_function("old=>JSON.stringify(__passageWitness.player.visiblePlayer)!==JSON.stringify(old)||window.__NATIVE_ERROR",arg=old,timeout=30000)
+       assert p.evaluate("__passageWitness.portal.passageStarts")==1 and p.evaluate("__passageWitness.player.avatarPresented")
      end=phase(p,13.401);assert end["portal"]["flight"] is None and end["portal"]["passage"] is None and not end["flightCommands"] and end["player"]["avatarPresented"] and end["player"]["riders"]==1,end
      resource=prof(p)["sourceCounters"]["privatePortalOpening"]["passage"];assert resource["residentPixels"]==0 and resource["maxCpuPixels"]<=20000 and resource["draws"]>0 and resource["samples"]>0,resource
      row.update({"resource":resource,"trusted":p.evaluate("__trusted"),"pass":True});assert len(row["trusted"])==2 and all(x["trust"] for x in row["trusted"]) and not errors,errors
@@ -89,8 +93,32 @@ def main(root,out):
      assert q["portal"]["activations"]==0 and q["portal"]["passageStarts"]==0 and q["portal"]["passage"] is None and q["portal"]["flight"] is None and not q["flightCommands"],q
      report["reduced"].append({"label":label,"trusted":p.evaluate("__trusted"),"pass":True});save();assert not errors,errors
     finally:c.close()
+   # Real monotonic wall-clock trusted interaction. Measured CPU submission
+   # proxy includes actual full scene; not scanout, no physical FPS claim.
+   def stats(rows):
+    if not rows:return None
+    vals=sorted(x["ms"] for x in rows);gaps=sorted(b["at"]-a["at"] for a,b in zip(rows,rows[1:]))
+    pct=lambda v,f:v[min(len(v)-1,int(len(v)*f))] if v else None
+    return {"count":len(rows),"drawP50":pct(vals,.5),"drawP95":pct(vals,.95),"drawWorst":max(vals),"submitGapP95":pct(gaps,.95),"submitGapWorst":max(gaps) if gaps else None}
+   for arm in ("base","patch"):
+    c,p,errors=open_arm(b,arm,{"width":1280,"height":800},1,real=True)
+    try:
+     p.wait_for_timeout(1250)
+     click(p,(405.675,278.495));wait(p,"window.__passageWitness?.portal?.activations===1")
+     clicks=p.evaluate("__trusted");assert len(clicks)==1 and clicks[0]["trust"]
+     p.wait_for_timeout(4600)
+     rows=p.evaluate("__portalPerfRows");first=next(i for i,x in enumerate(rows) if x["activations"]==1);start=rows[first]["wall"]
+     before=rows[:first];event=[x for x in rows[first:] if x["wall"]<start+3.4];after=[x for x in rows[first:] if x["wall"]>=start+3.4]
+     active=[x for x in event if x["passage"]]
+     assert before and event and after and not errors
+     if arm=="patch":
+      assert active and any(x["flight"] for x in event) and all(not x["flight"] and not x["passage"] for x in after)
+      assert prof(p)["sourceCounters"]["privatePortalOpening"]["passage"]["residentPixels"]==0
+     report["realClock"].append({"arm":arm,"before":stats(before),"event":stats(event),"active":stats(active),"after":stats(after),"ticks":len(rows)});save()
+     (out/f"real-{arm}.json").write_text(json.dumps(rows))
+    finally:c.close()
    b.close()
-  report["pass"]=len(report["idle"])==2 and len(report["passages"])==2 and len(report["reduced"])==2 and all(x["pass"] for x in report["passages"])
+  report["pass"]=len(report["idle"])==2 and len(report["passages"])==2 and len(report["reduced"])==2 and all(x["pass"] for x in report["passages"]) and len(report["realClock"])==2
   save();print(json.dumps(report));assert report["pass"]
  except BaseException as e:
   report["failure"]=str(e);report["trace"]=traceback.format_exc();save();print(json.dumps(report));raise
