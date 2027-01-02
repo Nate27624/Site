@@ -1,0 +1,91 @@
+{
+  "schema": "original-sakura-isle-source-v1",
+  "sourceCommit": "465a3e0416a4e32a55339a77a1b290f27d6ffcc1",
+  "sourceBundle": "0401ca1f30390f5bb2726618bea477d0721f99324eb4b4c9ee97f50a15864c4d",
+  "captureRun": 53251728751,
+  "repeatedCaptureJob": 164910819315,
+  "sourceArtifact": 18447426044,
+  "parent": "9e59ed9db971ce8520e76303c9c9ef44200d59c557fcadc9f201efb9645af1b3",
+  "clean": {
+    "rect": [
+      1821,
+      919,
+      1982,
+      1141
+    ],
+    "maskPixels": 28427,
+    "laterOccupied": 425,
+    "vaultOverlap": 0,
+    "dishOverlap": 0,
+    "changed": 12711,
+    "decodedSha256": "d127a47ae05a04ca07a3f8852a0ee2deb08a6204f4807465aecc13c55c611ddd",
+    "sha256": "aef1f7d3c17f9ee72d7b25748dde2f808e661f6b25db85d38a9d4c7109dcef05",
+    "bytes": 2178010
+  },
+  "sources": [
+    {
+      "name": "sakura-body-source.png",
+      "bytes": 47853,
+      "sha256": "950304c527eced65f3451c6596139ee2bb1227ab52c4a812b35040bb7da492c7"
+    },
+    {
+      "name": "sakura-water-source.png",
+      "bytes": 9199,
+      "sha256": "04f54bd055a8a88ed0eefd44f2cad44e794b4180a3755f1c22a02afaf19cfbb8"
+    },
+    {
+      "name": "sakura-clean-patch.png",
+      "bytes": 1952,
+      "sha256": "a8f6345a75dab89cda5b2fe17d008222336b8436a3e7aac82c2eb6a24b75e489"
+    },
+    {
+      "name": "sakura-clean-mask.png",
+      "bytes": 313,
+      "sha256": "9cf8af181b41be419964bde70a27d1d77b55811f30e66d9292f58faa72eb45c6"
+    },
+    {
+      "name": "sakura-native-later.png",
+      "bytes": 1952,
+      "sha256": "a8f6345a75dab89cda5b2fe17d008222336b8436a3e7aac82c2eb6a24b75e489"
+    },
+    {
+      "name": "sakura-canonical-parent.png",
+      "bytes": 31865,
+      "sha256": "cf644cad1bc9f579faf7bbc688abff1a48e69c7fdf3b2dae8cd92a7515a244d1"
+    }
+  ],
+  "original": {
+    "box": [
+      1215,
+      567,
+      119,
+      154
+    ],
+    "size": [
+      119,
+      154
+    ],
+    "art": [
+      1530,
+      740,
+      140,
+      182
+    ],
+    "body2x": [
+      33,
+      35,
+      242,
+      228
+    ],
+    "cascade": [
+      1607,
+      823,
+      16,
+      92
+    ],
+    "hit": [
+      1279,
+      627
+    ]
+  }
+}
