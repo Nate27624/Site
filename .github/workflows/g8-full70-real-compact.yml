@@ -1,0 +1,74 @@
+name: G8 full70 exact world compact report qualification
+on:
+  push:
+    branches: [performance/g8-full70-real-compact-proof-jan2]
+    paths: [.github/workflows/g8-full70-real-compact.yml, tools/stage-g8-full70-real-compact.py, tools/qualify-g8-full70-real-compact.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: b84f26721b0b6edb4df3a7a2941dc0e08776dcd4
+          path: product
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact full70 art and local-only hardware witness
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18447096372/zip" -o selected.zip
+          (cd product && npm ci --ignore-scripts)
+          python -u harness/tools/stage-g8-full70-real-compact.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exact-compact-full70
+          path: _stage/
+          if-no-files-found: error
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: exact-compact-full70
+          path: _stage/
+      - name: Real normal/profile world and trusted native copies
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g8-full70-real-compact.py _stage _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: actual-full70-compact-${{ runner.os }}
+          path: _evidence/
+          if-no-files-found: warn
