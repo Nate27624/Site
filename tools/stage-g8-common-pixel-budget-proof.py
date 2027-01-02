@@ -22,7 +22,7 @@ s=s.replace(old,'''
   }
   if(globalThis.__coalesceProofMode===true&&frame.revision>=30&&!window.__pixelReceipt){
    const state={revision:frame.revision,t:frame.t,reduced:frame.reduced,rooms:Object.fromEntries(Object.entries(frame.rooms).map(([k,r])=>[k,r.state]))};
-   const bytes=new TextEncoder().encode(JSON.stringify(state));window.__pixelReceipt={pending:true,revision:frame.revision,viewport:[canvas.width,canvas.height],stateJSON:JSON.stringify(state)};
+   const bytes=new TextEncoder().encode(JSON.stringify(state));window.__pixelReceipt={pending:true,revision:frame.revision,viewport:[document.querySelector("canvas").width,document.querySelector("canvas").height],stateJSON:JSON.stringify(state)};
    window.__pixelStop=true;
    crypto.subtle.digest("SHA-256",bytes).then(b=>{window.__pixelReceipt={...window.__pixelReceipt,pending:false,stateSHA:Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,"0")).join("")};});
   }
