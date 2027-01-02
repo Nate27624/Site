@@ -121,7 +121,13 @@ def run(root,out):
             select(index);p=pages[index]
             p.wait_for_function("document.visibilityState==='visible'",timeout=15000)
             if expect_return:
-                p.wait_for_function("()=>{const r=__nativeWorldProfile(),c=r.tabCohort?.local;return !r.authority.blocked&&!r.authority.inputLocked&&r.authority.status==='ready'&&c?.phase==='draw'&&c.lastReturn?.warm===true&&c.lastReturn?.zeroObservedWork===true;}",timeout=30000)
+                def return_evidence():
+                    r=profile(p);return {"index":index,"title":p.title(),"docVisibility":p.evaluate("document.visibilityState"),"authority":r["authority"],"cohort":r["tabCohort"]["local"],"recent":r["tabCohort"]["recentLocalTransitions"],"scheduler":r["scheduler"],"boot":r["sourceCounters"]["bootCount"],"recovery":r["sourceCounters"]["recoveryCount"]}
+                result.setdefault("returnDiagnostics",[]).append({"before":return_evidence()});save()
+                try:p.wait_for_function("()=>{const r=__nativeWorldProfile(),c=r.tabCohort?.local;return !r.authority.blocked&&!r.authority.inputLocked&&r.authority.status==='ready'&&c?.phase==='draw'&&c.lastReturn?.warm===true&&c.lastReturn?.zeroObservedWork===true;}",timeout=30000)
+                finally:
+                    result["returnDiagnostics"][-1]["after"]=return_evidence();save()
+                    print("ACTUAL RETURN",json.dumps(result["returnDiagnostics"][-1],indent=2))
             r=ready(p);motion(p,point);q=brief(p);need(q["tabId"]==identities[index]["tabId"] and q["boot"]==identities[index]["boot"] and q["recovery"]==identities[index]["recovery"],"Unexpected cold rebuild or replacement")
             need(p.evaluate("document.visibilityState")=="visible" and xdo("getwindowfocus")==window,"Selected real foreground lost")
             result["visits"].append({"index":index,"profile":q});save()
@@ -131,6 +137,7 @@ def run(root,out):
                 p.get_by_role("button",name="Download native world performance profile JSON").click()
             raw=P(download.value.path()).read_bytes();(out/(label+".json")).write_bytes(raw);r=json.loads(raw);c=r["tabCohort"]["lastCensus"]
             result["exports"].append({"label":label,"census":c,"callbackGap":r["profiler"]["callbackGapMs"],"callbackWork":r["profiler"]["callbackWorkMs"],"returnDelay":r["profiler"]["returnToFirstSubmissionMs"]});save()
+            print("ACTUAL CENSUS",json.dumps({"label":label,"census":c},indent=2))
             need(c and c["responsiveTabs"]==10 and c["observedVisibleTabs"]==1 and c["observedHiddenTabs"]==9 and c["observedParkedReadyZeroWorkTabs"]==9 and not c["unknownPeerIds"] and c["tenTabParkEvidence"] is True,"Ten-tab observed parked proof not satisfied")
             need({x["tabId"] for x in c["rows"]}=={x["tabId"] for x in identities},"Census peers not exact loaded cohort")
             return c
@@ -149,7 +156,10 @@ def run(root,out):
             need(q["tabId"] not in {x["tabId"] for x in identities},"Duplicate native tab identities");identities.append(q)
             need(p.evaluate("document.visibilityState")=="visible" and xdo("getwindowfocus")==window,"Native loaded tab not visible")
             result["initial"].append({"index":i,"profile":q});save()
-          # Return to the first document after visiting all 9 others.
+          # First census occurs before any return, on the last physically
+          # selected tab. This distinguishes nine actual parked peer
+          # receipts from the subsequent (possibly cold) first return.
+          export(pages[-1],"all-loaded-before-first-return")
           visit(0,[560,340],True);export(pages[0],"first-return")
           # Actually revisit every warm hidden runtime and exercise trusted movement.
           for i in range(1,10):visit(i,[660,570] if i%2 else [560,340],True)
