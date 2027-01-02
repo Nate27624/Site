@@ -1,0 +1,105 @@
+name: G8 original linear alpha sparse coverage and exact GPU pixel/timer proof
+on:
+  push:
+    branches: [performance/g8-full64-linear-sparse-jan2]
+    paths: [.github/workflows/g8-full64-linear-sparse.yml, tools/qualify-g8-full64-linear-sparse.py, tools/stage-g8-full64-linear-sparse-proof.py, tools/verify-g8-linear-sparse-coverage.mjs, tools/verify-g8-linear-sparse-coverage.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: cfcb112286ee8435ff3f0f6d91c8cd9a873601cb
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: a5b9e796be3b1248bbd514e69eee54cdd3c9cbfc
+          path: patch
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Pin exact G7 source and fixed-step selective capture candidate
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C base rev-parse HEAD)" = cfcb112286ee8435ff3f0f6d91c8cd9a873601cb
+          test "$(git -C patch rev-parse HEAD)" = a5b9e796be3b1248bbd514e69eee54cdd3c9cbfc
+          git -C patch merge-base --is-ancestor cfcb112286ee8435ff3f0f6d91c8cd9a873601cb HEAD
+          diff -u <(printf '%s\n' labs/world/gpu-packed-backend.js labs/world/native-linear-sparse-plates.js labs/world/native-packed-sky-regression-normal-entry.js labs/world/native-private-responsive-atlas.js) <(git -C patch diff --name-only cfcb112286ee8435ff3f0f6d91c8cd9a873601cb HEAD -- labs/world src/rooms | sort)
+          (cd patch && npm ci --ignore-scripts && node tests/native-mounted-responsive-runtime-source.mjs)
+          (cd base && npm ci --ignore-scripts)
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18442774782/zip" -o g7.zip
+          python -m pip install pillow==13.0.0
+          python - <<'PY'
+          import hashlib,pathlib,shutil,zipfile
+          P=pathlib.Path;sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          assert sha(P("g7.zip"))=="dc931211310d3762f9d27a4b0b6f14e4ffbeeac1ff774af69e155b3e6fa94a6a"
+          zipfile.ZipFile("g7.zip").extractall("_full64")
+          stage=P("_full64/patch")
+          assert sha(stage/"test/study-workshop-variant/table-consolidated-2.webp")=="2b8de19c588235db6b7c07c5fb0048938c26fbd21630926723efa9af71736450"
+          assert sha(stage/"test/study-workshop-variant/world.json")=="3385a2965a16fd751eefeb93563ba3eff0c2399fe4e7dfbb145d3e1418efae73"
+          for arm in ("base","patch"):
+              d=P("_ab")/arm;shutil.copytree(stage,d)
+              html=P(arm,"labs/world/native-packed-sky-regression-normal.html").read_text()
+              (d/"test/g7-coalesce.html").write_text(html.replace("native-packed-sky-regression-normal-entry.js","g7-coalesce.js"))
+          PY
+          node harness/tools/verify-g8-linear-sparse-coverage.mjs patch _ab/patch/test/study-workshop-variant/world.json > _ab/coverage-plan.json
+          python harness/tools/verify-g8-linear-sparse-coverage.py _ab/patch _ab/coverage-plan.json
+          for arm in base patch; do
+            (
+              cd "$arm"
+              COMMIT=$(git rev-parse HEAD);TREE=$(git rev-parse HEAD^{tree})
+              python ../harness/tools/stage-g8-full64-linear-sparse-proof.py
+              node_modules/.bin/esbuild labs/world/.g7-coalesce-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__="\"$COMMIT\"" --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile="../_ab/$arm/test/g7-coalesce.js"
+            )
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-g8-full64-linear-sparse-ab
+          path: _ab/
+          if-no-files-found: error
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-g8-full64-linear-sparse-ab
+          path: _ab/
+      - name: Controlled final state/pixel equivalence then real input and CPU measurement
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g8-full64-linear-sparse.py _ab _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-full64-linear-sparse-evidence-${{ runner.os }}
+          path: _evidence/
+          if-no-files-found: warn
