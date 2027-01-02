@@ -1,0 +1,42 @@
+name: G8 GPU portal passage literal source qualification
+on:
+  push:
+    branches: [performance/g8-portal-passage-jan1]
+    paths: [.github/workflows/g8-portal-passage-source.yml, labs/world/gpu-portal-passage.js, labs/world/gpu-portal-passage-proof.js, labs/world/native-portal-passage-art.js, tools/qualify-g8-portal-passage-source.py]
+permissions:
+  contents: read
+jobs:
+  actual:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build actual original-vs-GPU passage shader comparison
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          mkdir -p _web
+          printf '%s\n' '<!doctype html><html><body><script type="module" src="./proof.js"></script></body></html>' > _web/index.html
+          node_modules/.bin/esbuild labs/world/gpu-portal-passage-proof.js --bundle --format=esm --platform=browser --target=es2022 --outfile=_web/proof.js
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g8-portal-passage-source.py _web _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-portal-passage-source-evidence-${{runner.os}}
+          path: _evidence/
+          if-no-files-found: warn
