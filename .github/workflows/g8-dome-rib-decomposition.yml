@@ -2,7 +2,7 @@ name: Original dome active sparse source and exact ordered matte feasibility
 on:
   push:
     branches: [performance/g8-dome-rib-source-decomposition-jan2]
-    paths: [.github/workflows/g8-dome-rib-decomposition.yml]
+    paths: [.github/workflows/g8-dome-rib-decomposition.yml, tools/prove-g8-dome-rib-decomposition.py]
 permissions:
   contents: read
 jobs:
