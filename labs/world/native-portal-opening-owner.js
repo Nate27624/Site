@@ -124,6 +124,6 @@ export function createPrivatePortalOpeningGpu(gl,port,{hidden=()=>false,resident
    gl.useProgram(program);gl.bindVertexArray(vao);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniform1i(texLoc,0);gl.uniform2f(sizeLoc,w,h);gl.uniform4f(rectLoc,x*sx+ox,y*sy+oy,rw*sx,rh*sy);gl.drawArrays(gl.TRIANGLES,0,6);samples++;
    need(gl.getError()===gl.NO_ERROR&&!gl.isContextLost(),"Portal ordered GPU sample");
   }
-  return freeze({prepare,sample,park,dispose,snapshot:()=>freeze({paints,uploads,samples,uploadedBytes:uploads*111*239*4,allocatedBytes:tex?111*239*4*(resident?2:1):0,resident,residentDraws,residentMaskUploads,residentUniformBytes:residentDraws*74*16,scratchPixels:scratch?185*300:0,painted,preparedRevision:prepared?.revision??null,closed,passageQualified:false,thresholdQualified:false,flightQualified:false})});
+  return freeze({prepare,sample,park,dispose,snapshot:()=>freeze({paints,uploads,samples,uploadedBytes:uploads*111*239*4,allocatedBytes:tex?(resident?residentOwner.snapshot().allocatedPixels:111*239)*4:0,resident,residentDraws,residentMaskUploads,residentUniformBytes:residentDraws*74*16,residentGeometryPasses:residentOwner?.snapshot().gpuPasses??null,scratchPixels:scratch?185*300:0,painted,preparedRevision:prepared?.revision??null,closed,passageQualified:false,thresholdQualified:false,flightQualified:false})});
  }catch(e){dispose();throw e;}
 }
