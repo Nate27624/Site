@@ -40,7 +40,11 @@ subprocess.run([str((source/"node_modules/.bin/esbuild").resolve()),"labs/world/
 graph=json.loads(meta.read_text())["inputs"]
 tracked=set(subprocess.check_output(["git","-C",str(source),"ls-tree","-r","--name-only","HEAD"],text=True).splitlines())
 assert set(graph)<=tracked and all(not any(p.startswith(".") for p in P(name).parts) for name in graph)
-s=bundle.read_text();assert commit in s and tree in s and "failIfMajorPerformanceCaveat:!0" in s and "softwareCorrectness" not in s and "Loopback correctness only" not in s
+s=bundle.read_text();normalSource=(source/"labs/world/native-packed-sky-regression-normal-entry.js").read_text()
+identity=normalSource[normalSource.index("function identity(){"):normalSource.index("function terminal(e)")]
+assert "failIfMajorPerformanceCaveat:true" in identity and "software or virtual renderer" in identity and "softwareCorrectness" not in identity and "Loopback correctness only" not in identity
+checks={"commit":commit in s,"tree":tree in s,"hardwareGuard":("failIfMajorPerformanceCaveat:!0" in s or "failIfMajorPerformanceCaveat:true" in s),"softwareRefusal":"software or virtual renderer" in s,"noLoopbackOverride":"Loopback correctness only" not in s}
+assert all(checks.values()),checks
 assert not any(x in s for x in ["__coalesceProofMode","__pixelBudgetMeasure","__portalTestWall","__studyProofMode","__ownerRuntimeSnapshot","__audioWitness"])
 after={p.relative_to(stage).as_posix():sha(p) for p in stage.rglob("*") if p.is_file()}
 oldfiles={p.relative_to(oldstage).as_posix():sha(p) for p in oldstage.rglob("*") if p.is_file()}
