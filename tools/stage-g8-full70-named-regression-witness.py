@@ -25,7 +25,7 @@ window.__REG_DEPTH=null;
 '''+mark+r'''
 // Test-only witness: accepted actual draw graph; do not invoke source update or select a different renderer.
 {const rows=frame.rooms,all=[],walk=c=>{if(!c||typeof c!=="object")return;if(c.kind)all.push(c);for(const q of c.commands??[])walk(q);for(const q of c.children??[])walk(q);};for(const c of out.commands)walk(c);
- const flame=all.filter(c=>c.kind==="shape"&&c.shape==="exhaust-cel"&&c.cel<4),ps=rows["player-room"]?.state?.state,puppy=rows["lab-puppy-room"]?.slots?.["effect:lab-puppy"]?.commands?.[0]?.state?.pose;
+ const flame=all.filter(c=>c.kind==="shape"&&c.shape==="exhaust-cel"&&c.cel<4),ps=rows["player-room"]?.state,puppy=rows["lab-puppy-room"]?.slots?.["effect:lab-puppy"]?.commands?.[0]?.state?.pose;
  window.__REG_LATEST={frame,commands:out.commands,all,view,map,submitted:submitted+1,depth:window.__REG_DEPTH,flame:flame.length,puppy,player:ps,backend:backend.snapshot()};
  const req=window.__REG_REQUEST;
  if(req&&(!req.flame||flame.length)&&(!req.hop||puppy?.hop>.15)){
@@ -33,7 +33,7 @@ window.__REG_DEPTH=null;
    const gl=document.querySelector("canvas").getContext("webgl2"),[sx,sy,ox,oy]=view.projection,W=gl.drawingBufferWidth,H=gl.drawingBufferHeight;
    const pack=b=>{let r="";for(let i=0;i<b.length;i+=8192)r+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(r)};
    const regions=req.regions.map(box=>{const [x,y,w,h]=box,l=Math.max(0,Math.floor(x*sx+ox)),top=Math.max(0,Math.floor(y*sy+oy)),right=Math.min(W,Math.ceil((x+w)*sx+ox)),bottom=Math.min(H,Math.ceil((y+h)*sy+oy));if(right<=l||bottom<=top)throw Error("Empty diagnostic authored ROI "+box);const b=new Uint8Array((right-l)*(bottom-top)*4);gl.readPixels(l,H-bottom,right-l,bottom-top,gl.RGBA,gl.UNSIGNED_BYTE,b);return {box,width:right-l,height:bottom-top,pixels:pack(b)}});
-   window.__REG_RESULT={id:req.id,regions,revision:frame.revision,submitted:submitted+1,flame:flame.length,celFrames:[...new Set(flame.map(c=>c.cel))],puppy,depth:window.__REG_DEPTH,rocket:rows["decorative-ambient"]?.state,monitor:rows["desk-monitor"]?.state,sourceSlots:Object.fromEntries(Object.entries(rows).map(([k,v])=>[k,Object.keys(v.slots??{})]))};
+   window.__REG_RESULT={id:req.id,regions,revision:frame.revision,submitted:submitted+1,flame:flame.length,celFrames:[...new Set(flame.map(c=>c.cel))],puppy,depth:window.__REG_DEPTH,rocket:rows["decorative-ambient"]?.state,monitor:rows["desk-monitor"]?{revision:rows["desk-monitor"].revision,activation:rows["desk-monitor"].activation,still:rows["desk-monitor"].still}:null,sourceSlots:Object.fromEntries(Object.entries(rows).map(([k,v])=>[k,Object.keys(v.slots??{})]))};
    }catch(e){window.__REG_RESULT={id:req.id,error:String(e)}}}
 }
 '''

@@ -13,7 +13,7 @@ class H(http.server.SimpleHTTPRequestHandler):
 srv=http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(H,directory=str(root)));threading.Thread(target=srv.serve_forever,daemon=True).start()
 url=f"http://127.0.0.1:{srv.server_port}/patch/test/g7-coalesce.html?softwareCorrectness=1&profile=1"
 def snap(p):
- return p.evaluate("""()=>{const q=window.__REG_LATEST,r=q.frame.rooms,ps=r['player-room'];return {submitted:q.submitted,view:{projection:q.view.projection,w:q.view.w,h:q.view.h,width:q.view.width,height:q.view.height,unit:q.view.unit},player:q.player,avatarPresented:ps?.avatarPresented,riders:ps?.state?.riders,puppy:q.puppy,rocket:r['decorative-ambient']?.state,rocketCommands:r['decorative-ambient']?.slots?.['effect:rocket-thruster']?.commands?.length,monitor:r['desk-monitor']?.state,boxes:q.map.boxes,mailMasks:q.map.mailMasks,flame:q.flame,backend:{depth:q.backend.depth,puppy:q.backend.nativePuppy,screens:q.backend.persistentScreens},actions:__nativeWorldProfile().actions}}""")
+ return p.evaluate("""()=>{const q=window.__REG_LATEST,r=q.frame.rooms,ps=r['player-room'];return {submitted:q.submitted,view:{projection:q.view.projection,w:q.view.w,h:q.view.h,width:q.view.width,height:q.view.height,unit:q.view.unit},player:q.player,avatarPresented:ps?.avatarPresented,riders:ps?.state?.riders,puppy:q.puppy,rocket:r['decorative-ambient']?.state,rocketCommands:r['decorative-ambient']?.slots?.['effect:rocket-thruster']?.commands?.length,monitor:r['desk-monitor']?{revision:r['desk-monitor'].revision,activation:r['desk-monitor'].activation,still:r['desk-monitor'].still}:null,boxes:q.map.boxes,mailMasks:q.map.mailMasks,flame:q.flame,backend:{depth:q.backend.depth,puppy:q.backend.nativePuppy,screens:q.backend.persistentScreens},actions:__nativeWorldProfile().actions}}""")
 def pos(p,xy):
  v=snap(p)["view"];sx,sy,ox,oy=v["projection"];return ((ox+xy[0]*sx)*v["w"]/v["width"],(oy+xy[1]*sy)*v["h"]/v["height"])
 def move(p,xy):
@@ -47,13 +47,13 @@ def mailbox(p,r):
  dia=p.get_by_role("dialog");close=p.get_by_role("button",name="Close mailbox")
  p.mouse.click(*pos(p,hit));dia.wait_for(state="visible",timeout=10000);p.get_by_role("button",name="Write a letter").click()
  p.get_by_label("Subject").fill("Local regression proof");p.get_by_label("Letter").fill("Only a disposable browser draft.")
- p.screenshot(path=str(out/"mailbox-open.png"))
+ p.screenshot(path=str(out/"mailbox-open.png"));r["initialOpen"]=True;save()
  opens=1
  for i in range(3):
   close.click();dia.wait_for(state="hidden",timeout=10000)
-  p.mouse.click(*pos(p,hit));dia.wait_for(state="visible",timeout=10000);opens+=1
+  p.mouse.click(*pos(p,hit));dia.wait_for(state="visible",timeout=10000);opens+=1;r["opensObserved"]=opens;save()
  p.get_by_role("button",name="Drafts").click();need(p.get_by_label("Letter").input_value()=="Only a disposable browser draft.","Reopened draft lost")
- close.click();dia.wait_for(state="hidden");p.get_by_role("button",name="Open mailbox").press("Enter");dia.wait_for(state="visible")
+ r["draftPreserved"]=True;save();close.click();dia.wait_for(state="hidden");p.get_by_role("button",name="Open mailbox").press("Enter");dia.wait_for(state="visible");r["keyboardReopen"]=True;save()
  p.keyboard.press("Escape");dia.wait_for(state="hidden");move(p,[650,350]);need(p.evaluate("document.documentElement.classList.contains('realm-mouse')"),"Pointer not resumed after mailbox")
  r.update({"opens":opens+1,"draftPreserved":True,"keyboardReopen":True,"trustedClicks":sum(e["trusted"] and e["type"]=="click" for e in trusted(p))})
 def puppy(p,r):
@@ -99,8 +99,8 @@ def depth(p,r):
    move(p,xy);x,y=pos(p,xy)
    q,ims=capture(p,[[xy[0]-28,xy[1]-30,56,60]],"depth-"+str(i))
    cur=p.evaluate("([x,y])=>({realm:document.documentElement.classList.contains('realm-mouse'),cursor:getComputedStyle(document.elementFromPoint(x,y)).cursor})",[x,y])
-   w=snap(p);row={"world":xy,"depth":q["depth"],"cursor":cur,"avatarPresented":w["avatarPresented"],"player":w["player"]["player"]};rows.append(row);save()
-  except Exception as e:rows.append({"world":xy,"error":str(e)});save()
+   w=snap(p);row={"world":xy,"depth":q["depth"],"cursor":cur,"avatarPresented":w["avatarPresented"],"player":w["player"]["player"]};rows.append(row);save();print("DEPTH_POINT",json.dumps(row),flush=True)
+  except Exception as e:rows.append({"world":xy,"error":str(e)});save();print("DEPTH_POINT_ERROR",xy,str(e),flush=True)
  couch=rows[:3];need(all(x.get("avatarPresented") and x.get("cursor",{}).get("realm") and x.get("cursor",{}).get("cursor")=="none" for x in couch),"OS cursor/actual avatar regression over couch")
  partial=[x for x in rows if x.get("depth") and x["depth"]["masked"] and x["depth"]["partial"]>0]
  groups={g["id"] for x in partial for g in x["depth"]["groups"]}
@@ -113,7 +113,11 @@ try:
    r=report["cases"][name]={"pass":False};c=None
    try:
     c,p,err=attested_boot(b);fn(p,r);need(not err,"Browser page errors "+str(err));need(not p.evaluate("window.__NATIVE_ERROR??null"),"Actual world terminal error");r["pass"]=True
-   except Exception as e:r["error"]=str(e);r["trace"]=traceback.format_exc()
+   except Exception as e:
+    r["error"]=str(e);r["trace"]=traceback.format_exc()
+    try:r["last"]={k:v for k,v in snap(p).items() if k in ["player","avatarPresented","puppy","rocket","rocketCommands","monitor","flame","actions"]}
+    except Exception:pass
+    print(name,r["trace"],flush=True)
    finally:
     if c:c.close()
     save();print(name,json.dumps({k:v for k,v in r.items() if k not in ["points","trace","owner"]},default=str),flush=True)
