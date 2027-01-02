@@ -29,6 +29,7 @@ import {createNativeUiRuntimePort} from "./native-ui-runtime-port.js";
 import {createNativeEntryBootClock,mountNativeProfileExport} from "./native-entry-profile.js";
 import {createNativeTabCohortProfile} from "./native-tab-cohort-profile.js";
 import {runVisiblePreflight} from "./native-visible-preflight.js";
+import {loadPinnedVisibleInventory} from "./native-visible-inventory.js";
 import {createNativeWorldRuntime} from "./native-world-runtime.js";
 import {createNativeAssetRegistry} from "./native-asset-registry.js";
 import {createLibraryShapeGpuProgram} from "./gpu-library-provider.js";
@@ -36,7 +37,7 @@ import {createOrderedGpuBackend} from "./gpu-packed-backend.js";
 import {prepareDepthOcclusion} from "./depth-occlusion.js";
 import {createPrivateResponsiveViewAuthority} from "./native-private-responsive-view-adapter.js";
 import {MONITOR_TARGET} from "./native-monitor-provider.js";
-const SOURCE="4912ce6da2e8f4c931facf7c3e6b469d33fa7a5e",SEAT_SOURCE="98c9ec90f6bf28e844e3f964dfa006e5f1da17c2",BUILD_COMMIT=__G6_BUILD_COMMIT__,BUILD_TREE=__G6_BUILD_TREE__,ENTRY_REVISION="private-normal-full77-g8-resident-greenhouse-glass-observatory-roof-west-isle-workshop-ivy-sakura-star-dial-cross-platform-budget-profile-beam-projector-coffee-vault-dish-cabinet-gear-passage-threshold-recovery-keyboard-opt-in-passes-packed-binary-parallel-decode-2027-01-02";
+const SOURCE="4912ce6da2e8f4c931facf7c3e6b469d33fa7a5e",SEAT_SOURCE="98c9ec90f6bf28e844e3f964dfa006e5f1da17c2",BUILD_COMMIT=__G6_BUILD_COMMIT__,BUILD_TREE=__G6_BUILD_TREE__,ENTRY_REVISION="private-normal-full77-g8-resident-greenhouse-glass-observatory-roof-west-isle-workshop-ivy-sakura-star-dial-cross-platform-budget-profile-beam-projector-coffee-vault-dish-cabinet-gear-passage-threshold-recovery-keyboard-opt-in-passes-packed-binary-parallel-decode-visible-preflight-optin-2027-01-02";
 const MAP="2e0d8ef969e028270e086a205462d98bf7541941ad2d9bb51c793958a4786aa0",MANIFEST="2662c414a513a902d4f039a6708715f03e03b0d529cc1c98e5c50bca37e64630";
 const SIDECAR="4aa0955c27a62cfa57c84e757817df393da9989c73270ac3c7003ac070d2dc7a",RAW="f93164eb5ae3aafa61bd492afa0527fb92bf7f4fe57f895de54d64567a203ac2";
 const qp=new URLSearchParams(location.search),profileEnabled=qp.get("profile")==="1",gpuPassTiming=profileEnabled&&qp.get("gpuPasses")==="1",entryBoot=profileEnabled?createNativeEntryBootClock(document):null;
@@ -74,9 +75,46 @@ function identity(){
 }
 function terminal(e){if(stopped)return;stopped=true;lifetime.abort();tabCohort?.dispose();runtime?.dispose();studySource?.close();studySource=null;projectorChart?.close();projectorChart=null;for(const im of thresholdImages)im.close();thresholdImages=[];for(const im of sakuraSources)im.close();sakuraSources=[];for(const im of outerSources)im.close();outerSources=[];entryBoot?.dispose();disposeProfileExport?.();document.documentElement.classList.remove("realm-mouse");window.__NATIVE_READY=false;window.__NATIVE_ERROR=String(e);bootStatus.hidden=false;status.textContent="Unable to load the world: "+String(e);}
 function onError(e){bootStatus.hidden=false;status.textContent="World rendering paused: "+String(e);window.__NATIVE_ERROR=String(e);if(runtime?.snapshot().status==="failed")terminal(e);}
+async function parallelVisibleInventory({signal,gate}){
+ const row=(id,destination,sha256,bytes,mime,dimensions)=>({id,url:by(destination),sha256,bytes,mime,dimensions});
+ const rows=[
+  row("canonical","test/world.json",MAP),
+  row("rack","test/rack-variant/world.json","47f0def69892a18a932815cbc95a3f87143fb358b96663e7fad74ce8a80bb879"),
+  row("coffee",COFFEE_COMPOSED_TABLE_MAP_ROW.destination,COFFEE_COMPOSED_TABLE_MAP_ROW.sha256,COFFEE_COMPOSED_TABLE_MAP_ROW.bytes),
+  row("gear",GEAR_MAP_ROW.destination,GEAR_MAP_ROW.sha256,GEAR_MAP_ROW.bytes),
+  {id:"manifest",url:manifestURL,sha256:MANIFEST},
+  row("study",COMPOSED_STUDY_SOURCE_ROW.destination,COMPOSED_STUDY_SOURCE_ROW.sha256,COMPOSED_STUDY_SOURCE_ROW.bytes,"image/png",[137,83]),
+  row("projector",PROJECTOR_CHART.destination,PROJECTOR_CHART.sha256,PROJECTOR_CHART.bytes,"image/png",[114,54]),
+  ...THRESHOLD_CEL_ASSETS.map((a,i)=>row("threshold"+i,"test/threshold-cels/"+a.name,a.sha256,a.bytes,"image/webp",a.dimensions)),
+  ...[...SAKURA_SOURCES,...OUTER_SOURCES].map((a,i)=>row("isle"+i,a.destination,a.sha256,a.bytes,"image/png",a.dimensions))
+ ];
+ const decodeJson=b=>JSON.parse(new TextDecoder().decode(b));
+ const inventory=await loadPinnedVisibleInventory({rows,signal,gate,fetchPinned:verified,
+  afterFetch:()=>entryBoot?.mark("preflight-batch-fetch"),afterDecode:()=>entryBoot?.mark("preflight-batch-decode"),
+  onVerified:get=>{
+   const canonical=decodeJson(get("canonical"));gate();entryBoot?.mark("canonical-map");
+   const rack=decodeJson(get("rack"));verifyRackMapPair(canonical,rack);gate();entryBoot?.mark("rack-map");
+   const rawCoffee=decodeJson(get("coffee"));gate();entryBoot?.mark("coffee-map");
+   const gearMap=decodeJson(get("gear"));verifyGearMapPair(rawCoffee,gearMap);
+   const composed=verifyCoffeeComposedTableMapPair(rack,rawCoffee,COFFEE_COMPOSED_RECEIPT,{makeStudyBooksMap,verifyWorkshopMapPair});
+   gate();const map=makeStarBeamMap(composed);entryBoot?.mark("gear-map");
+   const b=get("manifest"),manifest=decodeJson(b);gate();entryBoot?.mark("manifest");
+   return {map:withGlassMap(makeRoofMap(makeOuterMap(makeSakuraMap(makeStarDialMap(makeRuntimeGearMap(withIvyMap(withCabinetDrawerMap(makeStarProjectorMap(makeVaultDishMap(map)))),gearMap)))))),manifest,b};
+  }
+ });
+ const all=inventory.images,source=all.get("study"),chart=all.get("projector"),threshold=THRESHOLD_CEL_ASSETS.map((_,i)=>all.get("threshold"+i)),isles=[...SAKURA_SOURCES,...OUTER_SOURCES].map((_,i)=>all.get("isle"+i));
+ const dispose=()=>{for(const im of all.values())im.close();if(projectorChart===chart)projectorChart=null;if(thresholdImages===threshold)thresholdImages=[];if(sakuraSources===ownedSakura)sakuraSources=[];if(outerSources===ownedOuter)outerSources=[];};
+ const ownedSakura=isles.slice(0,SAKURA_SOURCES.length),ownedOuter=isles.slice(SAKURA_SOURCES.length);
+ try{
+  gate();projectorChart=chart;thresholdImages=threshold;sakuraSources=ownedSakura;outerSources=ownedOuter;signal.addEventListener("abort",dispose,{once:true});
+  gate();entryBoot?.mark("study-image");entryBoot?.mark("projector-image");entryBoot?.mark("threshold-images");entryBoot?.mark("sakura-images");
+  return {...inventory.result,source};
+ }catch(e){dispose();throw e;}
+}
 async function main(){
  const {map,manifest,b,source}=await runVisiblePreflight(document,async({signal,gate})=>{
   gate();entryBoot?.mark("preflight-attempt");identity();gate();entryBoot?.mark("hardware-preflight");
+   if(qp.get("parallelPreflight")==="1")return parallelVisibleInventory({signal,gate});
   const canonical=JSON.parse(new TextDecoder().decode(await verified(by("test/world.json"),MAP,signal)));gate();entryBoot?.mark("canonical-map");
   const rack=JSON.parse(new TextDecoder().decode(await verified(by("test/rack-variant/world.json"),"47f0def69892a18a932815cbc95a3f87143fb358b96663e7fad74ce8a80bb879",signal)));gate();verifyRackMapPair(canonical,rack);entryBoot?.mark("rack-map");
   const mapBytes=await verified(by(COFFEE_COMPOSED_TABLE_MAP_ROW.destination),COFFEE_COMPOSED_TABLE_MAP_ROW.sha256,signal);gate();need(mapBytes.byteLength===COFFEE_COMPOSED_TABLE_MAP_ROW.bytes,"Exact composed table map size");entryBoot?.mark("coffee-map");
