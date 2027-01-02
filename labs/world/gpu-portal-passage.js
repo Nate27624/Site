@@ -35,7 +35,7 @@ const FORE_FRAG=`#version 300 es
 ${COMMON}out vec4 frag;
 float mountain(float x,float j){return 12.+5.*j+sin(x*.12+j)*4.+sin(x*.37)*1.3-min(19.,abs(x)*.55);}
 void main(){
- vec2 p=localPoint();float m=maskAt(p),d=length(p-vec2(2.,-12.));
+ vec2 p=localPoint();float m=maskAt(p);if(m==0.){frag=vec4(0.);return;}float d=length(p-vec2(2.,-12.));
  vec4 c=rgba(rgb(149.,238.,255.),.92*max(0.,1.-d/37.));
  c=over(rgba(rgb(238.,255.,255.),circleCover(p,vec2(2.,-12.),10.)),c);
  float x=clamp(p.x,-230.,230.),a=floor((x+230.)*.5)*2.-230.,b=min(230.,a+2.),f=clamp((x-a)*.5,0.,1.),baseline=24.+(x+230.)/460.;
@@ -113,6 +113,8 @@ export function createPortalPassageGpu(gl,{hidden=()=>false}={}){
     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.texSubImage2D(gl.TEXTURE_2D,0,x0,H-y0-ch,cw,ch,gl.RGBA,gl.UNSIGNED_BYTE,bytes);need(gl.getError()===gl.NO_ERROR&&!gl.isContextLost(),"bounded literal aperture upload");cpuPixels+=cw*ch;maxCpuPixels=Math.max(maxCpuPixels,cw*ch);prepared=pose;draws++;return true;
    }
    sourceCanvas=null;
+   // Restrict all fragment work to authored ellipse bounds; full clear above retires old pixels.
+   gl.enable(gl.SCISSOR_TEST);gl.scissor(x0,H-y0-ch,cw,ch);
    set(pose,sky,vao);gl.drawArrays(gl.TRIANGLES,0,3);
    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
    for(let i=0;i<240;i++)starData.set([(i*137.33)%446-223,-118+(i*43.737)%132,i%9?.45:1,.65+.29*Math.sin(i+wall*1.2)],i*4);
@@ -125,9 +127,9 @@ export function createPortalPassageGpu(gl,{hidden=()=>false}={}){
    for(const [loc,n,off] of [[0,4,0],[1,4,16],[2,1,32]])gl.vertexAttribPointer(loc,n,gl.FLOAT,false,36,40*36+off);
    gl.blendFunc(gl.ONE,gl.ONE);gl.drawArraysInstanced(gl.TRIANGLES,0,6,140);
    for(const [loc,n,off] of [[0,4,0],[1,4,16],[2,1,32]])gl.vertexAttribPointer(loc,n,gl.FLOAT,false,36,off);
-   gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+   gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.disable(gl.SCISSOR_TEST);
    need(gl.getError()===gl.NO_ERROR&&!gl.isContextLost(),"passage GPU source draw");geometryBytes+=starData.byteLength+lineData.byteLength;prepared=pose;draws++;return true;
-  }catch(e){releaseTarget();throw e;}
+  }catch(e){gl.disable(gl.SCISSOR_TEST);releaseTarget();throw e;}
  }
  function sample(pose,projection,width,height){
   need(!closed&&!hidden()&&prepared===pose&&tex,"current passage sample");
