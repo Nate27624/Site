@@ -14,6 +14,7 @@ export function createDailyDiveViewSuspension({host,shadow,menu,trigger,tail,que
  const incarnation=createModalIncarnationWatch(menu,()=>{retainLocked();});
  function notifyReadiness(){if(!disposed&&typeof onReadinessChange==="function")onReadinessChange();}
  function notifyHold(){if(!holdNotified){holdNotified=true;onTerminalHold?.();}}
+ let releaseDecorations=null;
  let prepared=null,preparedFocus=null,preparedReady=false,preparedCommitted=false,preparedReleased=false,guideStarted=false,preparedAt=-Infinity;
  const tasks=new Map(),observed=new WeakSet(),listen={capture:true,passive:false},targets=[host,shadow,menu,trigger,tail];
  const allows=()=>!locked&&!failed&&!disposed;
@@ -43,7 +44,7 @@ export function createDailyDiveViewSuspension({host,shadow,menu,trigger,tail,que
  function frame(fn){return schedule(queueFrame,cancelFrame,fn);}
  function idle(fn,options){if(typeof requestIdleCallback!=="function"||typeof cancelIdleCallback!=="function")return 0;return schedule(cb=>requestIdleCallback(cb,options),id=>cancelIdleCallback(id),fn,true);}
  function clearActivation(){pointer=key=null;}
- function clearPrepared(){prepared=preparedFocus=null;preparedReady=preparedCommitted=preparedReleased=guideStarted=false;preparedAt=-Infinity;}
+ function clearPrepared(){releaseDecorations=null;prepared=preparedFocus=null;preparedReady=preparedCommitted=preparedReleased=guideStarted=false;preparedAt=-Infinity;}
  function freshWorldMotion(e){return allowsInput()&&(!strict||e?.type==="pointermove"&&freshEvent(e)&&Number.isFinite(e.movementX)&&Number.isFinite(e.movementY)&&!!(e.movementX||e.movementY));}
  function retainLocked(){locked=true;failed=true;cancelAll();clearActivation();for(const [el] of inertSaved??[])try{el.inert=true;}catch{}notifyHold();return false;}
  function sameModal(){if(!incarnation.clean()||!!menu.open!==openAtLock)return retainLocked();return !failed;}
@@ -81,13 +82,18 @@ export function createDailyDiveViewSuspension({host,shadow,menu,trigger,tail,que
  }
  for(const el of targets)for(const t of events)el.addEventListener(t,capture,listen);
  const inertTargets=[host,menu,trigger,tail];
- function cssState(){
+ function closedTriggerDecoration(a){
+  if(openAtLock||menu.open||focusSaved!==trigger||shadow.activeElement!==trigger||typeof globalThis.CSSTransition!=="function")return false;
+  const title=trigger.querySelector?.(":scope > span");
+  return !!title&&a instanceof globalThis.CSSTransition&&a.effect?.target===title&&!a.effect?.pseudoElement&&["opacity","transform"].includes(a.transitionProperty)&&(a.pending||a.playState==="running");
+ }
+ function cssState(allowedDecorations=null){
   // getAnimations({subtree:true}) must include real owner descendants. The
   // opening/receding/backdrop phases have additional explicit source guards.
   if(![menu,trigger,tail].every(el=>typeof el.getAnimations==="function"))return "hold";
-  try{return [menu,trigger,tail].every(el=>el.getAnimations({subtree:true}).every(a=>!a.pending&&(a.playState==="finished"||a.playState==="idle")))?"ready":"defer";}catch{return "hold";}
+  try{return [menu,trigger,tail].every(el=>el.getAnimations({subtree:true}).every(a=>!a.pending&&(a.playState==="finished"||a.playState==="idle")||allowedDecorations?.has(a)&&closedTriggerDecoration(a)))?"ready":"defer";}catch{return "hold";}
  }
- function idleCss(){return cssState()==="ready";}
+ function idleCss(allowedDecorations=null){return cssState(allowedDecorations)==="ready";}
  function readyForQuiesce(){if(!allows()||!incarnation.supported()||!inertTargets.every(el=>"inert" in el))return "hold";const css=cssState();return css==="hold"?"hold":ports.stable()&&css==="ready"?"ready":"defer";}
  function quiesceCommitted(next){
   if(!allows()||!incarnation.supported()||!Number.isSafeInteger(next)||next<=epoch||!inertTargets.every(el=>"inert" in el))return false;
@@ -119,7 +125,7 @@ export function createDailyDiveViewSuspension({host,shadow,menu,trigger,tail,que
   try{ports.suspend();}catch{}return true;
  }
  function failLocked(next){return locked&&epoch===next?holdFailed(next):false;}
- function preparedCoherent(){return !disposed&&!failed&&sameModal()&&shadow.activeElement===preparedFocus&&ports.stable()&&idleCss();}
+ function preparedCoherent(){return !disposed&&!failed&&sameModal()&&shadow.activeElement===preparedFocus&&ports.stable()&&idleCss(releaseDecorations);}
  function prepareResumeAfterGuard(next){
   if(!locked||failed||prepared||next!==epoch||!laidOut||!sameModal())return false;
   try{
@@ -128,7 +134,13 @@ export function createDailyDiveViewSuspension({host,shadow,menu,trigger,tail,que
    // callback or previousTime reset yet, even if this owner prepares first.
    if(focusSaved?.isConnected&&!focusSaved.disabled&&!focusSaved.hidden&&!focusSaved.inert&&(!openAtLock||menu.contains(focusSaved))){focusSaved.focus({preventScroll:true});if(shadow.activeElement!==focusSaved)return retainLocked();}
   }catch{return retainLocked();}
-  if(!sameModal()||!ports.stable()||!idleCss())return retainLocked();
+  // The old view required idle authored CSS before suspension. Restoring
+  // genuine closed-trigger focus/inert can create native opacity/2px title
+  // transitions. They cannot change the trigger's owned box, modal state,
+  // guide or input and have no author action callback. Preserve those exact
+  // native transition instances; reject any new/panel/other animation.
+  try{releaseDecorations=new Set(!openAtLock&&!menu.open&&focusSaved===trigger&&shadow.activeElement===trigger?trigger.getAnimations({subtree:true}).filter(closedTriggerDecoration):[]);}catch{return retainLocked();}
+  if(!sameModal()||!ports.stable()||!idleCss(releaseDecorations))return retainLocked();
   preparedFocus=shadow.activeElement;preparedAt=performance.now();if(!Number.isFinite(preparedAt))return retainLocked();
   prepared=Object.freeze({epoch:next});return prepared;
  }
