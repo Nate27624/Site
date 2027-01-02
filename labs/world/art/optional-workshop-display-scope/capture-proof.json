@@ -1,0 +1,251 @@
+{
+  "pass": true,
+  "scope": "exact native original registered effect, static support and source assets",
+  "rows": [
+    {
+      "id": "lab-displays",
+      "z": 960,
+      "order": 149,
+      "box": [
+        863,
+        543,
+        93,
+        86
+      ],
+      "source": [
+        203,
+        22,
+        115,
+        111
+      ],
+      "support": [
+        213,
+        30,
+        307,
+        120
+      ],
+      "duration": 1.35,
+      "native": {
+        "tag": "CANVAS",
+        "order": 149,
+        "z": 960,
+        "box": [
+          863,
+          542.984375,
+          93,
+          86
+        ],
+        "canvas": [
+          93,
+          86
+        ],
+        "opacity": "1",
+        "transform": "matrix(1, 0, 0, 1, 0, 0)",
+        "split": true
+      },
+      "deviceSupport": [
+        1344,
+        899,
+        1467,
+        1012
+      ],
+      "plateROI": [
+        1185,
+        680,
+        1308,
+        793
+      ],
+      "guard": [
+        1341,
+        896,
+        1470,
+        1015
+      ],
+      "bodyAlpha": [
+        0,
+        255
+      ],
+      "preAlpha": [
+        0,
+        255
+      ],
+      "postAlpha": [
+        0,
+        26
+      ],
+      "onVsRecreatedPeak": 1,
+      "onOffSupportPeak": 26,
+      "offPreSupportPeak": 7,
+      "outsideTargetRemovalPeak": 0,
+      "perimeterFrozenPeak": 1,
+      "postRGBA": {
+        "sha256": "bff7b67e7bf97cc9e6918842a716dff172ddddc331e37a39394aa894c63f03ab",
+        "bytes": 55596,
+        "size": [
+          123,
+          113
+        ],
+        "worldBox": [
+          868,
+          546.3333333333334,
+          82,
+          75.33333333333333
+        ]
+      },
+      "postCorrectedPremulMean": 0.15821536039410372,
+      "postCorrectedPremulPeak": 1.0196078431372508,
+      "postCorrectedPremulP95": 0.8352941176470452,
+      "bodyAlphaSHA256": "fd385f793a1876ec79a883f49a5137538704d8aadd1c0fd11512caf39089e369",
+      "unstableUpperHitCells": 0,
+      "hit": {
+        "origin": [
+          863,
+          542
+        ],
+        "size": [
+          94,
+          88
+        ],
+        "allowed": 5442,
+        "sha256": "5be7f1b4804b764a64bcf53c484280e5ee97941a64fc679f9f54ac3447b03503",
+        "bytes": 8272
+      }
+    },
+    {
+      "id": "lab-scope",
+      "z": 970,
+      "order": 150,
+      "box": [
+        949,
+        576,
+        31,
+        46
+      ],
+      "source": [
+        308,
+        69,
+        40,
+        58
+      ],
+      "support": [
+        314,
+        82,
+        340,
+        114
+      ],
+      "duration": 1.25,
+      "native": {
+        "tag": "CANVAS",
+        "order": 150,
+        "z": 970,
+        "box": [
+          949,
+          576,
+          31,
+          46
+        ],
+        "canvas": [
+          31,
+          46
+        ],
+        "opacity": "1",
+        "transform": "matrix(1, 0, 0, 1, 0, 0)",
+        "split": true
+      },
+      "deviceSupport": [
+        1468,
+        954,
+        1507,
+        1002
+      ],
+      "plateROI": [
+        1309,
+        735,
+        1348,
+        783
+      ],
+      "guard": [
+        1465,
+        951,
+        1510,
+        1005
+      ],
+      "bodyAlpha": [
+        255,
+        255
+      ],
+      "preAlpha": [
+        255,
+        255
+      ],
+      "postAlpha": [
+        0,
+        0
+      ],
+      "onVsRecreatedPeak": 1,
+      "onOffSupportPeak": 87,
+      "offPreSupportPeak": 0,
+      "outsideTargetRemovalPeak": 0,
+      "perimeterFrozenPeak": 0,
+      "postRGBA": {
+        "sha256": "815a644a03ed0297e45c2df07fc6a18026d963c1d422289cbd2c00af626c61dd",
+        "bytes": 7488,
+        "size": [
+          39,
+          48
+        ],
+        "worldBox": [
+          950.6666666666666,
+          583,
+          26,
+          32
+        ]
+      },
+      "postCorrectedPremulMean": 0.015192412435059506,
+      "postCorrectedPremulPeak": 1,
+      "postCorrectedPremulP95": 0,
+      "bodyAlphaSHA256": "c3834653bbb4671765bf509d2e7699712146d9897a068456ca1d6136cd5aa0e9",
+      "unstableUpperHitCells": 0,
+      "hit": {
+        "origin": [
+          949,
+          576
+        ],
+        "size": [
+          32,
+          47
+        ],
+        "allowed": 1213,
+        "sha256": "904f18f98183698942c0cd103be7bf0083097ae5baf62a25380382485cc5baa7",
+        "bytes": 1504
+      }
+    }
+  ],
+  "trustedClicks": [
+    {
+      "id": "lab-displays",
+      "point": [
+        904.85,
+        582.56
+      ],
+      "receipt": {
+        "id": "lab-displays",
+        "time": 1384.7000000001863
+      }
+    },
+    {
+      "id": "lab-scope",
+      "point": [
+        962.95,
+        597.16
+      ],
+      "receipt": {
+        "id": "lab-scope",
+        "time": 1401.3000000000466
+      }
+    }
+  ],
+  "candidateSHA256": "7f7156fd2b262a6fdb94b1f9ed2ae75976d51c97d783849050c4fba4731e2ba7",
+  "candidateBytes": 593876,
+  "outsidePeak": 0
+}

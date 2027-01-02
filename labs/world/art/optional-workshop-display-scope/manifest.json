@@ -1,0 +1,147 @@
+{
+  "source": "465a3e0416a4e32a55339a77a1b290f27d6ffcc1",
+  "captureRun": 53240370213,
+  "predecessor": "2249e092ca03b3de40c211508702c6f277846f5b69393fd2e7d59d6d130fa46c",
+  "map": {
+    "sha": "8e7dc314d7fa114206232121e304c5dddec3236b553c9c253c6166444d932e96",
+    "bytes": 133981
+  },
+  "plate": {
+    "sha": "7f7156fd2b262a6fdb94b1f9ed2ae75976d51c97d783849050c4fba4731e2ba7",
+    "bytes": 593876
+  },
+  "rows": [
+    {
+      "id": "lab-displays",
+      "z": 960,
+      "order": 149,
+      "box": [
+        863,
+        542.984375,
+        93,
+        86
+      ],
+      "source": [
+        203,
+        22,
+        115,
+        111
+      ],
+      "size": [
+        93,
+        86
+      ],
+      "duration": 1.35,
+      "plateROI": [
+        1185,
+        680,
+        1308,
+        793
+      ],
+      "deviceSupport": [
+        1344,
+        899,
+        1467,
+        1012
+      ],
+      "post": {
+        "sha256": "bff7b67e7bf97cc9e6918842a716dff172ddddc331e37a39394aa894c63f03ab",
+        "bytes": 55596,
+        "size": [
+          123,
+          113
+        ],
+        "worldBox": [
+          868,
+          546.3333333333334,
+          82,
+          75.33333333333333
+        ]
+      },
+      "hit": {
+        "origin": [
+          863,
+          542
+        ],
+        "size": [
+          94,
+          88
+        ],
+        "allowed": 5442,
+        "sha256": "5be7f1b4804b764a64bcf53c484280e5ee97941a64fc679f9f54ac3447b03503",
+        "bytes": 8272
+      },
+      "bodyAlphaSHA256": "fd385f793a1876ec79a883f49a5137538704d8aadd1c0fd11512caf39089e369"
+    },
+    {
+      "id": "lab-scope",
+      "z": 970,
+      "order": 150,
+      "box": [
+        949,
+        576,
+        31,
+        46
+      ],
+      "source": [
+        308,
+        69,
+        40,
+        58
+      ],
+      "size": [
+        31,
+        46
+      ],
+      "duration": 1.25,
+      "plateROI": [
+        1309,
+        735,
+        1348,
+        783
+      ],
+      "deviceSupport": [
+        1468,
+        954,
+        1507,
+        1002
+      ],
+      "post": {
+        "sha256": "815a644a03ed0297e45c2df07fc6a18026d963c1d422289cbd2c00af626c61dd",
+        "bytes": 7488,
+        "size": [
+          39,
+          48
+        ],
+        "worldBox": [
+          950.6666666666666,
+          583,
+          26,
+          32
+        ]
+      },
+      "hit": {
+        "origin": [
+          949,
+          576
+        ],
+        "size": [
+          32,
+          47
+        ],
+        "allowed": 1213,
+        "sha256": "904f18f98183698942c0cd103be7bf0083097ae5baf62a25380382485cc5baa7",
+        "bytes": 1504
+      },
+      "bodyAlphaSHA256": "c3834653bbb4671765bf509d2e7699712146d9897a068456ca1d6136cd5aa0e9"
+    }
+  ],
+  "assets": {
+    "lab-displays-clean.png": "90c92bdc8aa95ca66d4c25dfc8ad0455c41ea862f46f90335e3b913a430f55d9",
+    "lab-displays-post.png": "65c711fee0987fdf7f1dfb562025be8ba44acc37b8543eae268572ecbcdc3616",
+    "lab-scope-clean.png": "fb8b3473f278582e3f2f5927181f22e8da4a38f930f273ac35a69d26ee2cb14e",
+    "lab-scope-post.png": "360a57dee602e0204bc10dd0f687fda7bae3c7f5a15fccab50a26dfcc8936aaa",
+    "lab-displays-hit.bin": "5be7f1b4804b764a64bcf53c484280e5ee97941a64fc679f9f54ac3447b03503",
+    "lab-scope-hit.bin": "904f18f98183698942c0cd103be7bf0083097ae5baf62a25380382485cc5baa7"
+  }
+}
