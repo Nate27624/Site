@@ -1,3 +1,4 @@
+import {NATIVE_MEDIA_KEYBOARD_TARGETS} from "./native-media-keyboard-focus.js";
 import {IVY_CAP,IVY_SUFFIX,isIvyMap} from "./native-workshop-ivy.js";
 import {GEAR_CAP,GEAR_SUFFIX,reverseRuntimeGearMap} from "./native-original-lab-gear.js";
 import {DIAL_CAP,DIAL_SUFFIX,reverseStarDialMap} from "./native-star-dial-room.js";
@@ -100,13 +101,15 @@ export function createNativeWorldRuntime(options){
  const {fixture:rawFixture=null,owners:rawOwners,effects:rawEffects,hooks:rawHooks,routes:rawRoutes,pointerOwner,registryFactory,backendFactory,readView,projectPointer,
   doc=globalThis.document,request=fn=>requestAnimationFrame(fn),cancel=id=>cancelAnimationFrame(id),
   now=()=>performance.now(),wallNow=()=>Date.now(),reduced=()=>false,isInputBlocked,uiFactory=null,stepMs=1000/60,maxDelta=50,
-  profile=false,eventProfile=false,tabProfile=null,onError=()=>{},debugTrace=false,debugInputQueue=false,maxQueuedInputs=256,independentMonitorClick=false,persistentScreenRaster=false,typedLoungeGestures=false,viewAuthority=null,privatePuppyRuntime=false,privatePortalOpening=false,privatePortalPassage=false,privatePortalThreshold=false,coalesceVisualCapture=false}=options;
+  profile=false,eventProfile=false,tabProfile=null,onError=()=>{},debugTrace=false,debugInputQueue=false,maxQueuedInputs=256,independentMonitorClick=false,persistentScreenRaster=false,typedLoungeGestures=false,viewAuthority=null,privateKeyboardMediaFocus=false,privatePuppyRuntime=false,privatePortalOpening=false,privatePortalPassage=false,privatePortalThreshold=false,coalesceVisualCapture=false}=options;
  const fixture=rawFixture?freeze({...rawFixture,inputKeys:freeze([...rawFixture.inputKeys]),slotKeys:freeze([...rawFixture.slotKeys]),effects:freeze([...(rawFixture.effects??[])]),hooks:freeze([...(rawFixture.hooks??[])]),routes:freeze([...(rawFixture.routes??[])])}):null;
  const copyDecl=table=>freeze(Object.fromEntries(Object.entries(table).map(([id,b])=>[id,freeze({...b,requires:freeze([...b.requires]),assetKeys:freeze([...b.assetKeys])})])));
  const effectDecl=copyDecl(rawEffects),hookDecl=copyDecl(rawHooks),factories=freeze(Object.fromEntries(Object.entries(rawOwners).map(([id,b])=>[id,freeze({create:b.create})]))),routes=freeze(Object.fromEntries(Object.entries(rawRoutes).map(([id,b])=>[id,freeze({...b,assetKeys:freeze([...b.assetKeys])})])));
  require(doc&&typeof registryFactory==="function"&&typeof backendFactory==="function"&&typeof readView==="function"&&typeof projectPointer==="function","Missing native runtime adapter");
  require(fixture||typeof isInputBlocked==="function"||typeof uiFactory==="function","Full native runtime requires original UI input gate");
  require(Number.isSafeInteger(maxQueuedInputs)&&maxQueuedInputs>=4,"Invalid input queue capacity");
+ require(!privateKeyboardMediaFocus||fixture&&explicitKeyboardScope(),"Private media keyboard focus requires original mounted authority");
+ function explicitKeyboardScope(){return !!viewAuthority&&viewAuthority.explicitOwnerBarrier===true&&persistentScreenRaster&&typedLoungeGestures;}
  require(!debugInputQueue||fixture&&debugTrace===true,"Input queue witness is scoped diagnostic only");
  if(viewAuthority)require(["measureDesiredView","viewKey","applyBacking","createGeneration","guardFullDraw"].every(k=>typeof viewAuthority[k]==="function"),"Incomplete optional committed view authority");
  require(!privatePuppyRuntime||fixture&&viewAuthority&&typedLoungeGestures&&routes.puppy?.owner==="lab-puppy-room","Private puppy runtime requires original mounted authority");
@@ -199,12 +202,14 @@ export function createNativeWorldRuntime(options){
  function confirmHostGuard(token,epoch,key){
   const p=pendingHostGuard;if(!liveHostGuard(p,token,epoch,key,true))return false;p.confirmed=true;return true;
  }
- const privateHostRuntime=explicitBarrier?freeze({worldViewAdmissible,ownerEventAdmissible,eventClock:now,acceptGuard:acceptHostGuard,confirmGuard:confirmHostGuard,acceptedMotion:e=>e===acceptedHostRaw,onHostHold:reason=>holdViewRenderer(Error("Original UI host held: "+reason))}):null;
+ const privateHostRuntime=explicitBarrier?freeze({worldViewAdmissible,ownerEventAdmissible,eventClock:now,acceptGuard:acceptHostGuard,confirmGuard:confirmHostGuard,acceptedMotion:e=>e===acceptedHostRaw,...(privateKeyboardMediaFocus?{keyboardFocus:()=>keyboardFocus}:{}),onHostHold:reason=>holdViewRenderer(Error("Original UI host held: "+reason))}):null;
+ const keyboardButtons=new Map();let keyboardMediaActions=0;
+ const keyboardFocus=privateKeyboardMediaFocus?freeze({targets:NATIVE_MEDIA_KEYBOARD_TARGETS,register(id,el){const q=NATIVE_MEDIA_KEYBOARD_TARGETS.find(x=>x.id===id);require(q&&el?.tagName==="BUTTON"&&el.getAttribute("aria-label")===q.label&&!keyboardButtons.has(id),"Invalid original keyboard focus element");keyboardButtons.set(id,el);return ()=>{if(keyboardButtons.get(id)===el)keyboardButtons.delete(id);};},activate:(event,id)=>handleKeyboard(event,inputIngress.receive(event,"keyboard"),id),pressed:()=>roomInstances["lounge-media"]?.keyboardPressed?.()??null}):null;
  const ingressSceneTypes=["pointermove","pointerdown","pointerup","pointercancel","pointerleave","click"];
  const inputIngress=explicitBarrier?freeze({
   receive(event,source){
    try{
-    if(!ingressCurrent()||!event||event.isTrusted!==true||ingressEvents.has(event)||source!=="scene"&&source!=="mailbox"||(source==="scene"?!ingressSceneTypes.includes(event.type):event.type!=="click")){ingressRejected++;return null;}
+    if(!ingressCurrent()||!event||event.isTrusted!==true||ingressEvents.has(event)||source!=="scene"&&source!=="mailbox"&&!(privateKeyboardMediaFocus&&source==="keyboard")||(source==="scene"?!ingressSceneTypes.includes(event.type):event.type!=="click"||source==="keyboard"&&event.detail!==0)){ingressRejected++;return null;}
     const stamp=event.timeStamp,received=now();
     if(!Number.isFinite(stamp)||!Number.isFinite(received)||stamp<=ingressBoundary||stamp>received||received<ingressLastReceived){ingressRejected++;return null;}
     ingressEvents.add(event);ingressLastReceived=received;const token=freeze({}),serial=++ingressSerial,receipts=ingressReceipts;
@@ -345,6 +350,7 @@ export function createNativeWorldRuntime(options){
  function processInput(e,c,view){
   const ctx=context(c,view),pointer=roomInstances[pointerOwner];
   if(blocked(ctx)){candidate=monitorCandidate=null;puppyRoom()?.clear();return;}
+  if(e.type==="keyboard-media"){candidate=monitorCandidate=null;puppyRoom()?.clear();const q=NATIVE_MEDIA_KEYBOARD_TARGETS.find(x=>x.id===e.controlId);if(!q)return;const p=freeze({point:q.point,unit:view.unit}),h=hit(p,ctx);if(!h||h.id!==q.route||h.target!==q.target)return;const pointerBefore=typeof pointer.captureBefore==="function"?plainFrozen(pointer.captureBefore(ctx)):null;const accepted=roomInstances[h.owner].activate(h.id,h.target,p,freeze({...ctx,before:frame,...(pointerBefore?{pointerBefore}:{}),inputTimestamp:e.inputTime}));require(typeof accepted==="boolean","Keyboard original source acceptance");if(accepted){hitActions++;keyboardMediaActions++;ui?.syncKeyboardMedia?.();}return;}
   if(privatePuppyRuntime)puppyAcceptedPointer.add(e);
   if(e.type!=="click")monitorEvent(e);
   if(candidate?.implicitLeave&&(!withinDirectCompletion(candidate,e)))candidate=null;
@@ -383,7 +389,7 @@ export function createNativeWorldRuntime(options){
     const journal=eventProbe&&arm.hit.id==="journal"?eventProbe.begin("journal","toggle",e.timeStamp??null,"scene",e.receivedAt,"runtime-handler"):null,actionAt=journal?eventProbe.stamp(journal):null;
     const acted=arm.hit.owner==="portal-opening"&&portalOpeningSource?portalOpeningSource.activate(p.point,c,privatePortalPassage&&arm.pointerBefore?(arm.pointerBefore.deskPose?.point??arm.pointerBefore.sipPose?.point??arm.pointerBefore.petPose?.point??arm.pointerBefore.player):null):roomInstances[arm.hit.owner].activate(arm.hit.id,arm.hit.target,arm.hasPointerBefore?arm.downPoint:p,freeze({...ctx,before:arm.before,...(arm.hasPointerBefore?{pointerBefore:arm.pointerBefore}:null),...(ui?{inputTimestamp:e.timeStamp,...(eventProbe?{inputReceipt:e.receivedAt}:{})}:{})}));
      if(acted&&arm.hit.owner==="portal-opening")portalOpeningActions++;
-    require(typeof acted==="boolean","Source activation must report accepted state");if(journal){eventProbe.phase(journal,"action",actionAt);if(acted)eventProbe.accept(journal,c.revision);else eventProbe.abort(journal,"canceled");}if(acted)hitActions++;
+    require(typeof acted==="boolean","Source activation must report accepted state");if(journal){eventProbe.phase(journal,"action",actionAt);if(acted)eventProbe.accept(journal,c.revision);else eventProbe.abort(journal,"canceled");}if(acted){hitActions++;ui?.syncKeyboardMedia?.();}
    }
    commitMonitor(monitorArm,e,p,c,view);
   }
@@ -617,6 +623,11 @@ export function createNativeWorldRuntime(options){
    if(arm.up&&samePointer(arm,item)&&(!arm.implicitLeave||withinDirectCompletion(arm,item)))media.prepareTrustedSpeaker(arm.hit.target,p);
   }
  }
+ function handleKeyboard(e,receipt,id){
+  const el=keyboardButtons.get(id);if(!privateKeyboardMediaFocus||!el||!el.isConnected||el.disabled||e?.target!==el||e.currentTarget!==el||doc.activeElement!==el||e.isTrusted!==true||e.detail!==0||e.type!=="click")return false;
+  if(!inputIngress?.consume(e,receipt,"keyboard")||!ingressCurrent()||queuedGesture||candidate||monitorCandidate||queue.length>=maxQueuedInputs)return false;
+  queue.push(freeze({type:"keyboard-media",controlId:id,inputTime:e.timeStamp,receivedAt:now()}));scheduler.wake();return true;
+ }
  function handlePointer(e,receipt){
   if(inputIngress&&!inputIngress.consume(e,receipt,"scene"))return false;
   if(status!=="ready"||hidden()||disposed||viewInputLocked||ui?.blocked()){puppyRoom()?.clear();return false;}
@@ -645,6 +656,6 @@ export function createNativeWorldRuntime(options){
  }
  function invalidateView(){if(viewAuthority)return requestDesiredView();if(status!=="ready"||hidden())return false;eventProbe?.cancelAll();ui?.park();viewDirty=true;scheduler.wake();return true;}
  function dispose(){if(disposed)return;disposed=true;bootEpoch++;status="disposed";doc.removeEventListener("visibilitychange",visibility);clearRuntime();readyReject(Error("Native runtime disposed"));}
- const api=freeze({start,handlePointer,...(tabObserver?{tabDiagnosticSnapshot}:{}),...(inputIngress?{inputIngress}:{}),observeInput:(category,event)=>profiler?.recordInput(category,event)??false,invalidateView,restoreContext,dispose,snapshot:()=>freeze({status,failure,mode:assembly.mode,fullWorld:assembly.fullWorld,releaseQualified:false,revision,updateCount,submitted,hitActions,...(coalesceVisualCapture?{visualCaptures,coalescedVisualSteps,pendingVisualCapture:!!deferredVisual}:{}),...(portalOpeningSource?{portalOpeningActions,portalOpening:portalOpeningSource.snapshot()}:{}),...(independentMonitorClick?{independentMonitorActions}:{}),rejectedInput,bootCount,recoveryCount,queuedInput:queue.length,...(debugInputQueue?{inputQueueWitness:freeze({validatedSerial:diagnosticSerial,pending:freeze(queue.map(inputWitness)),lastDrained,lastDrainedRevision})}:{}),...(viewAuthority?{viewAuthority:freeze({committed:committedView,blocked:viewBlocked,inputLocked:viewInputLocked,deferred:viewDeferred,readinessEpoch,readinessAccepted,readinessRejected,ingressEpoch,ingressBoundary,ingressAccepted,ingressRejected,uiSuspended:viewUiSuspended,serial:viewSerial,rendererHeld:status==="renderer-held",mediaInvalidated:mediaViewInvalidated,mediaRecaptures:mediaViewRecaptures,generation:viewOwner?.snapshot()??null,retirementError:viewRetirementError})}:{}),scheduler:scheduler.snapshot(),profiler:profiler?.snapshot()??null,...(ownerCpu?{ownerCpu:ownerCpu.snapshot()}:{}),...(eventProbe?{eventProfile:eventProbe.snapshot()}:{}),...(profiler||debugTrace?{assetRegistry:assets?.snapshot?.()??null}:{}),trace:debugTrace?trace.map(r=>({...r})):null})});
+ const api=freeze({start,handlePointer,...(tabObserver?{tabDiagnosticSnapshot}:{}),...(inputIngress?{inputIngress}:{}),observeInput:(category,event)=>profiler?.recordInput(category,event)??false,invalidateView,restoreContext,dispose,snapshot:()=>freeze({status,failure,mode:assembly.mode,fullWorld:assembly.fullWorld,releaseQualified:false,revision,updateCount,submitted,hitActions,...(privateKeyboardMediaFocus?{keyboardMediaActions,keyboardFocusPorts:keyboardButtons.size}:{}),...(coalesceVisualCapture?{visualCaptures,coalescedVisualSteps,pendingVisualCapture:!!deferredVisual}:{}),...(portalOpeningSource?{portalOpeningActions,portalOpening:portalOpeningSource.snapshot()}:{}),...(independentMonitorClick?{independentMonitorActions}:{}),rejectedInput,bootCount,recoveryCount,queuedInput:queue.length,...(debugInputQueue?{inputQueueWitness:freeze({validatedSerial:diagnosticSerial,pending:freeze(queue.map(inputWitness)),lastDrained,lastDrainedRevision})}:{}),...(viewAuthority?{viewAuthority:freeze({committed:committedView,blocked:viewBlocked,inputLocked:viewInputLocked,deferred:viewDeferred,readinessEpoch,readinessAccepted,readinessRejected,ingressEpoch,ingressBoundary,ingressAccepted,ingressRejected,uiSuspended:viewUiSuspended,serial:viewSerial,rendererHeld:status==="renderer-held",mediaInvalidated:mediaViewInvalidated,mediaRecaptures:mediaViewRecaptures,generation:viewOwner?.snapshot()??null,retirementError:viewRetirementError})}:{}),scheduler:scheduler.snapshot(),profiler:profiler?.snapshot()??null,...(ownerCpu?{ownerCpu:ownerCpu.snapshot()}:{}),...(eventProbe?{eventProfile:eventProbe.snapshot()}:{}),...(profiler||debugTrace?{assetRegistry:assets?.snapshot?.()??null}:{}),trace:debugTrace?trace.map(r=>({...r})):null})});
  return api;
 }
