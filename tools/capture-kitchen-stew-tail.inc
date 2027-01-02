@@ -35,12 +35,38 @@
     x0,y0=project(363,254);x1,y1=project(444,357)
     q=(math.floor(x0*1.5)-2,math.floor(y0*1.5)-2,math.ceil(x1*1.5)+2,math.ceil(y1*1.5)+2);guard=(q[0]-3,q[1]-3,q[2]+3,q[3]+3);roi=(q[0]-ox,q[1]-oy,q[2]-ox,q[3]-oy)
     target='[data-kitchen-part=stew-pot],[data-kitchen-part=simmer]'
-    on=shot();off=shot(target+"{opacity:0!important}")
+    # Historical frozen art captured one authored lantern CSS twinkle phase.
+    # Match the source's actual opacity to the historic ring before cutting
+    # out pot and simmer; no changed seam tolerance or art reconstruction.
+    historic=Image.new("RGBA",(2100,1293));historic.paste(baked,(ox,oy))
+    ring=Image.new("L",historic.size);ImageDraw.Draw(ring).rectangle((guard[0],guard[1],guard[2]-1,guard[3]-1),fill=255);inner=Image.new("L",historic.size);ImageDraw.Draw(inner).rectangle((q[0],q[1],q[2]-1,q[3]-1),fill=255);ring=ImageChops.subtract(ring,inner)
+    baseOp=float(by["lantern-spill"]["opacity"]);attempts=[]
+    def score(op):
+        css="[data-kitchen-part=lantern-spill]{animation:none!important;opacity:"+str(op)+"!important}"
+        im=shot(css);pmax=masked_peak(im,historic,ring)
+        a=im.crop(guard);b=historic.crop(guard);m=ring.crop(guard)
+        distance=sum(sum(ImageChops.multiply(d,m).getdata()) for d in ImageChops.difference(a,b).split())
+        attempts.append({"opacity":op,"peak":pmax,"distance":distance});return pmax,distance,im,css
+    candidates=[baseOp,.9,.92,.94,.96,.98,1.0]
+    best=None
+    for op in candidates:
+        result=score(op)
+        if best is None or result[:2]<best[:2]:best=result
+        if result[0]<=1:break
+    if best[0]>1:
+        center=min(attempts,key=lambda r:(r["peak"],r["distance"]))["opacity"]
+        for offset in (-.012,-.008,-.004,.004,.008,.012):
+            op=max(0,min(1,center+offset));result=score(op)
+            if result[:2]<best[:2]:best=result
+            if best[0]<=1:break
+    print("LANTERN_CSS_PHASE",json.dumps(attempts),flush=True)
+    proof["lanternPhaseFit"]={"attempts":attempts,"selectedCSS":best[3],"peak":best[0]}
+    on=best[2];off=shot(best[3]+target+"{opacity:0!important}")
     potOnly=shot("#layered-stage>:nth-child(8)>:not(#arched-kitchen){opacity:0!important}#arched-kitchen>:not([data-kitchen-part=stew-pot]){opacity:0!important}")
     sceneOnly=shot("#layered-stage>:nth-child(8)>:not(#arched-kitchen){opacity:0!important}#arched-kitchen>:not([data-kitchen-part=simmer]){opacity:0!important}")
     mask=Image.new("L",on.size);ImageDraw.Draw(mask).rectangle((q[0],q[1],q[2]-1,q[3]-1),fill=255)
     ring=Image.new("L",on.size);ImageDraw.Draw(ring).rectangle((guard[0],guard[1],guard[2]-1,guard[3]-1),fill=255);ring=ImageChops.subtract(ring,mask)
-    historic=Image.new("RGBA",on.size);historic.paste(baked,(ox,oy))
+    # Historic already initialized at exact source capture dimensions.
     src=p.evaluate("""()=>{const k=document.querySelector('#arched-kitchen');return Object.fromEntries(['stew-pot','simmer'].map(id=>{const c=k.querySelector('[data-kitchen-part='+id+']');return [id,c.toDataURL().split(',')[1]]}))}""")
     for id,data64 in src.items():
         im=Image.open(io.BytesIO(base64.b64decode(data64))).convert("RGBA");assert im.getbbox();emit(id+"-raw",im)
