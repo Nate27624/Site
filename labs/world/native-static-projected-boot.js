@@ -99,7 +99,10 @@ export function preparePrivateBootProjection({map,atlas,view,images,sizes,borrow
 // DPR and visual viewport; a change never reprojects hit authority in place.
 export function measurePrivateBootView({w,h,dpr,visual=[w,h,1,0,0]}){
  need([w,h].every(x=>Number.isSafeInteger(x)&&x>0)&&Number.isFinite(dpr)&&dpr>0&&Array.isArray(visual)&&visual.length===5&&visual.every(Number.isFinite),"invalid layout measurement");
- const density=Math.min(dpr,Math.sqrt(2100000/Math.max(1,w*h))),width=Math.max(1,Math.floor(w*density)),height=Math.max(1,Math.floor(h*density)),unit=Math.min((w-2*Math.min(26,Math.max(8,w*.012)))/1344,h/862),left=(w-1344*unit)/2,top=(h-756*unit)/2;
+ // Common quality/performance budget across platforms. Preserve native CSS
+ // pixels where possible, and retain the original absolute cap for huge CSS
+ // viewports. High-DPR screens no longer spend the full 2.1M pixel budget.
+ const area=Math.max(1,w*h),density=Math.min(dpr,Math.max(1,Math.sqrt(1600000/area)),Math.sqrt(2100000/area)),width=Math.max(1,Math.floor(w*density)),height=Math.max(1,Math.floor(h*density)),unit=Math.min((w-2*Math.min(26,Math.max(8,w*.012)))/1344,h/862),left=(w-1344*unit)/2,top=(h-756*unit)/2;
  const view=F({w,h,width,height,unit,left,top,skyScale:Math.max(w/1344,h/756)/unit,projection:F([width/w*unit,height/h*unit,width/w*left,height/h*top]),rects:F([F([0,0,width,height])])});
  return F({view,key:JSON.stringify([plateViewKey(view),dpr,visual]),dpr,visual:F([...visual])});
 }
