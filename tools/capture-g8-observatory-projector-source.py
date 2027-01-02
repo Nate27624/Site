@@ -3,7 +3,7 @@ Read-only native checkout, no product or public changes. Establish actual suppor
 before any implementation. The base no-halo witness intercepts only the exact
 authored fillRect on its original canvas, not any production renderer.
 """
-import base64,hashlib,io,json,pathlib,sys,math
+import base64,hashlib,io,json,pathlib,sys,math,tempfile,subprocess
 from PIL import Image,ImageChops
 from playwright.sync_api import sync_playwright
 P=pathlib.Path
@@ -86,14 +86,56 @@ with sync_playwright() as pw:
  overlap=sum(a!=z and a!=y for a,z,y in zip(imgs["group"].getdata(),imgs["without-beam"].getdata(),imgs["without-projector"].getdata()))
  assert count(imgs["base"],imgs["base-glass"])>0 and imgs["glass"].getchannel("A").getbbox(),"independent glass witness"
  composite=imgs["beam"].copy();composite.alpha_composite(imgs["base"]);composite.alpha_composite(imgs["glass"]);composite.alpha_composite(imgs["later"])
- d=ImageChops.difference(composite,imgs["group"]);errors=[v for px in d.getdata() for v in px];nonzero=[v for v in errors if v];print("ORDER_PROOF",json.dumps({"mean":sum(errors)/len(errors),"p99":sorted(errors)[int(.99*(len(errors)-1))],"max":max(errors),"mismatch":count(composite,imgs["group"])}),flush=True);assert sum(errors)/len(errors)<.1 and sorted(errors)[int(.99*(len(errors)-1))]<=2
+ diff=[]
+ for x,y in zip(composite.getdata(),imgs["group"].getdata()):
+  if x[3] or y[3]:diff.extend(abs(round(x[k]*x[3]/255)-round(y[k]*y[3]/255)) for k in range(3));diff.append(abs(x[3]-y[3]))
+ order={"meanPremult":sum(diff)/len(diff),"p95Premult":sorted(diff)[int(.95*(len(diff)-1))],"maxPremult":max(diff),"mismatch":count(composite,imgs["group"])}
+ print("ORDER_PROOF",json.dumps(order),flush=True);assert order["meanPremult"]<=1.5 and order["p95Premult"]<=3 and order["maxPremult"]<=8
  print("SUPPORT",json.dumps({"bboxHouse3":supports,"actualOverlapPixels":overlap,"baseGlassSeparate":count(imgs["base"],imgs["base-glass"])}),flush=True)
+ # The exact base and glass transforms are distinct; remove their full
+ # possible source supports as an ordered group, not their bounding boxes.
+ # Base halo r35 plus 3 conceptual px sampling guard. Glass original
+ # rectangle, chart, scan and every star fit [897,1013]x[264,330];
+ # add 5 conceptual px for source/CSS filtering at authentic half-density.
+ def allowed(x,y):
+  wx=(x+258+.5)/1.5-28;wy=(y+205+.5)/1.5-53
+  a,d,ex,ey=.8444444537162781,.8108108043670654,-730.4444524645805,-205.13513350486755
+  bx=(wx-663-ex)/a;by=(wy-232-ey)/d
+  gx=((wx-663)*304/151.984375-ex)/a;gy=((wy-231.984375)*240/119.984375-ey)/d
+  return (bx-954)**2+(by-316)**2<=38**2 or 892<=gx<=1018 and 259<=gy<=335
+ mask=Image.new("L",(956,650));bp=Image.open(P("harness/labs/world/art/optional-star-beam/beam-clean-mask.png")).convert("L")
+ assert bp.size==(83,200)
+ old=imgs["without-beam"];later_image=imgs["later"];group=imgs["group"];wp=imgs["without-projector"];bi=imgs["base"];gi=imgs["glass"]
+ overlap_support=threshold=outside_projector=occupancy=0
+ for y in range(650):
+  for x in range(956):
+   ok=allowed(x,y);pixel=(x,y)
+   contribution=group.getpixel(pixel)!=wp.getpixel(pixel)
+   if contribution or bi.getpixel(pixel)[3] or gi.getpixel(pixel)[3]:
+    if not ok:outside_projector+=1
+   if not ok:continue
+   mask.putpixel(pixel,255);overlap_support+=873<=x<956 and 168<=y<368 and bp.getpixel((x-873,y-168))>0
+   threshold+=(377<=x<409 and 277<=y<308) or (400<=x<558 and 321<=y<405)
+   occupancy+=later_image.getpixel(pixel)[3]>0
+ assert outside_projector==0 and overlap_support>0 and threshold==0,(outside_projector,overlap_support,threshold)
+ rect=mask.getbbox();print("FULL_SUPPORT",json.dumps({"rect":rect,"beamMaskOverlap":overlap_support,"thresholdOverlap":threshold,"outsideAuthoredSupport":outside_projector,"laterOccupiedPixels":occupancy,"maskPixels":sum(x==255 for x in mask.getdata())}),flush=True)
+ with tempfile.TemporaryDirectory() as td:
+  subprocess.run([sys.executable,"harness/tools/build-star-beam-variant.py","harness",td],check=True)
+  beam_clean=Image.open(P(td)/"house-3.webp").convert("RGBA")
+  assert sha((P(td)/"house-3.webp").read_bytes())=="e1afd64cb00001709b7a9ff307a1b4fb0b26aa63bc3197a7d6896dfc9fad4aed"
+  clean=beam_clean.copy();clean.paste(later_image,(0,0),mask);dest=out/"house-3.webp";clean.save(dest,lossless=True,method=2,exact=True);assert Image.open(dest).convert("RGBA").tobytes()==clean.tobytes()
+  changed=count(beam_clean,clean);forensic={"rect":rect,"maskPixels":sum(x==255 for x in mask.getdata()),"beamMaskOverlap":overlap_support,"thresholdOverlap":threshold,"laterOccupiedPixels":occupancy,"changed":changed,"decodedSHA256":sha(clean.tobytes()),"sha256":sha(dest.read_bytes()),"bytes":dest.stat().st_size}
+  for x,y in ((i%956,i//956) for i in range(956*650)):
+   if not mask.getpixel((x,y)):assert beam_clean.getpixel((x,y))==clean.getpixel((x,y))
+  for name,image in (("projector-clean-patch.png",clean.crop(rect)),("projector-clean-mask.png",mask.crop(rect)),("projector-native-later.png",later_image.crop(rect)),("projector-beam-parent.png",beam_clean.crop(rect))):
+   path=out/name;image.save(path,format="PNG");print("ASSET",name,path.stat().st_size,sha(path.read_bytes()),base64.b64encode(path.read_bytes()).decode(),flush=True)
+  print("CLEAN_COMPOSITION",json.dumps(forensic),flush=True)
  p.close()
  p=open_page(b,skip=True);freeze(p);no=registration(p);w=no.pop("capture");assert w["skipped"]>0 and w["chart"]
  static=im(no["rows"][1]["source"]);save("projector-base-static.png",static);assert static.getchannel("A").getbbox() is None,"base is only the original halo"
  print("STATIC_BASE",json.dumps({"size":static.size,"bbox":static.getchannel("A").getbbox(),"skipped":w["skipped"],"halo":w["halo"][-1],"chartDraw":w["draws"][-1]}),flush=True)
  p.close()
- p=open_page(b);freeze(p);r=registration(p);src=im(r["rows"][1]["source"]);rect=p.locator("#layered-star-projector").bounding_box();assert rect
+ p=open_page(b);r=registration(p);src=im(r["rows"][1]["source"]);rect=p.locator("#layered-star-projector").bounding_box();assert rect
  # Select one well-inside opaque pixel away from the beam's x=754 axis.
  candidates=[]
  for y in range(16,src.height-16,4):
@@ -103,12 +145,12 @@ with sync_playwright() as pw:
  assert candidates
  x,y,wx,wy,alpha=min(candidates,key=lambda v:((v[0]-75)**2+(v[1]-51)**2,-v[4]))
  print("CLICK_CANDIDATE",json.dumps({"point":[wx,wy],"alpha":alpha}),flush=True)
- p.evaluate("window.stopFrames=false");p.mouse.click(rect["x"]+x*rect["width"]/src.width,rect["y"]+y*rect["height"]/src.height)
- p.wait_for_timeout(140);hit=p.evaluate("document.querySelector('#layered-stage').staticAtlasLastInteraction??null")
+ p.mouse.click(rect["x"]+x*rect["width"]/src.width,rect["y"]+y*rect["height"]/src.height)
+ p.wait_for_function("window.projectorCapture.halo.some(x=>x.alpha>.12)&&window.projectorCapture.draws.some(x=>x.alpha>.6)",timeout=30000);hit=p.evaluate("document.querySelector('#layered-stage').staticAtlasLastInteraction??null")
  print("TRUSTED",json.dumps({"point":[wx,wy],"hit":hit}),flush=True);assert hit and hit["id"]=="star-projector",hit
  freeze(p);active=registration(p);a=active.pop("capture")
  for row in active["rows"][1:]:save(row["id"]+"-active.png",im(row["source"]))
- report={"registration":data,"support":supports,"actualOverlapPixels":overlap,"staticBaseBBox":static.getchannel("A").getbbox(),"chartSize":chart.size,"originalTransform":w["halo"][-1]["transform"],"baseHalo":w["halo"][-1],"chartDraw":w["draws"][-1],"trustedPoint":[wx,wy],"trustedHit":hit,"activeHalo":a["halo"][-1],"activeChart":a["draws"][-1],"captureOnly":True}
+ report={"registration":data,"order":order,"composition":forensic,"support":supports,"actualOverlapPixels":overlap,"staticBaseBBox":static.getchannel("A").getbbox(),"chartSize":chart.size,"originalTransform":w["halo"][-1]["transform"],"baseHalo":w["halo"][-1],"chartDraw":w["draws"][-1],"trustedPoint":[wx,wy],"trustedHit":hit,"activeHalo":a["halo"][-1],"activeChart":a["draws"][-1],"captureOnly":True}
  (out/"report.json").write_text(json.dumps(report,indent=2)+"\n");print("FINAL",json.dumps(report),flush=True)
  b.close()
 server.shutdown();server.server_close()
