@@ -1,0 +1,30 @@
+name: Read failed native preflight witness without rerun
+on:
+  push:
+    branches: [performance/g9-preflight-native-hidden-read-evidence-jan2]
+    paths: [.github/workflows/g9-native-preflight-read-evidence.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18454447073/zip" -o win.zip
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18453998452/zip" -o mac.zip
+          python - <<'PY'
+          import hashlib,zipfile,json
+          for arm,digest in (("win","9aeb7c71060da8afeb767febb17f79868bea5273a5481000ad6012e3fb99b193"),("mac","43b410a3bbd5b96327bcc53809b73e0c817bd4190a8a17f1eee3479b4794758a")):
+              p=arm+".zip";assert hashlib.sha256(open(p,"rb").read()).hexdigest()==digest
+              with zipfile.ZipFile(p) as z:
+                  print("ARTIFACT",arm,z.namelist())
+                  q=json.loads(z.read("report.json"));print("REPORT",arm,json.dumps({k:q.get(k) for k in ("pass","failure","cases","bare","desktop","window")}))
+                  rows=json.loads(z.read("bridge-events.json"));print("EVENTS",arm,json.dumps(rows[-30:]))
+                  log=z.read("chrome.log").decode("utf-8","replace");print("BROWSER",arm,log[-8000:])
+          PY
