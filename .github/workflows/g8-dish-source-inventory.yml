@@ -1,0 +1,21 @@
+name: Locate exact dish source capture and original animation policy
+on:
+  push:
+    branches: [performance/g8-original-animation-inventory-jan1]
+    paths: [.github/workflows/g8-dish-source-inventory.yml]
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: bf4403f370b237eb77d8baf7e0f2520a9bf731c6
+          persist-credentials: false
+      - run: |
+          git ls-files 'tools/*capture*' 'tools/*stage*' 'tools/*bake*' '.github/workflows/*capture*' '.github/workflows/*small-motion*'
+          git grep -n 'dish-receiver\|satellite-dish' -- src/rooms/kitchen src/engine | head -80
+          git grep -n 'kitchen-sprites' -- tools | head -80
+          git grep -n 'registerVisualSurface\|sprite.style.opacity' -- tools/*capture* | head -100 || true
+          cat package.json | head -110
