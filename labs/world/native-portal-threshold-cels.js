@@ -8,7 +8,7 @@ export const THRESHOLD_CEL_ASSETS=F([
  F({name:"threshold-pulse-1.webp",sha256:"ae2e95e9b203f4a32581ac8c59ee997b484cbf27703737e5fd5291e39023fae1",bytes:521832,dimensions:F([1264,420]),rect:F([400,321,558,405]),size:F([158,84])})
 ]);
 export const HOUSE3_BOX=F([258/1.5-28,205/1.5-53,956/1.5,650/1.5]);
-const PAD=8,MERGED=F([377,277,558,405]),eq=(a,b)=>a.every((x,i)=>x===b[i]);
+const MERGED=F([377,277,558,405]),eq=(a,b)=>a.every((x,i)=>x===b[i]);
 const sourceBox=([l,t,r,b])=>[HOUSE3_BOX[0]+l/1.5,HOUSE3_BOX[1]+t/1.5,(r-l)/1.5,(b-t)/1.5];
 const project=(box,[sx,sy,ox,oy])=>[ox+box[0]*sx,oy+box[1]*sy,box[2]*sx,box[3]*sy];
 const intersect=([a,b,c,d],[x,y,r,t])=>{const q=[Math.max(a,x),Math.max(b,y),Math.min(c,r),Math.min(d,t)];return q[0]<q[2]&&q[1]<q[3]?q:null;};
@@ -22,12 +22,12 @@ void main(){int i=gl_VertexID;vec2 p=vec2(i==1||i==4||i==5?1.:0.,i==2||i==3||i==
 const FRAG=`#version 300 es
 precision highp float;uniform sampler2D uTexture;in vec2 uv;out vec4 color;void main(){color=texture(uTexture,uv);}`;
 export function createThresholdCelOwner(gl,images,original,{hidden=()=>false}={}){
- let program=null,vao=null,rows=[],closed=false,prepared=null,uploads=0,projectedUploads=0,projectedPixels=0,maxProjectedPixels=0,samples=0,base=null,local=null,scratch=null,projected=null,projectedKey=null;
+ let program=null,vao=null,rows=[],closed=false,prepared=null,uploads=0,projectedUploads=0,projectedPixels=0,maxProjectedPixels=0,samples=0,local=null,scratch=null,projected=null,projectedKey=null;
  const loc={};
  function texture(){const t=gl.createTexture();need(t,"texture allocation");gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);return t;}
  function upload(tex,image){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);const a=gl.getParameter(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL),b=gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL);try{gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,image);}finally{gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,a);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,b);}}
  function park(){prepared=null;if(projected){gl.deleteTexture(projected);projected=null;projectedKey=null;scratch.width=scratch.height=1;}}
- function dispose(){if(closed)return;closed=true;park();for(const r of rows)if(r.sheet)gl.deleteTexture(r.sheet);if(base)base.width=base.height=1;if(local)local.width=local.height=1;if(vao)gl.deleteVertexArray(vao);if(program)gl.deleteProgram(program);rows=[];}
+ function dispose(){if(closed)return;closed=true;park();for(const r of rows)if(r.sheet)gl.deleteTexture(r.sheet);if(local)local.width=local.height=1;if(vao)gl.deleteVertexArray(vao);if(program)gl.deleteProgram(program);rows=[];}
  try{
   need(!hidden()&&original?.width===956&&original?.height===650&&Array.isArray(images)&&images.length===2,"exact original plate and two verified source sheets");
   program=createSceneProgram(gl,VERT,FRAG);vao=gl.createVertexArray();need(program&&vao,"cel program");for(const k of ["uRect","uUv","uSize","uTexture"]){loc[k]=gl.getUniformLocation(program,k);need(loc[k]!==null,"source ABI");}
@@ -36,7 +36,10 @@ export function createThresholdCelOwner(gl,images,original,{hidden=()=>false}={}
    const r={meta,image,sheet:null};rows.push(r);
    const exactSheet=new OffscreenCanvas(image.width,image.height);exactSheet.getContext("2d",{alpha:true}).drawImage(image,0,0);r.sheet=texture();upload(r.sheet,exactSheet);exactSheet.width=exactSheet.height=1;uploads++;
   }
-  // Preserve the exact source plate dimensions for browser minification\n  // kernels. Only two small source cells change; projected output is still\n  // one bounded ~source-cel-size backing crop, never a full viewport.\n  local=new OffscreenCanvas(956,650);local.getContext("2d",{alpha:true}).drawImage(original,0,0);scratch=new OffscreenCanvas(1,1);
+  // Preserve the exact source plate dimensions for browser minification
+  // kernels. Only two small source cells change; projected output is still
+  // one bounded ~source-cel-size backing crop, never a full viewport.
+  local=new OffscreenCanvas(956,650);local.getContext("2d",{alpha:true}).drawImage(original,0,0);scratch=new OffscreenCanvas(1,1);
   need(gl.getError()===gl.NO_ERROR&&!gl.isContextLost(),"verified immutable sheet uploads");
  }catch(e){dispose();throw e;}
  function prepare(age,projection,width,height,mode){
