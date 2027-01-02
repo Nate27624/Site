@@ -1,0 +1,79 @@
+"""Hosted full-scene original portal threshold proof; exact source active/contextual/idle."""
+import functools,http.server,json,pathlib,sys,threading,traceback
+from playwright.sync_api import sync_playwright
+P=pathlib.Path
+BASE="4a5e566daca9ca97586ce85f4c3f3934d0e4e9f3"
+# Candidate must equal workflow checkout and explicit build seal.
+CAND=sys.argv[3]
+class Quiet(http.server.SimpleHTTPRequestHandler):
+ def log_message(self,*a):pass
+def main(root,out):
+ out.mkdir();report={"scope":"hosted actual full-scene threshold; no physical FPS","idle":[],"active":[],"reduced":[],"pass":False}
+ def save():(out/"report.json").write_text(json.dumps(report,indent=2))
+ srv=http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(Quiet,directory=str(root)));threading.Thread(target=srv.serve_forever,daemon=True).start()
+ origin=f"http://127.0.0.1:{srv.server_port}"
+ def prof(p):return p.evaluate("__nativeWorldProfile()")
+ def open_arm(b,arm,viewport,dpr,reduced=False):
+  c=b.new_context(viewport=viewport,device_scale_factor=dpr,reduced_motion="reduce" if reduced else "no-preference");p=c.new_page();errors=[]
+  p.on("requestfailed",lambda req:errors.append({"url":req.url,"failure":req.failure}));p.on("pageerror",lambda e:errors.append(str(e)))
+  p.add_init_script("""window.__coalesceProofMode=true;window.__trusted=[];document.addEventListener('click',e=>window.__trusted.push({trust:e.isTrusted,x:e.clientX,y:e.clientY,target:e.target.id}),true);localStorage.setItem("personalrealm.workshop-print.v1",JSON.stringify({index:0,start:1798849990000}));""")
+  p.goto(f"{origin}/{arm}/test/g7-coalesce.html?profile=1&softwareCorrectness=1",wait_until="domcontentloaded")
+  p.wait_for_function("window.__NATIVE_READY===true||window.__NATIVE_ERROR",timeout=90000)
+  assert p.evaluate("window.__NATIVE_READY===true"),(arm,p.evaluate("window.__NATIVE_ERROR??null"),errors)
+  q=prof(p);assert q["sourceSeal"]["buildCommit"]==(BASE if arm=="base" else CAND) and q["device"]["gpuWitness"]["correctnessOnly"]
+  return c,p,errors
+ def world(p,point):
+  v=prof(p)["viewport"];sx,sy,ox,oy=v["projection"]
+  return (ox+sx*point[0])*v["cssWidth"]/v["backingWidth"],(oy+sy*point[1])*v["cssHeight"]/v["backingHeight"]
+ def click(p,point):
+  xy=world(p,point);p.mouse.move(*xy);p.wait_for_timeout(100);p.mouse.click(*xy)
+ def wait(p,expr,timeout=90000):
+  p.wait_for_function(f"()=>({expr})||window.__NATIVE_ERROR",timeout=timeout);assert not p.evaluate("window.__NATIVE_ERROR??null"),p.evaluate("window.__NATIVE_ERROR??null")
+ def request(p,nonce,minimum):
+  p.evaluate("q=>window.__thresholdProbeRequest=q",{"nonce":nonce,"min":minimum})
+ def probe(p,nonce):
+  wait(p,f"window.__thresholdProbeResult?.nonce==={nonce}");return p.evaluate("__thresholdProbeResult")
+ try:
+  with sync_playwright() as pw:
+   b=pw.chromium.launch(headless=True,args=["--use-angle=swiftshader","--enable-unsafe-swiftshader"])
+   for label,v,dpr in [("physical-viewport",{"width":1536,"height":791},2.5),("compact",{"width":800,"height":600},1)]:
+    receipts={}
+    for arm in ("base","patch"):
+     c,p,errors=open_arm(b,arm,v,dpr)
+     try:
+      wait(p,"window.__coalesceProofReceipt&&!window.__coalesceProofReceipt.pending");receipts[arm]=p.evaluate("__coalesceProofReceipt");assert not errors,errors
+     finally:c.close()
+    same={k:receipts["base"][k]==receipts["patch"][k] for k in ("revision","viewport","projection","frameSHA","commandSHA","pixelSHA")}
+    report["idle"].append({"label":label,"same":same,"receipts":receipts});save();assert all(same.values()),same
+    c,p,errors=open_arm(b,"patch",v,dpr);row={"label":label,"context":[],"pass":False};report["active"].append(row)
+    try:
+     wait(p,"window.__coalesceProofReceipt&&!window.__coalesceProofReceipt.pending")
+     initial=prof(p)["sourceCounters"]["privatePortalThreshold"];assert initial["samples"]==0 and initial["uploads"]==2 and not initial["active"]
+     request(p,1,6);click(p,(405.675,278.495));wait(p,"window.__thresholdWitness?.portal?.activations===1")
+     q=probe(p,1);row["context"].append(q);save();assert q["pass"],q
+     # Trusted re-entry starts the independent threshold again even while the
+     # already-active 3.4s passage retains its original start.
+     request(p,2,23);click(p,(405.675,278.495));wait(p,"window.__thresholdWitness?.portal?.activations===2")
+     a=p.evaluate("__thresholdWitness.portal");assert a["threshold"]["age"]<.5 and a["passageStarts"]==1,a
+     q=probe(p,2);row["context"].append(q);save();assert q["pass"],q
+     p.evaluate("window.__thresholdProbeRequest=null")
+     wait(p,"window.__thresholdWitness?.portal?.threshold?.age>2.4&&window.__thresholdWitness.portal.threshold.index===0")
+     end=prof(p)["sourceCounters"]["privatePortalThreshold"];assert end["samples"]>initial["samples"] and not end["active"] and end["residentProjected"]==0 and end["maxProjectedPixels"]<=32768
+     p.wait_for_timeout(500);later=prof(p)["sourceCounters"]["privatePortalThreshold"];assert later["samples"]==end["samples"] and later["projectedUploads"]==end["projectedUploads"]
+     trusted=p.evaluate("__trusted");assert len(trusted)==2 and all(x["trust"] for x in trusted) and not errors,errors
+     row.update({"initial":initial,"end":end,"afterIdle":later,"trusted":trusted,"pass":True});save()
+    except BaseException:
+     row.update({"last":p.evaluate("window.__thresholdWitness??null"),"contextLast":p.evaluate("window.__thresholdProbeResult??null"),"nativeError":p.evaluate("window.__NATIVE_ERROR??null"),"errors":errors});save();raise
+    finally:c.close()
+    c,p,errors=open_arm(b,"patch",v,dpr,reduced=True)
+    try:
+     click(p,(405.675,278.495));p.wait_for_timeout(350)
+     q=p.evaluate("__thresholdWitness.portal");r=prof(p)["sourceCounters"]["privatePortalThreshold"];assert q["activations"]==0 and q["threshold"]["index"]==0 and r["samples"]==r["projectedUploads"]==0 and not r["active"],q
+     report["reduced"].append({"label":label,"resource":r,"trusted":p.evaluate("__trusted"),"pass":True});save();assert not errors,errors
+    finally:c.close()
+   b.close()
+  report["pass"]=len(report["idle"])==2 and len(report["active"])==2 and len(report["reduced"])==2 and all(x["pass"] for x in report["active"])
+  save();print(json.dumps(report));assert report["pass"]
+ except BaseException as e:report["failure"]=str(e);report["trace"]=traceback.format_exc();save();print(json.dumps(report));raise
+ finally:srv.shutdown();srv.server_close()
+if __name__=="__main__":main(P(sys.argv[1]),P(sys.argv[2]))
