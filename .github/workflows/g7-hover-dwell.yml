@@ -1,0 +1,113 @@
+name: G7 matched Daily Dive hover restoration and latency witness
+on:
+  push:
+    branches: [performance/g7-daily-hover-dwell-jan1]
+    paths: [.github/workflows/g7-hover-dwell.yml, tools/qualify-g7-hover-dwell.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3c80f6f1fd3aa07bc488cc7742953ebc88725ae4
+          fetch-depth: 4
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact G7 assets, original owner hover patch, source regression tests
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 3c80f6f1fd3aa07bc488cc7742953ebc88725ae4
+          test "$(git rev-parse HEAD~3)" = 9ce96dcdcde5836d88d95d021e5dc19822e32a3a
+          test "$(git rev-parse HEAD:src/ui/daily-deep-dive.js)" = f38aa67b5ee01626c78264f8a374c66f43c4a21b
+          test "$(git rev-parse HEAD:tests/daily-dive-view-suspension-source.mjs)" = 82735492821671107d9a14bd0e116cf56467c1c6
+          test "$(git rev-parse HEAD:tests/native-mounted-responsive-runtime-source.mjs)" = 445758005b0c2d3cdf0545bd1ee45ba60bf967a3
+          diff -u <(printf '%s\n' src/ui/daily-deep-dive.js tests/daily-dive-view-suspension-source.mjs tests/native-mounted-responsive-runtime-source.mjs) <(git diff --name-only HEAD~3 HEAD | sort)
+          npm ci --ignore-scripts
+          node tests/daily-dive-view-suspension-source.mjs
+          node tests/native-mounted-responsive-runtime-source.mjs
+          for id in 18437160132 18435659331; do
+            curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" -o "$id.zip"
+          done
+          python - <<'PY'
+          import hashlib,json,pathlib,zipfile,shutil
+          P=pathlib.Path;sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          for id,digest,target in [(18437160132,"8072f3c49065c1eab3f5d4808436de6c772288dc0ec345a310040b6e8b7adcdb","_normal"),(18435659331,"03795631c7376703c8d83df49291a2e153dce62e856d6a2f78affaf92e8ff59a","_base-fixture")]:
+              p=P(str(id)+".zip");assert sha(p)==digest;zipfile.ZipFile(p).extractall(target)
+          n=P("_normal");raw=(n/"stage.sha256").read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=="3d7a6012e15ee121dcc7b004bb7d44e72325258285cf7f1c3e265f276ea60fa6"
+          expected={r.split("  ",1)[1]:r.split("  ",1)[0] for r in raw.decode().splitlines()}
+          assert expected=={p.relative_to(n).as_posix():sha(p) for p in (n/"stage").rglob("*") if p.is_file()}
+          for arm in ("base","patch"):shutil.copytree(n/"stage",P("_hover-ab")/arm/"world")
+          for p in P("_base-fixture").iterdir():shutil.copyfile(p,P("_hover-ab/base/world/test")/p.name)
+          src=P("labs/world/native-packed-sky-regression-normal-entry.js").read_text();start=src.index('function identity(){');end=src.index('function terminal(e)',start)
+          prior=src[start:end]
+          software='''function identity(){
+            if(!["127.0.0.1","localhost"].includes(location.hostname)||qp.get("softwareCorrectness")!=="1")throw Error("Loopback correctness only");
+            const gl=canvas.getContext("webgl2",{alpha:false,antialias:false,depth:false,stencil:true,preserveDrawingBuffer:false,failIfMajorPerformanceCaveat:false});
+            if(!gl||gl.isContextLost())throw Error("Actual software WebGL2 unavailable");
+            const ext=gl.getExtension("WEBGL_debug_renderer_info"),renderer=ext&&String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)),vendor=ext&&String(gl.getParameter(ext.UNMASKED_VENDOR_WEBGL));
+            if(!renderer||!/swiftshader/i.test(renderer))throw Error("Explicit software witness only");
+            witness={physicalCandidate:false,correctnessOnly:true,renderer,vendor,reason:null};return {ok:true,gl,renderer};
+          }
+          '''
+          fixture=src.replace(prior,software);assert fixture.replace(software,prior)==src
+          P("labs/world/.g7-hover-actual.js").write_text(fixture)
+          shutil.copyfile("_base-fixture/g7-http-actual.html","_hover-ab/patch/world/test/g7-http-actual.html")
+          PY
+          TREE=$(git rev-parse HEAD^{tree})
+          node_modules/.bin/esbuild labs/world/.g7-hover-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__='"3c80f6f1fd3aa07bc488cc7742953ebc88725ae4"' --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile=_hover-ab/patch/world/test/g7-http-actual.js
+          export G7_HOVER_TREE="$TREE"
+          python - <<'PY'
+          import hashlib,json,os,pathlib
+          P=pathlib.Path
+          for arm,commit,tree in [("base","9ce96dcdcde5836d88d95d021e5dc19822e32a3a","9c0a26e5519e74f06f6eae9714b92220907e218e"),("patch","3c80f6f1fd3aa07bc488cc7742953ebc88725ae4",os.environ["G7_HOVER_TREE"])]:
+              d=P("_hover-ab")/arm
+              files={p.relative_to(d/"world").as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in (d/"world").rglob("*") if p.is_file()}
+              (d/"provenance.json").write_text(json.dumps({"normalBuildCommit":commit,"normalBuildTree":tree,"world":{"files":files},"softwareOnly":True},indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: g7-hover-matched-software-only
+          path: _hover-ab/
+          if-no-files-found: error
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: g7-hover-matched-software-only
+          path: _hover-ab/
+      - name: Actual trusted original hover, guide, closure and receipt latency
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g7-hover-dwell.py _hover-ab _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g7-hover-dwell-evidence-${{ runner.os }}
+          path: _evidence/
+          if-no-files-found: warn
