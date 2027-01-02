@@ -1,0 +1,36 @@
+name: G9 optional actual rotating GPU pass causal profile
+on:
+  push:
+    branches: [performance/g9-gpu-pass-causal-profile-jan2]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  diagnostic:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18455153933/zip" -o stage.zip
+          python -c 'import hashlib,zipfile,pathlib; p=pathlib.Path("stage.zip"); assert hashlib.sha256(p.read_bytes()).hexdigest()=="e1a5fc9ff190024b5f8eecbbd57983b810aa08b311c3e15b6744e83cf94ed355"; zipfile.ZipFile(p).extractall("_ab"); assert pathlib.Path("_ab/parallel/test/decode-normal.html").is_file()'
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g9-gpu-pass-causal-profile.py _ab _timing
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gpu-pass-causal-profile-${{ runner.os }}
+          path: _timing/
+          if-no-files-found: warn
