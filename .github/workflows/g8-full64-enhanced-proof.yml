@@ -1,0 +1,96 @@
+name: Full64 enhanced independent exact regression and lifecycle qualification
+on:
+  push:
+    branches: [performance/g8-full64-enhanced-jan2]
+    paths: [.github/workflows/g8-full64-enhanced-proof.yml, tools/stage-g8-full64-enhanced-proof.py, tools/qualify-g8-full64-enhanced-quality.py, tools/qualify-g8-full64-enhanced-regression.py, tools/qualify-g8-full64-enhanced-portal.py, tools/qualify-g8-full64-enhanced-daily.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {path: base, ref: cfcb112286ee8435ff3f0f6d91c8cd9a873601cb, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {path: patch, ref: 4bb7bade7af88d3498892bde5a3195b09ff01337, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Same exact 110 assets, exact integrated source, test-only instrumentation
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C base rev-parse HEAD)" = cfcb112286ee8435ff3f0f6d91c8cd9a873601cb
+          test "$(git -C base rev-parse HEAD^{tree})" = 9ab2e6c30d9621dd4b0d13a1a50a6200c0a52164
+          test "$(git -C patch rev-parse HEAD)" = 4bb7bade7af88d3498892bde5a3195b09ff01337
+          test "$(git -C patch rev-parse HEAD^{tree})" = a802b39fa13fa22c250ee7bf58089c02a325d215
+          git -C patch fetch --no-tags origin cfcb112286ee8435ff3f0f6d91c8cd9a873601cb
+          diff -u <(printf '%s\n' labs/world/gpu-packed-backend.js labs/world/gpu-portal-passage.js labs/world/native-gpu-elapsed-profile.js labs/world/native-owner-cpu-profile.js labs/world/native-packed-sky-regression-normal-entry.js labs/world/native-portal-opening-owner.js labs/world/native-portal-passage-art.js labs/world/native-scene-order.js labs/world/native-shared-player-room.js labs/world/native-static-projected-boot.js labs/world/native-world-runtime.js src/ui/daily-dive-view-suspension.js) <(git -C patch diff --name-only cfcb112286ee8435ff3f0f6d91c8cd9a873601cb HEAD | sort)
+          (cd base && npm ci --ignore-scripts)
+          (cd patch && npm ci --ignore-scripts && node tests/native-mounted-responsive-runtime-source.mjs)
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18442774782/zip" -o full64.zip
+          python - <<'PY'
+          import hashlib,pathlib,shutil,zipfile
+          P=pathlib.Path;sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          assert sha(P("full64.zip"))=="dc931211310d3762f9d27a4b0b6f14e4ffbeeac1ff774af69e155b3e6fa94a6a"
+          with zipfile.ZipFile("full64.zip") as z:
+              assert all(not P(n).is_absolute() and ".." not in P(n).parts for n in z.namelist());z.extractall("_exact")
+          src=P("_exact/patch")
+          assert sha(src/"test/study-workshop-variant/world.json")=="3385a2965a16fd751eefeb93563ba3eff0c2399fe4e7dfbb145d3e1418efae73"
+          assert sha(src/"test/study-workshop-variant/table-consolidated-2.webp")=="2b8de19c588235db6b7c07c5fb0048938c26fbd21630926723efa9af71736450"
+          expected={p.relative_to(src).as_posix():sha(p) for p in src.rglob("*") if p.is_file() and p.name not in ("g7-coalesce.html","g7-coalesce.js")}
+          assert len(expected)==110
+          P("_assets.sha256").write_text("\n".join(f"{h}  {k}" for k,h in sorted(expected.items()))+"\n")
+          assert sha(P("_assets.sha256"))=="074d61d5538bacad7bffd95295e75d90176ed92ba858ef1d467bf9e3058917cb"
+          for a in ("base","patch"):
+              d=P("_ab")/a;shutil.copytree(src,d);(d/"test/g7-coalesce.js").unlink()
+              (d/"test/g7-coalesce.html").write_text(P(a,"labs/world/native-packed-sky-regression-normal.html").read_text().replace("native-packed-sky-regression-normal-entry.js","g7-coalesce.js"))
+              assert expected=={p.relative_to(d).as_posix():sha(p) for p in d.rglob("*") if p.is_file() and p.name not in ("g7-coalesce.html","g7-coalesce.js")}
+          print("Identical exact full64 asset stage",len(expected),sha(P("_assets.sha256")))
+          PY
+          for arm in base patch; do
+            (
+              cd "$arm"
+              COMMIT=$(git rev-parse HEAD);TREE=$(git rev-parse HEAD^{tree})
+              python ../harness/tools/stage-g8-full64-enhanced-proof.py
+              node_modules/.bin/esbuild labs/world/.g7-coalesce-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__="\"$COMMIT\"" --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile="../_ab/$arm/test/g7-coalesce.js"
+            )
+          done
+      - uses: actions/upload-artifact@v4
+        with: {name: exact-full64-enhanced-ab, path: _ab/, if-no-files-found: error}
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+        lane: [quality, regression, portal, daily]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 26
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/download-artifact@v4
+        with: {name: exact-full64-enhanced-ab, path: _ab/}
+      - shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          if [ "${{ matrix.lane }}" = quality ]; then
+            python -u tools/qualify-g8-full64-enhanced-quality.py _ab _evidence quality
+          else
+            python -u tools/qualify-g8-full64-enhanced-${{ matrix.lane }}.py _ab _evidence
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: enhanced-full64-${{ runner.os }}-${{ matrix.lane }}, path: _evidence/, if-no-files-found: warn}
