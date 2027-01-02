@@ -4,7 +4,7 @@ import functools,http.server,json,pathlib,sys,threading,traceback,statistics,bas
 from playwright.sync_api import sync_playwright
 P=pathlib.Path
 BASE="bf4403f370b237eb77d8baf7e0f2520a9bf731c6"
-CAND="68ce910c99b768640346cd016edfcbff49af1733"
+CAND="b522df57655adc6c4fbff5a4d2b03261176e3afe"
 class Quiet(http.server.SimpleHTTPRequestHandler):
  def log_message(self,*a):pass
 def main(root,out):
