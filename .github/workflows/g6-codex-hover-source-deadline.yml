@@ -1,0 +1,50 @@
+name: Actual original hover source deadline witness
+on:
+  push:
+    branches: [performance/g6-codex-hover-dwell-jan1]
+    paths:
+      - tools/qualify-codex-hover-source-deadline.py
+      - .github/workflows/g6-codex-hover-source-deadline.yml
+permissions:
+  contents: read
+  actions: read
+jobs:
+  actual:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact already-tested source stages, no runtime changes
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for id in 18429914711 18435104937; do
+            curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/Nate27624/Site/actions/artifacts/$id/zip" -o "$id.zip"
+          done
+          python - <<'PY'
+          import hashlib,pathlib,zipfile
+          for id,sha,arm in [(18429914711,'d84871644c285cc50efb77fb3f2e38d70f7592eb1a653102b3bfcffc78df156c','base'),(18435104937,'a299bf2602896e0165ef2f540c211010070ccdbcb21026c82cbd72cf6c5dbe87','patch')]:
+              p=pathlib.Path(str(id)+'.zip');assert hashlib.sha256(p.read_bytes()).hexdigest()==sha;zipfile.ZipFile(p).extractall('_hover-ab/'+arm)
+          PY
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+      - name: Actual source event receipt and deadline, guide and closure
+        shell: bash
+        run: python -u tools/qualify-codex-hover-source-deadline.py _hover-ab _hover-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-hover-source-deadline-${{ runner.os }}
+          path: _hover-evidence/
+          if-no-files-found: warn
