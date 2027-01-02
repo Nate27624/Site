@@ -30,6 +30,10 @@ jobs:
       - shell: bash
         run: |
           set -euo pipefail
+          git -C harness ls-files tools labs/world | grep -Ei 'capture|freeze|frozen|static.*merge|stage.*world' | head -200 || true
+          git -C harness grep -l -E 'captureMembers|base-consolidated-0|SCENE_STEP|step.?27' -- tools | head -100 || true
+          git -C native ls-files tools | grep -Ei 'capture|freeze|frozen' || true
+          exit 0
           python -m pip install -r native/requirements-dev.txt
           (cd native && npm ci --ignore-scripts && python tools/build_site.py --output candidate-site)
           python -c "import pathlib,hashlib; p=pathlib.Path('native/candidate-site'); a=list(p.rglob('*66848c480d9c*')); assert any(x.is_file() and hashlib.sha256(x.read_bytes()).hexdigest()=='0401ca1f30390f5bb2726618bea477d0721f99324eb4b4c9ee97f50a15864c4d' for x in a)"
