@@ -1,0 +1,36 @@
+name: G8 full69 original native macOS lifecycle gate
+on:
+  push:
+    branches: [performance/g8-full69-native-cohort-projector-jan2]
+    paths: ['tools/qualify-g8-full69-macos-cohort-rack-only.py', '.github/workflows/g8-full69-macos-cohort-rack-only.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  actual:
+    runs-on: macos-15
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact full69 qualified stage and native tools
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18446334228/zip" -o stage.zip
+          python -c "import hashlib,pathlib,zipfile; p=pathlib.Path('stage.zip'); assert hashlib.sha256(p.read_bytes()).hexdigest()=='76ef3a8a9ac6d6382d76d2d61f56821768ccf9d81c84eabac7e082fec445a4b3'; zipfile.ZipFile(p).extractall('_ab')"
+          python -m pip install -r requirements-dev.txt pyautogui==0.9.54 pyperclip==1.9.0 pyobjc-framework-Quartz pyobjc-framework-Cocoa
+          python -m playwright install chromium
+      - name: Original ten-tab native UI rack and parked projector sample invariant, without additional projector click
+        run: python -u tools/qualify-g8-full69-macos-cohort-rack-only.py _ab _native
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-full69-macos-cohort-rack-only
+          path: _native/
