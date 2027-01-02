@@ -107,7 +107,7 @@ export function orderedMixedRuns(commands,plan,meshSpans){
  return runs;
 }
 const attributes=[["iWorldX",4,0],["iWorldY",2,4],["iUv",4,6],["iClamp",4,10],["iLocal",4,14],["iMeta",4,18],["iRamp",2,22],["iShadow",4,24],["iParentX",4,28],["iParentY",2,32]];
-export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePreflight,hidden=()=>document.hidden,maxCommands=1024,maxPixels=12_000_000,maxMeshVertices=0,shapeFactory=createShapeGpuProgram,onLost=()=>{},depthData=null,enableStencilScopes=false,nativeTargets=null,deferTextureUploads=false,projectedTargets=null,projectedTargetLimits=undefined,projectedOwnerFactory=createProjectedActorOwner,enableNativeSpriteShadows=false,denseImmutableAtlas=false,denseImmutableBlossom=false,boundedLibraryStencilMarks=false,denseImmutableMonitor=false,monitorRaster=false,retainTexture=null,persistentScreenSource=null,typedGestureProvider=null,batchedNativeStrokes=false,analyticSingleSpriteClips=false,privateBootProjection=null,privateResponsiveProjection=null,privatePackedSkySource=null,puppyRasterProvider=null,privatePortalOpeningPort=null,privateMonitorCropTransfers=false,privateGpuResidentPortal=false,privatePrinterRaster=false,privateCatDreamRaster=false,privateRackVariant=false,shoreSource=null,privateStudyBooksVariant=false,privateWorkshopVariant=false,workshopPostRows=null,privateStarBeam=false,privateStarProjector=false,privateSakura=false,privateTableLightVariant=false,privateStudyVaultVariant=false,privateDishAtlas=null,privateGearImage=null,privateVaultPatch=null,privateCabinetAtlas=null,privateIvyAtlas=null,gpuElapsedProfile=false,privateThresholdCelImages=null,privateStarDialAtlas=null}={}){
+export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePreflight,hidden=()=>document.hidden,maxCommands=1024,maxPixels=12_000_000,maxMeshVertices=0,shapeFactory=createShapeGpuProgram,onLost=()=>{},depthData=null,enableStencilScopes=false,nativeTargets=null,deferTextureUploads=false,projectedTargets=null,projectedTargetLimits=undefined,projectedOwnerFactory=createProjectedActorOwner,enableNativeSpriteShadows=false,denseImmutableAtlas=false,denseImmutableBlossom=false,boundedLibraryStencilMarks=false,denseImmutableMonitor=false,monitorRaster=false,retainTexture=null,persistentScreenSource=null,typedGestureProvider=null,batchedNativeStrokes=false,analyticSingleSpriteClips=false,privateBootProjection=null,privateResponsiveProjection=null,privatePackedSkySource=null,puppyRasterProvider=null,privatePortalOpeningPort=null,privateMonitorCropTransfers=false,privateGpuResidentPortal=false,privatePrinterRaster=false,privateCatDreamRaster=false,privateRackVariant=false,shoreSource=null,privateStudyBooksVariant=false,privateWorkshopVariant=false,workshopPostRows=null,privateStarBeam=false,privateStarProjector=false,privateSakura=false,privateTableLightVariant=false,privateStudyVaultVariant=false,privateDishAtlas=null,privateGearImage=null,privateVaultPatch=null,privateCabinetAtlas=null,privateIvyAtlas=null,gpuElapsedProfile=false,gpuElapsedPassTiming=false,privateThresholdCelImages=null,privateStarDialAtlas=null}={}){
  const packedSkyEnabled=privatePackedSkySource!==null;
  if(privateThresholdCelImages&&(!privatePortalOpeningPort||!packedSkyEnabled||!privateResponsiveProjection))return {ok:false,reason:"HOLD threshold exact original portal and static atlas scope"};
  if(privateStudyVaultVariant!==!!privateVaultPatch||privateStudyVaultVariant!==!!privateDishAtlas||privateStudyVaultVariant&&(!privateStarBeam||!privateTableLightVariant||!packedSkyEnabled||!privateRackVariant||!privateStudyBooksVariant||!privateWorkshopVariant||!shoreSource))return {ok:false,reason:"HOLD original base variants require exact composed scope"};
@@ -235,7 +235,7 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
   if(privatePortalOpeningPort)portalOwner=createPrivatePortalOpeningGpu(gl,privatePortalOpeningPort,{hidden,resident:privateGpuResidentPortal});
   if(gl.getError()!==gl.NO_ERROR)throw Error("GPU initialization failed");
   canvas.addEventListener("webglcontextlost",lost);listening=true;
-  if(gpuElapsedProfile===true)gpuElapsed=createNativeGpuElapsedProfiler(gl,{hidden});
+  if(gpuElapsedProfile===true)gpuElapsed=createNativeGpuElapsedProfiler(gl,{hidden,passTiming:gpuElapsedPassTiming===true});
  }catch(e){dispose(true);return {ok:false,reason:String(e),renderer:candidate.renderer,...(bootProjectionOwner?{privateBootProjection:bootProjectionOwner.snapshot()}:{})};}
  // Shared flat ordered renderer for main framebuffer and the bounded
  // avatar FBO. Preserve all generic sprite/shape/mesh runs and source clips.
@@ -275,7 +275,7 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
   gl.viewport(0,0,canvas.width,canvas.height);gl.enable(gl.SCISSOR_TEST);gl.clearColor(16/255,24/255,41/255,1);
   for(const [l,t,r,b] of rects){gl.scissor(l,canvas.height-b,r-l,b-t);gl.clear(gl.COLOR_BUFFER_BIT);}
   gl.disable(gl.SCISSOR_TEST);
-  if(packedSkyEnabled){if(!projection)throw Error("Missing typed sky main projection");calls+=packedSkyOwner.draw(projection,rects,canvas);}
+  if(packedSkyEnabled){if(!projection)throw Error("Missing typed sky main projection");const skyElapsed=gpuElapsed?.beginPass("sky");try{calls+=packedSkyOwner.draw(projection,rects,canvas);}finally{gpuElapsed?.endPass(skyElapsed);}}
  }
  function isTarget(c){return c.kind==="native-target-group"}
  function isProjected(c){return c.kind==="projected-authored-target"}
@@ -402,19 +402,19 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
   }
   if(meshVertices>maxMeshVertices)throw Error("Mesh vertex capacity");
   const flags=g.flags?.labPuppy?{...g.flags,puppyDepth:puppyOwner?.depthFor(g)}:g.flags;
-  const mask=depthProgram.prepare(g.point,projection,g.unit,g.multi,flags);
-  if(!mask?.masked){const runs=drawMainFlat(flat,projection,rects,true);return {count:flat.length,runs};}
+  const avatarElapsed=gpuElapsed?.beginPass("avatarDepth");let mask;try{mask=depthProgram.prepare(g.point,projection,g.unit,g.multi,flags);}catch(e){gpuElapsed?.endPass(avatarElapsed);throw e;}
+  if(!mask?.masked){gpuElapsed?.endPass(avatarElapsed);const runs=drawMainFlat(flat,projection,rects,true);return {count:flat.length,runs};}
   let runs=0;
   try{
    const [w,h,x,y]=depthProgram.begin(mask),local=[projection[0],projection[1],projection[2]-x,projection[3]-y];
-   runs+=drawFlat(g.commands,local,[[0,0,w,h]],w,h);depthProgram.finish(mask);
+   runs+=drawFlat(g.commands,local,[[0,0,w,h]],w,h);depthProgram.finish(mask);gpuElapsed?.endPass(avatarElapsed);
    clearMain(rects,projection);
-   runs+=drawMainFlat(before,projection,rects);
-   for(const rect of rects){depthProgram.composite(mask,projection,canvas.width,canvas.height,rect);calls++;}
-   gl.disable(gl.SCISSOR_TEST);
-   runs+=drawMainFlat(after,projection,rects);
+   const beforeElapsed=gpuElapsed?.beginPass("beforeAvatar");try{runs+=drawMainFlat(before,projection,rects);}finally{gpuElapsed?.endPass(beforeElapsed);}
+   const avatarCompositeElapsed=gpuElapsed?.beginPass("avatarComposite");try{for(const rect of rects){depthProgram.composite(mask,projection,canvas.width,canvas.height,rect);calls++;}
+   gl.disable(gl.SCISSOR_TEST);}finally{gpuElapsed?.endPass(avatarCompositeElapsed);}
+   const afterElapsed=gpuElapsed?.beginPass("afterAvatar");try{runs+=drawMainFlat(after,projection,rects);}finally{gpuElapsed?.endPass(afterElapsed);}
    return {count:flat.length,runs:runs+1};
-  }catch(e){depthProgram.abort();gl.disable(gl.SCISSOR_TEST);throw e;}
+  }catch(e){depthProgram.abort();gl.disable(gl.SCISSOR_TEST);throw e;}finally{gpuElapsed?.endPass(avatarElapsed);}
  }
  return {ok:true,renderer:candidate.renderer,isContextLost:()=>gl.isContextLost()===true,capabilities:Object.freeze(["sprite",...(packedSkyEnabled?["native-private-packed-sky-source"]:[]),"sprite-parent-clip","shape",...(meshProgram?["mesh"]:[]),...(depthProgram?["avatar-depth"]:[]),...(stencilProgram?stencilProgram.capabilities:[]),...(targetOwner?targetOwner.capabilities:[]),...(screenOwner?["native-target-group","native-target-reuse-multiple-outputs","native-monitor-raster","native-persistent-screen-raster"]:[]),...(typedOwner?["projected-authored-target","native-owned-typed-lounge-gesture-source"]:[]),...(puppyOwner?["native-owned-puppy-raster-source"]:[]),...(printerOwner?[PRINTER_RASTER_CAP]:[]),...(catDreamOwner?[CAT_DREAM_RASTER_CAP]:[]),...(shoreOwner?[SHORE_CAP]:[]),...(constellationOwner?[TABLE_CONSTELLATION_CAP]:[]),...(beamOwner?[BEAM_CAP]:[]),...(projectorOwner?[PROJECTOR_CAP]:[]),...(sakuraOwner?[SAKURA_CAP]:[]),...(dialOwner?[DIAL_CAP]:[]),...(studyBooksOwner?[STUDY_CAP]:[]),...(workshopOwner?[WORKSHOP_CAP]:[]),...(vaultOwner?[VAULT_CAP]:[]),...(dishOwner?[DISH_CAP]:[]),...(gearOwner?[GEAR_CAP]:[]),...(cabinetOwner?[CABINET_CAP]:[]),...(ivyOwner?[IVY_CAP]:[]),...(privateRackVariant?["native-original-server-rack"]:[]),...(projectedOwner?projectedOwner.capabilities:[]),...(shadowOwner?shadowOwner.capabilities:[]),...(shapeProgram.capabilities??[])]),
   ...(deferTextureUploads?{uploadSource:putTexture,finishTextureUpload}:{}),
@@ -431,7 +431,9 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
     const n=commands.findIndex(c=>c.key==="base-consolidated-0"),monitor=commands.filter(c=>c.kind==="native-target-group"&&c.painterSlot==="effect:desk-monitors");
     if(n<0||commands.filter(c=>c.key==="base-consolidated-0").length!==1||!([0,3].includes(monitor.length))||monitor.some((c,i)=>commands[n+i+1+Number(!!dishActive)]!==c))throw Error("Original portal opening root/monitor order");
    }else if(portalOpeningFrame!==null)throw Error("Unowned original portal opening receipt");
-   elapsed=gpuElapsed?.beginFrame(!!portalOwner);
+   elapsed=gpuElapsed?.beginFrame(!!portalOwner,gpuElapsedPassTiming?[
+    ...(targetOwner||actorTransaction||screenOwner||projectedOwner?["actor"]:[]),...(printerOwner?["printer"]:[]),...(catDreamOwner?["catDream"]:[]),...(projectorOwner?["projector"]:[]),...(sakuraOwner?["sakura"]:[]),...(beamOwner?["beam"]:[]),...(dialOwner?["dial"]:[]),...(constellationOwner?["constellation"]:[]),...(shoreOwner?["shore"]:[]),...(vaultOwner||studyBooksOwner?["study"]:[]),...(workshopOwner?["workshop"]:[]),...(shadowOwner?["shadows"]:[]),"world",...(packedSkyOwner?["sky"]:[]),...(commands.some(c=>c.kind==="avatar-depth")?["avatarDepth","beforeAvatar","avatarComposite","afterAvatar"]:[])
+   ]:[]);
    if(responsiveAtlasOwner){genDraw=responsiveAtlasOwner.beginDraw(commands,projection,rects,canvas);commands=genDraw.commands;}else if(bootProjectionOwner)commands=transformPrivateBootProjection(commands,bootProjectionOwner.plan,projection,rects,canvas,maxCommands);
    if(packedSkyEnabled){if(!genDraw||commands.length>maxCommands)throw Error("Missing private packed sky generation");commands=packedSkyOwner.prepare(commands,genDraw.token.plan.view);}
    const puppyGroups=commands.filter(c=>c.kind==="native-owned-puppy-raster"),avatarGroup=commands.find(c=>c.kind==="avatar-depth")??null;
@@ -474,33 +476,38 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
    if(typedOwner){if(crtGroups.length!==1||projectedGroups.length)throw Error("HOLD typed gesture exact CRT/no legacy catalog");}
    else validateScreenGestureBudget(projectedGroups,crtGroups,projection);
    if(commands.length>maxCommands)throw Error("Frame command capacity");
+   const actorElapsed=gpuElapsed?.beginPass("actor");try{
    if(targetOwner&&!targetOwner.prepare(targetGroups,{renderLocal:renderTargetLocal,restoreParent:restoreMain}))return false;
    if(actorTransaction){try{if(!actorTransaction.prepare(targetGroups,crtGroups[0],typedGroups,projection,puppyGroups,avatarGroup))return false;}finally{restoreMain();}}
    else if(screenOwner){try{if(!screenOwner.prepare(targetGroups,crtGroups[0],projection))return false;}finally{restoreMain();}}
    if(projectedOwner&&!projectedOwner.prepare(projectedGroups,projection,{restoreParent:restoreMain}))return false;
+   }finally{gpuElapsed?.endPass(actorElapsed);}
     if(portalOwner){const portalElapsed=gpuElapsed?.beginPortal();try{if(!portalOwner.prepare(portalOpeningFrame))return false;}finally{gpuElapsed?.endPortal(portalElapsed);restoreMain();}}
-   if(printerOwner){try{if(!printerOwner.prepare(printerGroups[0],projection))return false;}finally{restoreMain();}}
-   if(catDreamOwner){try{if(!catDreamOwner.prepare(catDreamGroups[0],projection))return false;}finally{restoreMain();}}
-   if(projectorOwner){try{if(!projectorOwner.prepare(projectorGroups,projection))return false;}finally{restoreMain();}}
-   if(sakuraOwner){try{if(!sakuraOwner.prepare(sakuraGroups,projection))return false;}finally{restoreMain();}}
-   if(beamOwner){try{if(!beamOwner.prepare(beamGroups[0],projection))return false;}finally{restoreMain();}}
-   if(dialOwner){try{const before=dialOwner.snapshot().passes;if(!dialOwner.prepare(dialGroups[0],projection))return false;calls+=dialOwner.snapshot().passes-before;}finally{restoreMain();}}
-   if(constellationOwner){try{if(!constellationOwner.prepare(constellationGroups[0]??null,projection))return false;}finally{restoreMain();}}
-   if(shoreOwner){try{if(!shoreOwner.prepare(shoreGroups,projection))return false;}finally{restoreMain();}}
+   if(printerOwner){const q=gpuElapsed?.beginPass("printer");try{if(!printerOwner.prepare(printerGroups[0],projection))return false;}finally{gpuElapsed?.endPass(q);restoreMain();}}
+   if(catDreamOwner){const q=gpuElapsed?.beginPass("catDream");try{if(!catDreamOwner.prepare(catDreamGroups[0],projection))return false;}finally{gpuElapsed?.endPass(q);restoreMain();}}
+   if(projectorOwner){const q=gpuElapsed?.beginPass("projector");try{if(!projectorOwner.prepare(projectorGroups,projection))return false;}finally{gpuElapsed?.endPass(q);restoreMain();}}
+   if(sakuraOwner){const q=gpuElapsed?.beginPass("sakura");try{if(!sakuraOwner.prepare(sakuraGroups,projection))return false;}finally{gpuElapsed?.endPass(q);restoreMain();}}
+   if(beamOwner){const q=gpuElapsed?.beginPass("beam");try{if(!beamOwner.prepare(beamGroups[0],projection))return false;}finally{gpuElapsed?.endPass(q);restoreMain();}}
+   if(dialOwner){const q=gpuElapsed?.beginPass("dial");try{const before=dialOwner.snapshot().passes;if(!dialOwner.prepare(dialGroups[0],projection))return false;calls+=dialOwner.snapshot().passes-before;}finally{gpuElapsed?.endPass(q);restoreMain();}}
+   if(constellationOwner){const q=gpuElapsed?.beginPass("constellation");try{if(!constellationOwner.prepare(constellationGroups[0]??null,projection))return false;}finally{gpuElapsed?.endPass(q);restoreMain();}}
+   if(shoreOwner){const q=gpuElapsed?.beginPass("shore");try{if(!shoreOwner.prepare(shoreGroups,projection))return false;}finally{gpuElapsed?.endPass(q);restoreMain();}}
+   const studyElapsed=gpuElapsed?.beginPass("study");try{
    if(vaultActive){try{if(!vaultOwner.prepare(vaultActive,projection))return false;}finally{restoreMain();}}
    if(studyBooksOwner){try{if(!studyBooksOwner.prepare(studyGroups[0],projection))return false;}finally{restoreMain();}}
-   if(workshopOwner){try{for(const c of workshopGroups)if(!workshopOwner.prepare(c))return false;}finally{restoreMain();}}
-   if(shadowOwner&&!shadowOwner.prepare(shadowGroups,projection,{renderBody:(c,p,w,h)=>drawFlat([c],p,[[0,0,w,h]],w,h,false),restoreParent:restoreMain}))return false;
+   }finally{gpuElapsed?.endPass(studyElapsed);}
+   if(workshopOwner){const q=gpuElapsed?.beginPass("workshop");try{for(const c of workshopGroups)if(!workshopOwner.prepare(c))return false;}finally{gpuElapsed?.endPass(q);restoreMain();}}
+   const shadowElapsed=gpuElapsed?.beginPass("shadows");try{if(shadowOwner&&!shadowOwner.prepare(shadowGroups,projection,{renderBody:(c,p,w,h)=>drawFlat([c],p,[[0,0,w,h]],w,h,false),restoreParent:restoreMain}))return false;}finally{gpuElapsed?.endPass(shadowElapsed);}
    calls+=shadowGroups.length; // actual horizontal filter draws; body draws already counted
    const allRenderCommands=puppyOwner?commands.map(c=>c.kind==="native-owned-puppy-raster"?puppyOwner.sprite(c):c):commands;
    const flightCommands=portalOpeningFrame?.flight?allRenderCommands.filter(c=>c.portalFlight===true):[];
    if(allRenderCommands.some(c=>c.portalFlight)&&(!portalOwner||!portalOpeningFrame?.flight||flightCommands.filter(c=>c.key==="playerCompact").length!==1))throw Error("Unowned or duplicate original portal flight");
    const renderCommands=flightCommands.length?allRenderCommands.filter(c=>c.portalFlight!==true):allRenderCommands;
-   const result=renderCommands.some(c=>c.kind==="avatar-depth")?renderDepth(renderCommands,projection,rects):{count:renderCommands.length,runs:drawMainFlat(renderCommands,projection,rects,true)};
+   const worldElapsed=gpuElapsed?.beginPass("world");let result;try{result=renderCommands.some(c=>c.kind==="avatar-depth")?renderDepth(renderCommands,projection,rects):{count:renderCommands.length,runs:drawMainFlat(renderCommands,projection,rects,true)};
    // The original .passage surface is above the authored world but below
    // the single topmost player. No main-route change outside this 3.4s event.
    if(portalOpeningFrame?.passage){restoreMain();if(!portalOwner.samplePassage(projection,canvas.width,canvas.height))throw Error("Missing portal passage sample");calls++;result.runs++;result.count++;}
    if(flightCommands.length){restoreMain();result.runs+=drawFlat(flightCommands,projection,rects,canvas.width,canvas.height,false);result.count+=flightCommands.length;}
+   }finally{gpuElapsed?.endPass(worldElapsed);}
    if(portalOwner&&portalSamples!==1)throw Error("Missing original portal opening painter sample");
    if(thresholdPrepared&&thresholdSamples!==1||!thresholdPrepared&&thresholdSamples!==0)throw Error("Missing or unexpected threshold painter sample");
    if(vaultActive&&vaultSamples!==1)throw Error("Missing active vault clean painter sample");if(dishActive&&dishSamples!==1)throw Error("Missing original dish replacement painter sample");dishOwner?.frame();
