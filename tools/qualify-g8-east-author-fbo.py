@@ -1,6 +1,7 @@
 """Source-only east island proof. Actual original host canvas (not prior split oracle).
 No current G8 product code changes; GPU prototype and strict original comparisons."""
-import json,pathlib,sys,hashlib,base64,traceback
+import json,pathlib,sys,hashlib,base64,traceback,io
+from PIL import Image
 from playwright.sync_api import sync_playwright
 P=pathlib.Path;sys.path.insert(0,str(P("native/tools").resolve()))
 from renderer_acceptance import server_for
@@ -21,6 +22,16 @@ try:
    p.goto(f"http://127.0.0.1:{server.server_port}/?{QUERY}")
    p.wait_for_function(READY if not reduced else "document.querySelector('#layered-stage')?.dataset.scenePainted==='true'&&document.querySelector('#layered-stage')?.dataset.sceneV2==='native-static'",timeout=120000)
    p.wait_for_function("window.__eastPose&&window.__eastBodyAtlas?.height===544&&document.getElementById('layered-east-isle')?.width===79",timeout=30000)
+   atlas_bytes=base64.b64decode(p.evaluate("window.__eastBodyAtlas.toDataURL().split(',')[1]"))
+   atlas=Image.open(io.BytesIO(atlas_bytes)).convert("RGBA");assert atlas.size==(79,544)
+   for i in range(8):
+    tile=atlas.crop((0,68*i,79,68*(i+1)));assert tile.getchannel("A").getbbox() and tile.getchannel("A").getbbox()[3]<66
+   decoded=hashlib.sha256(atlas.tobytes()).hexdigest()
+   if reduced: assert decoded==report["bodyAtlas"]["decodedSHA256"]
+   else:
+    dest=out/"east-isle-authored-body-atlas.png";atlas.save(dest,format="PNG",compress_level=9)
+    report["bodyAtlas"]={"sha256":sha(dest),"decodedSHA256":decoded,"bytes":dest.stat().st_size,"size":[79,544],"subpixelPhases":8,"tileSize":[79,68]}
+    print("SEALED_BODY_ATLAS",json.dumps(report["bodyAtlas"]),flush=True)
    # Prototype defines a pure evaluate function. No native source paint changes other than the exact t/age receipt.
    p.evaluate(src)
    p.evaluate("window.__initEastProof()")
