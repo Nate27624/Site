@@ -1,0 +1,32 @@
+name: Verify and transfer only sealed original dial source art
+on:
+  push:
+    branches: [performance/g8-star-dial-original-source-jan2]
+    paths: [.github/workflows/g8-star-dial-read-source.yml]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify exact source artifact and emit bounded source bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18446305736/zip" -o dial.zip
+          python - <<'PY'
+          import base64,hashlib,zipfile,pathlib
+          p=pathlib.Path("dial.zip")
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=="9b901fc053c6b644a1265418830f404a68cc4b8a38b3fbf66dc1af7b1070c057"
+          rows={"dial-parts.webp":(37052,"3c88c7e9036b5001b0848df040b65aaf3ba2625888f6e453a9a963dc65b76088"),"house-consolidated-1.webp":(27812,"5abdae5ac8570e5ee4f9219ef39e3796545012c30c02fb564a852f6f6e8ed8db")}
+          with zipfile.ZipFile(p) as z:
+              for name,(n,h) in rows.items():
+                  b=z.read(name);assert len(b)==n and hashlib.sha256(b).hexdigest()==h
+                  # Small numbered chunks avoid truncation of individual log lines.
+                  for i in range(0,len(b),2048):
+                      print("DIAL_ART",name,i,base64.b64encode(b[i:i+2048]).decode())
+          PY
