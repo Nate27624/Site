@@ -326,7 +326,7 @@ art('lounge-books','Lounge • stacked novels',[619,425,52,43],[778,510,67,55],(
 
 // Pure original table-light artwork. Both native room and GPU owner retain
 // these exact source-local motions and lifted-mug suppression.
-export function drawLoungeTableLight(g,t,a,{cyan,gold,path,halo,star,oval},liftedMug=null){
+export function drawLoungeTableConstellation(g,t,a,{cyan,gold,path,halo,star}){
  const {sin,cos,PI}=Math;
  // Draw a small revolving constellation above the table on activation.
  if(a<3.6){
@@ -341,6 +341,9 @@ export function drawLoungeTableLight(g,t,a,{cyan,gold,path,halo,star,oval},lifte
   }
   g.restore();
  }
+}
+export function drawLoungeTableIdle(g,t,a,{halo,oval},liftedMug=null){
+ const {sin,cos,PI}=Math;
  halo(164,58,58,'#49eeff',.24+.42*Math.exp(-a));
  for(let i=0;i<3;i++)oval(164,43,Math.abs(39*cos(t*.55+i*PI/3)),39,null,'#d2ffffbf',1.55);
  for(let i=0;i<2;i++){
@@ -351,6 +354,9 @@ export function drawLoungeTableLight(g,t,a,{cyan,gold,path,halo,star,oval},lifte
    oval(x+sin(f*7-t*2)*5,62-f*48,2+4*f,4,'rgba(255,247,237,'+.14*sin(f*PI)+')');
   }
  }
+}
+export function drawLoungeTableLight(g,t,a,helpers,liftedMug=null){
+ drawLoungeTableConstellation(g,t,a,helpers);drawLoungeTableIdle(g,t,a,helpers,liftedMug);
 }
 export function registerLoungeTable({registerSprite,getContext,stage,cyan,gold,path,halo,star,oval}) {
  let g;
