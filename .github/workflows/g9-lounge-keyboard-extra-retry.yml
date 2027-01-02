@@ -1,0 +1,37 @@
+name: G9 lounge five-target exact Windows retry local HTTP server
+on:
+  push:
+    branches: [performance/g9-original-lounge-keyboard-jan2]
+    paths: ['.github/workflows/g9-lounge-keyboard-extra-retry.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  actual:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Exact tested observer stage
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18456651638/zip" -o observer.zip
+          python - <<'PY'
+          import hashlib,zipfile,pathlib
+          P=pathlib.Path;assert hashlib.sha256(P("observer.zip").read_bytes()).hexdigest()=="1ed1e9b2c7c5dd3b3556c67b6de311296229e32d4a37892f322ea12ad21c6e97"
+          with zipfile.ZipFile("observer.zip") as z:
+           assert all(not P(n).is_absolute() and ".." not in P(n).parts for n in z.namelist());z.extractall("_ab")
+          PY
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+      - name: Full fresh five-target actual trusted normal and reduced
+        run: python -u tools/qualify-g9-lounge-keyboard-extra-retry.py _ab _extra
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: g9-lounge-keyboard-extra-windows-exact-retry, path: _extra/}
