@@ -14,8 +14,9 @@ s=s.replace("source=lookup('layered-'+id);","""source=lookup('layered-'+id);
    const alpha=c=>{const d=canvas2D(c).getImageData(0,0,c.width,c.height).data,a=new Uint8Array(c.width*c.height);for(let i=0;i<a.length;i++)a[i]=d[i*4+3];return encode(a);};
    const actualEffect=source.toDataURL().split(',')[1],actualHit=alpha(visualHitSurface(source));
    const cels=[],effect=document.createElement('canvas'),hit=document.createElement('canvas');
-   effect.width=hit.width=source.width;effect.height=hit.height=source.height;
-   const h=canvas2D(hit);
+   // Match canvas2d=scene original source CPU backing, not detached accelerated canvas.
+   effect.id='layered-lab-gear-proof';effect.width=hit.width=source.width;effect.height=hit.height=source.height;
+   const h=canvas2D(hit,{willReadFrequently:true});
    for(let i=0;i<=135;i++){
     repaintFrame(effect,'effect',i/60);
     h.resetTransform();h.clearRect(0,0,hit.width,hit.height);h.drawImage(body,0,0);h.drawImage(effect,0,0);
