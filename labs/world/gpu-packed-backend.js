@@ -396,11 +396,14 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
    if(actorTransaction){try{if(!actorTransaction.prepare(targetGroups,crtGroups[0],typedGroups,projection,puppyGroups,avatarGroup))return false;}finally{restoreMain();}}
    else if(screenOwner){try{if(!screenOwner.prepare(targetGroups,crtGroups[0],projection))return false;}finally{restoreMain();}}
    if(projectedOwner&&!projectedOwner.prepare(projectedGroups,projection,{restoreParent:restoreMain}))return false;
-    if(portalOwner){try{if(!portalOwner.prepare(portalOpeningFrame))return false;}finally{restoreMain();}}
    if(printerOwner){try{if(!printerOwner.prepare(printerGroups[0],projection))return false;}finally{restoreMain();}}
    if(catDreamOwner){try{if(!catDreamOwner.prepare(catDreamGroups[0],projection))return false;}finally{restoreMain();}}
    if(shadowOwner&&!shadowOwner.prepare(shadowGroups,projection,{renderBody:(c,p,w,h)=>drawFlat([c],p,[[0,0,w,h]],w,h,false),restoreParent:restoreMain}))return false;
    calls+=shadowGroups.length; // actual horizontal filter draws; body draws already counted
+   // Portal draws GPU-only work. Admit raster transfers first so their
+   // required synchronous GL checks do not need to drain the portal queue.
+   // Owner receipt and ordered main sample are unchanged; all guards remain.
+    if(portalOwner){try{if(!portalOwner.prepare(portalOpeningFrame))return false;}finally{restoreMain();}}
    const renderCommands=puppyOwner?commands.map(c=>c.kind==="native-owned-puppy-raster"?puppyOwner.sprite(c):c):commands;
    const result=renderCommands.some(c=>c.kind==="avatar-depth")?renderDepth(renderCommands,projection,rects):{count:renderCommands.length,runs:drawMainFlat(renderCommands,projection,rects,true)};
    if(portalOwner&&portalSamples!==1)throw Error("Missing original portal opening painter sample");
