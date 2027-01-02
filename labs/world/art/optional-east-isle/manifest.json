@@ -1,0 +1,48 @@
+{
+  "schema": "original-east-author-fbo-v1",
+  "sourceCommit": "465a3e0416a4e32a55339a77a1b290f27d6ffcc1",
+  "sourceRun": 53265722008,
+  "sourceHead": "13abb25ef5504f878ede8d8e2d691d0e56f5c520",
+  "sourceArtifact": 18452248915,
+  "sourceArtifactSHA256": "484ba4a3be0808d408e692a4ccb508cfadb3fa18dd372c0117a9eeeff16e5030",
+  "body": {
+    "sha256": "f87df0eb753e7fc3486bf99842d889973f92d1e94af3e904d6f0f1b79bc073a5",
+    "decodedSHA256": "a1ac8734aa81c8e1a597d9f400f2f58aa1cbad50125447e1381ad01f36cc7864",
+    "bytes": 41839,
+    "size": [
+      79,
+      544
+    ]
+  },
+  "water": {
+    "sha256": "4f3cf08076578803013541f3f37c6c5f595ebc521f53924e381ad84f3fbc4b36",
+    "bytes": 8271,
+    "size": [
+      22,
+      250
+    ]
+  },
+  "selected": {
+    "parentSHA256": "4a9e24d7e288032d15fedd862ce4dba73942bb1423e04a39fbedb8748f824129",
+    "sha256": "2a05a2a72aa77d6b481cc0a960e60dc524382334a359cc473cd5a6d4b4e305f5",
+    "bytes": 848,
+    "decodedSHA256": "51f5d224eafab93d477a5143f9f9a0c8f6426032902f7abc9d3a661f9f3d3bf0",
+    "support": [
+      1879,
+      108,
+      1990,
+      276
+    ],
+    "underOccupied": 0,
+    "outsideSupport": 0
+  },
+  "authorSize": [
+    79,
+    119
+  ],
+  "tileSize": [
+    79,
+    68
+  ],
+  "phases": 8
+}
