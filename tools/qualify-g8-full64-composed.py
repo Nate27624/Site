@@ -121,7 +121,7 @@ def main(root,out):
       for i in range(1,5):
        action(p,[948,286]);wait(p,f"__studyWitness.serial==={i}")
        assert p.evaluate("__studyWitness.pose.down")==bool(i%2)
-       if i==1:wait(p,"__studyWitness.age>1.35&&__studyWitness.pose.fixed")
+       if i==1:wait(p,"__studyWitness.age>1.35&&__studyWitness.pose.down&&__studyWitness.pose.angles[7]<-.42")
       wait(p,"__studyWitness.age>1.35&&__studyWitness.pose.fixed")
       assert p.evaluate("__studyWitness.signature")==initial["signature"]
       active=prof(p)["sourceCounters"]["studyBooksRaster"];assert active["allocatedPixels"]==7475 and active["uploads"]>stats["uploads"]
