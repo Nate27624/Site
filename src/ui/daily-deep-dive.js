@@ -87,7 +87,7 @@ menu.addEventListener('keydown',event=>{
 });
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const spray=createDailyDiveSpray({sceneSpray,reduce,viewOwner:owner});
-let hoverTimer=0,gameCloseTimer=0,exitTimer=0,fadeTimer=0,hoverBlocked=false,profileHover=null,exitProfile=null,linkProfile=null,profileToken=null,profileOpenSerial=0;
+let hoverTimer=0,hoverFrame=0,gameCloseTimer=0,exitTimer=0,fadeTimer=0,hoverBlocked=false,profileHover=null,exitProfile=null,linkProfile=null,profileToken=null,profileOpenSerial=0;
 function sourceReceipt(e){return eventProfile?{inputTime:e?.isTrusted===true?e.timeStamp:null,receipt:eventProfile.stamp(),serial:profileOpenSerial}:null;}
 function setReceding(active){
  if(owner&&active)recedePhaseAt=performance.now();
@@ -162,7 +162,7 @@ function open(origin,request={}){
  priorSceneMouse=document.documentElement.classList.contains('realm-mouse')
   ?stage.playerMenuFacing?.location():null;
  cancelHoverExit();lastMenuMouse=origin||null;
- clearTimer(hoverTimer);clearTimer(gameCloseTimer);if(owner){hoverTimer=gameCloseTimer=0;acceptedLink=null;owner.cancel(prewarm);prewarm=0;}
+ cancelHoverDwell();clearTimer(gameCloseTimer);if(owner){gameCloseTimer=0;acceptedLink=null;owner.cancel(prewarm);prewarm=0;}
  hoverBlocked=true;enteredMenu=false;guide.hide();
  trigger.removeAttribute('data-pointer-return');
  trigger.setAttribute('aria-expanded','true');
@@ -190,9 +190,13 @@ function open(origin,request={}){
   throw error;
  }
 }
+function cancelHoverDwell(){
+ clearTimer(hoverTimer);hoverTimer=0;
+ if(hoverFrame){clearFrame(hoverFrame);hoverFrame=0;}
+}
 function startHover(event){
  if(event.pointerType!=='mouse'||hoverBlocked||!allowed())return;
- clearTimer(hoverTimer);
+ cancelHoverDwell();
  hoverPoint={x:event.clientX,y:event.clientY};
  const receipt=eventProfile?.stamp(),hoverToken=eventProfile?.begin('dailyDive','open',event.isTrusted===true?event.timeStamp:null,'hover',receipt,'source-handler')??null;if(eventProfile)profileHover=hoverToken;
  // The intentional 125ms hover dwell is also an opportunity to prepare
@@ -201,7 +205,21 @@ function startHover(event){
  else if(typeof requestIdleCallback==='function')requestIdleCallback(()=>{if(!disposed&&hoverPoint&&!menu.open){const at=hoverToken?eventProfile.stamp(hoverToken):null;guide.prepare();eventProfile?.phase(hoverToken,'guide-prewarm',at);}},{timeout:100});
  // Ignore a mouse passing over the waterfall on its way to another room.
  const timestamp=event.timeStamp,trusted=eventProfile?event.isTrusted===true:false;
- hoverTimer=timer(()=>{if(owner)hoverTimer=0;if(hoverPoint&&trigger.matches(':hover'))open(hoverPoint,eventProfile?{timestamp,mode:'hover',trusted,receipt,profileHover:hoverToken}:{timestamp,mode:'hover'});else if(hoverToken){eventProfile?.abort(hoverToken,'canceled');if(profileHover===hoverToken)profileHover=null;}},125);
+ // Long render tasks can keep an expired timer queued through another
+ // entire GPU submission. Check the same deadline on the existing owner
+ // frame too. Either completion retires both handles before opening.
+ const deadline=performance.now()+125;
+ function finish(){
+  cancelHoverDwell();
+  if(hoverPoint&&trigger.matches(':hover'))open(hoverPoint,eventProfile?{timestamp,mode:'hover',trusted,receipt,profileHover:hoverToken}:{timestamp,mode:'hover'});
+  else if(hoverToken){eventProfile?.abort(hoverToken,'canceled');if(profileHover===hoverToken)profileHover=null;}
+ }
+ hoverTimer=timer(finish,125);
+ if(owner)hoverFrame=frame(function check(){
+  hoverFrame=0;
+  if(performance.now()>=deadline)finish();
+  else hoverFrame=frame(check);
+ });
 }
 trigger.addEventListener('pointerenter',event=>{
  observeInput?.("daily-trigger",event);trigger.removeAttribute('data-pointer-return');
@@ -217,7 +235,7 @@ trigger.addEventListener('pointermove',event=>{
 });
 trigger.addEventListener('pointerleave',event=>{
  observeInput?.("daily-trigger",event);
- clearTimer(hoverTimer);hoverPoint=null;if(profileHover){eventProfile?.abort(profileHover,'canceled');profileHover=null;}if(owner){hoverTimer=0;owner.cancel(prewarm);prewarm=0;}
+ cancelHoverDwell();hoverPoint=null;if(profileHover){eventProfile?.abort(profileHover,'canceled');profileHover=null;}if(owner){owner.cancel(prewarm);prewarm=0;}
  if(!menu.open)hoverBlocked=false;
 });
 function clickWater(event){
@@ -259,7 +277,7 @@ trigger.addEventListener('blur',()=>trigger.removeAttribute('data-pointer-return
 trigger.addEventListener('keydown',event=>{
  observeInput?.("daily-trigger",event);
  trigger.removeAttribute('data-pointer-return');
- if(event.key==='Escape'){clearTimer(hoverTimer);if(profileHover){eventProfile?.abort(profileHover,'canceled');profileHover=null;}}
+ if(event.key==='Escape'){cancelHoverDwell();if(profileHover){eventProfile?.abort(profileHover,'canceled');profileHover=null;}}
 });
 function reposition(){if(privateGeometryAuthority||!allowed())return;invalidateBounds();if(menu.open){positionMenu();guide.queue()}}
 function stableView(){return !closePending&&!gameCloseTimer&&!exitTimer&&!fadeTimer&&(!menu.open||menu.classList.contains('settled')&&!menu.classList.contains('receding'))&&spray.stableView()&&guide.stableView();}
@@ -276,7 +294,7 @@ function settleAccepted(){
 }
 function suspendOwned(){
  if(eventProfile){eventProfile.abort(profileHover,'canceled');profileHover=exitProfile=linkProfile=null;}
- clearTimer(hoverTimer);hoverTimer=0;owner.cancel(prewarm);prewarm=0;hoverPoint=null;clearFrame(closeFrame);closeFrame=0;
+ cancelHoverDwell();owner.cancel(prewarm);prewarm=0;hoverPoint=null;clearFrame(closeFrame);closeFrame=0;
  freshHoverNeeded=true;guide.suspendView();menuBounds=triggerBounds=null;
 }
 function layoutOwned(){
@@ -305,7 +323,7 @@ window.addEventListener('resize',reposition,{passive:true});
 function visibility(){if(allowed()&&document.hidden&&menu.open){guide.cancelIdle();guide.queue()}}
 document.addEventListener('visibilitychange',visibility);
 function dispose(){
- if(disposed)return;disposed=true;if(eventProfile){eventProfile.abort(profileToken,'canceled');eventProfile.abort(profileHover,'canceled');}clearTimer(hoverTimer);clearTimer(gameCloseTimer);clearHoverExitTimers();hoverPoint=null;if(owner){owner.cancel(prewarm);clearFrame(closeFrame);owner.dispose();}
+ if(disposed)return;disposed=true;if(eventProfile){eventProfile.abort(profileToken,'canceled');eventProfile.abort(profileHover,'canceled');}cancelHoverDwell();clearTimer(gameCloseTimer);clearHoverExitTimers();hoverPoint=null;if(owner){owner.cancel(prewarm);clearFrame(closeFrame);owner.dispose();}
  spray.clear();guide.dispose();boundsObserver?.disconnect();window.removeEventListener('resize',reposition);document.removeEventListener('visibilitychange',visibility);
  if(menu.open)menu.close('dispose');document.documentElement.removeAttribute('data-daily-dive-open');stage.removeAttribute('data-daily-dive-open');host.remove();
 }
