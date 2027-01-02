@@ -1,0 +1,39 @@
+name: Exact incremental startup hidden gate retry
+on:
+  push:
+    branches: [performance/g8-incremental-boot-retirement-jan2]
+    paths: [.github/workflows/g8-incremental-hidden-retry.yml, tools/qualify-g8-incremental-hidden-retry.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  actual:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18453476930/zip" -o exact.zip
+          python - <<'PY'
+          import hashlib,pathlib,zipfile
+          P=pathlib.Path;assert hashlib.sha256(P("exact.zip").read_bytes()).hexdigest()=="03f7efd91bc72e8f4fa80d3dfdb6f2d42eed1aca5d95886cec6ef14d20970d79"
+          with zipfile.ZipFile("exact.zip") as z:
+              assert all(not P(n).is_absolute() and ".." not in P(n).parts for n in z.namelist());z.extractall("_ab")
+          PY
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g8-incremental-hidden-retry.py _ab _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "incremental-hidden-retry-${{ runner.os }}", path: _evidence/, if-no-files-found: warn}
