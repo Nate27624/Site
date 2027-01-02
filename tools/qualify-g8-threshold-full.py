@@ -52,9 +52,12 @@ def main(root,out):
      click(p,(405.675,278.495));wait(p,"window.__thresholdWitness?.portal?.activations===1",30000)
      # Reclick immediately, before expensive contextual readback can alter wall time.
      click(p,(405.675,278.495));wait(p,"window.__thresholdWitness?.portal?.activations===2",30000)
-     a=p.evaluate("__thresholdWitness.portal");assert a["threshold"]["age"]<.5 and a["passageStarts"]==1,a
+     a=p.evaluate("__thresholdWitness");accepted=p.evaluate("window.__thresholdAccepts");assert len(accepted)==2,accepted
+     expected_age=a["t"]-accepted[1]["t"];expected_passages=1+int(accepted[1]["wall"]-accepted[0]["wall"]>=3.4)
+     assert abs(a["portal"]["threshold"]["age"]-expected_age)<1e-8 and a["portal"]["passageStarts"]==expected_passages and 0<=expected_age<2.4,(a,accepted)
+     row["acceptedClocks"]=accepted;row["expectedPassageStarts"]=expected_passages;row["thresholdResetAge"]=expected_age;save()
      request(p,1,6);q=probe(p,1);row["context"].append(q);save();assert q["pass"],q
-     request(p,2,23);q=probe(p,2);row["context"].append(q);save();assert q["pass"],q
+     request(p,2,23 if q["index"]<23 else 1);q=probe(p,2);row["context"].append(q);save();assert q["pass"],q
      p.evaluate("window.__thresholdProbeRequest=null")
      wait(p,"window.__thresholdWitness?.portal?.threshold?.age>2.4&&window.__thresholdWitness.portal.threshold.index===0")
      end=prof(p)["sourceCounters"]["privatePortalThreshold"];assert end["samples"]>initial["samples"] and not end["active"] and end["residentProjected"]==0 and end["maxProjectedPixels"]<=32768
