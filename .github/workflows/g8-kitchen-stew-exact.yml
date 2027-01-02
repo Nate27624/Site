@@ -1,0 +1,26 @@
+name: Exact original stew exact source boundary
+on:
+  push:
+    branches: [performance/g8-kitchen-stew-original-jan2]
+    paths: [.github/workflows/g8-kitchen-stew-exact.yml, labs/world/native-kitchen-stew-motion.js, labs/world/native-kitchen-stew-canvas-source.js, tools/stew-source-analytic.html, tools/qualify-stew-source-exact.py]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m playwright install --with-deps chromium
+      - run: python -u tools/qualify-stew-source-exact.py _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-kitchen-stew-exact
+          path: _evidence/
