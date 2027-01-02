@@ -66,7 +66,13 @@ export async function readBoundedPackedSkyPayload(response,{signal,hidden=()=>do
  const cancel=()=>{try{void reader?.cancel().catch(()=>{});}catch{}};
  try{
   gate();need(response instanceof Response&&response.ok&&response.body,"RAW sidecar response");
-  const declared=response.headers.get("content-length");need(declared===null||declared===String(PACKED_SKY_RAW.payloadBytes),"RAW sidecar content length");
+  // Fetch exposes the decoded body, but Content-Length describes the wire
+  // representation when GitHub Pages applies an HTTP content coding. Keep
+  // the identity length check; for encoded HTTP, admit only a numeric wire
+  // length, then enforce the exact decoded cap, length and pinned hash.
+  const declared=response.headers.get("content-length"),encoding=response.headers.get("content-encoding");
+  const identity=!encoding||encoding.split(",").every(x=>x.trim().toLowerCase()==="identity");
+  need(declared===null||(identity?declared===String(PACKED_SKY_RAW.payloadBytes):/^[0-9]+$/.test(declared)&&Number.isSafeInteger(Number(declared))&&Number(declared)>0),"RAW sidecar content length");
   buffer=new Uint8Array(PACKED_SKY_RAW.payloadBytes);reader=response.body.getReader();signal?.addEventListener("abort",cancel,{once:true});
   for(;;){gate();const {done,value}=await reader.read();gate();if(done)break;need(value instanceof Uint8Array&&offset+value.byteLength<=buffer.length,"RAW sidecar response overflow");buffer.set(value,offset);offset+=value.byteLength;}
   need(offset===buffer.length,"RAW sidecar response truncated");const result=buffer;buffer=null;return result;
