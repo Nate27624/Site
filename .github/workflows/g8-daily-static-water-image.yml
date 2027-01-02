@@ -1,0 +1,71 @@
+name: G8 static water image actual compositor and visual A/B
+on:
+  push:
+    branches: [performance/g8-daily-static-water-image-jan2]
+    paths: [.github/workflows/g8-daily-static-water-image.yml, tools/stage-g8-daily-static-water-image.py, tools/qualify-g8-daily-static-water-image.py]
+permissions: {contents: read, actions: read}
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: ce1e9d59638d58e26cfd524bc0fb91c99381a5b0, path: base, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: b6c797d81e26a2d3a28e19af590aee944c75a921, path: patch, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: Exact full64 stage and test-only diagnostics
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C base rev-parse HEAD)" = ce1e9d59638d58e26cfd524bc0fb91c99381a5b0
+          test "$(git -C patch rev-parse HEAD)" = b6c797d81e26a2d3a28e19af590aee944c75a921
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18442774782/zip" -o prior.zip
+          python - <<'PY'
+          import hashlib,pathlib,zipfile,shutil
+          P=pathlib.Path;p=P("prior.zip")
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=="dc931211310d3762f9d27a4b0b6f14e4ffbeeac1ff774af69e155b3e6fa94a6a"
+          zipfile.ZipFile(p).extractall("_original")
+          for arm in ("base","patch"):shutil.copytree(P("_original/patch"),P("_ab")/arm)
+          PY
+          for arm in base patch; do
+            (
+             cd "$arm"
+             npm ci --ignore-scripts
+             node tests/daily-dive-view-suspension-source.mjs
+             node tests/native-ui-owner-split-source.mjs
+             COMMIT=$(git rev-parse HEAD);TREE=$(git rev-parse HEAD^{tree})
+             python ../harness/tools/stage-g8-daily-static-water-image.py
+             node_modules/.bin/esbuild labs/world/.g8-focus-recovery.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__="\"$COMMIT\"" --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile="../_ab/$arm/test/g7-coalesce.js"
+            )
+          done
+      - uses: actions/upload-artifact@v4
+        with: {name: private-g8-water-image-ab, path: _ab/, if-no-files-found: error}
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/download-artifact@v4
+        with: {name: private-g8-water-image-ab, path: _ab/}
+      - name: Matched actual animation start, renderer paint diagnostics, alpha and interaction
+        shell: bash
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g8-daily-static-water-image.py _ab _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'g8-water-image-evidence-${{ runner.os }}', path: _evidence/, if-no-files-found: warn}
