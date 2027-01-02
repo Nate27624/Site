@@ -1,0 +1,60 @@
+name: G8 enhanced72 final normal hardware-only private stage and preservation dry-run
+on:
+  push:
+    branches: [performance/g8-normal-full72-compact-preflight-jan2]
+    paths: [.github/workflows/g8-normal-final-preflight.yml, tools/g8-normal-selected-assets.mjs, tools/stage-g8-normal-preview.py, tools/qualify-g8-normal-refusal.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 0f1f84d8085e003bd2b261ea6f8508c5ff3c9e30
+          path: product
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 2a6b2e0164b7a64fc4537d3c0b0ad4814ffc6d67
+          path: frozen
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build exact product normal source from sealed selected assets; no Pages permissions
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C product rev-parse HEAD)" = 0f1f84d8085e003bd2b261ea6f8508c5ff3c9e30
+          test "$(git -C product rev-parse HEAD^{tree})" = 6178a84440042dbb0b69c4d64b6e21582ec2dbc5
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18437160132/zip" -o g7.zip
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18447437441/zip" -o candidate.zip
+          (cd product && npm ci --ignore-scripts)
+          node harness/tools/g8-normal-selected-assets.mjs product > selected.json
+          python -u harness/tools/stage-g8-normal-preview.py g7.zip candidate.zip product selected.json frozen _normal_candidate
+          python -m pip install -r product/requirements-dev.txt
+          python -m playwright install chromium
+          python -u harness/tools/qualify-g8-normal-refusal.py _dryrun_public _refusal
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-g8-normal-candidate
+          path: _normal_candidate/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-normal-hardware-refusal-evidence
+          path: _refusal/
+          if-no-files-found: warn
