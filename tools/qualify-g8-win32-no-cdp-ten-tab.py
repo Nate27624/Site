@@ -9,6 +9,22 @@ P=pathlib.Path
 BASE="84336e8d06983dce2da38550f44fa1951ebb53d1"
 TREE="dd4e1d96c033b7fd7a2c6a0584b1a3024f914ac8"
 BRIDGE="<script>\n(()=>{const ordinal=Number(new URLSearchParams(location.search).get(\"nativeTab\"));if(!Number.isInteger(ordinal)||ordinal<0||ordinal>9)return;\n let epoch=0,timer=null,offsetSent=false;\n const send=(kind,body)=>fetch(\"/__native_bridge\",{method:\"POST\",headers:{\"Content-Type\":\"application/json\"},body:JSON.stringify({ordinal,epoch,kind,...body}),keepalive:true}).catch(()=>{});\n function snapshot(){\n  const q=window.__nativeWorldProfile?.();if(!q)return null;\n  const button=document.querySelector('button[aria-label=\"Download native world performance profile JSON\"]'),b=button?.getBoundingClientRect();\n  return {source:q.sourceSeal,device:{visibility:q.device.visibility,correctness:q.device.gpuWitness?.correctnessOnly},authority:q.authority,cohort:q.tabCohort?.local,viewport:q.viewport,frames:q.sourceCounters.frames,boot:q.sourceCounters.bootCount,recovery:q.sourceCounters.recoveryCount,actions:q.actions,button:b?{x:b.x+b.width/2,y:b.y+b.height/2}:null};\n }\n function poll(n,attempt=0){\n  if(document.hidden||epoch!==n)return;\n  const q=snapshot();\n  if(window.__NATIVE_ERROR){send(\"error\",{error:String(window.__NATIVE_ERROR)});return;}\n  if(window.__NATIVE_READY&&q?.authority.status===\"ready\"&&!q.authority.inputLocked&&!q.authority.blocked&&q.cohort?.phase===\"draw\"&&q.button){send(\"ready\",{profile:q});return;}\n  if(attempt<600)timer=setTimeout(()=>poll(n,attempt+1),150);\n }\n function visibility(){epoch++;offsetSent=false;clearTimeout(timer);if(!document.hidden)timer=setTimeout(()=>poll(epoch),100);}\n document.addEventListener(\"visibilitychange\",visibility);visibility();\n document.addEventListener(\"pointermove\",e=>{if(!e.isTrusted||document.hidden||offsetSent)return;const q=snapshot();if(!q?.button)return;offsetSent=true;send(\"pointer\",{offset:[e.screenX-e.clientX,e.screenY-e.clientY],point:[e.clientX,e.clientY],profile:q});},true);\n document.addEventListener(\"click\",e=>{if(!e.isTrusted||document.hidden||!e.target.closest?.(\"canvas\"))return;const start=snapshot();if(!start)return;const n=epoch;\n   const tick=(i=0)=>{if(document.hidden||epoch!==n)return;const q=snapshot();if(q&&q.actions.hitActions>start.actions.hitActions){send(\"action\",{profile:q});return;}if(i<100)setTimeout(()=>tick(i+1),150);};setTimeout(tick,0);},true);\n})();\n</script>"
+# The bridge only observes real trusted ingress. Capture before native app click
+# and retain all pointer edges, so a fast completed action cannot evade the receipt.
+BRIDGE=BRIDGE.replace("device:{visibility:q.device.visibility,correctness:q.device.gpuWitness?.correctnessOnly}","device:{visibility:q.device.visibility,correctness:q.device.gpuWitness?.correctnessOnly,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches}")
+start=BRIDGE.index(' document.addEventListener("click"')
+end=BRIDGE.index("})();",start)
+BRIDGE=BRIDGE[:start]+"""
+ let clickBefore=null;
+ for(const type of ["pointerdown","pointerup","click"])document.addEventListener(type,e=>{
+  if(!e.isTrusted||document.hidden)return;const q=snapshot();if(!q)return;
+  send("ingress",{type,target:e.target.tagName,point:[e.clientX,e.clientY],screen:[e.screenX,e.screenY],profile:q});
+  if(type==="pointerdown")clickBefore=q.actions.hitActions;
+  if(type!=="click"||!e.target.closest?.("canvas")||clickBefore===null)return;
+  const initial=clickBefore,n=epoch;clickBefore=null;
+  const tick=(i=0)=>{if(document.hidden||epoch!==n)return;const q=snapshot();if(q&&q.actions.hitActions>initial){send("action",{profile:q});return;}if(i<100)setTimeout(()=>tick(i+1),150);};setTimeout(tick,0);
+ },true);
+"""+BRIDGE[end:]
 def need(ok,msg):
  if not ok:raise AssertionError(msg)
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -18,7 +34,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
   if self.path!="/__native_bridge":self.send_error(404);return
   try:
    q=json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-   assert (0<=q["ordinal"]<=9 and q["kind"] in ("ready","pointer","action","error")) or (q["ordinal"] in (100,101) and q["kind"]=="bare")
+   assert (0<=q["ordinal"]<=9 and q["kind"] in ("ready","pointer","action","error","ingress")) or (q["ordinal"] in (100,101) and q["kind"]=="bare")
    with self.lock:self.events.append(q)
    self.send_response(204);self.end_headers()
   except Exception:self.send_error(400)
@@ -65,6 +81,16 @@ def main(root,out):
     if user32.IsWindowVisible(h) and cls.value=="Chrome_WidgetWin_1":current.append(h)
     return True
    user32.EnumWindows(callback,0);return set(current)
+  # A hosted Windows Server image may default to reduced motion. Select the
+  # normal-motion OS preference via its documented system parameter (not CDP
+  # media emulation; no change to visibility, browser clock or application).
+  os_anim=wintypes.BOOL()
+  need(user32.SystemParametersInfoW(0x1042,0,ctypes.byref(os_anim),0),"OS animation preference query")
+  report["osAnimationBefore"]=bool(os_anim.value)
+  if not os_anim.value:
+   need(user32.SystemParametersInfoW(0x1043,0,ctypes.c_void_p(1),0x2),"OS normal motion preference set")
+  need(user32.SystemParametersInfoW(0x1042,0,ctypes.byref(os_anim),0) and os_anim.value,"OS normal motion preference")
+  report["osAnimationAfter"]=bool(os_anim.value);save()
   before=windows()
   fd=(out/"chrome.log").open("wb")
   proc=subprocess.Popen([exe,"--no-sandbox",f"--user-data-dir={profile}","--no-first-run","--no-default-browser-check","--use-angle=swiftshader","--enable-unsafe-swiftshader","--force-device-scale-factor=1","--window-size=1280,900","about:blank"],stdout=fd,stderr=subprocess.STDOUT)
@@ -118,6 +144,7 @@ def main(root,out):
    raise RuntimeError(f"Timeout actual native receipt tab {n} {kind}, events {len(Handler.events)}")
   def verify(q):
    p=q["profile"];need(p["source"]["buildCommit"]==BASE and p["source"]["buildTree"]==TREE and p["device"]["correctness"] is True,"Exact build")
+   need(p["device"]["reduced"] is False,"Hosted browser still prefers reduced motion")
    need(p["device"]["visibility"]=="visible" and p["cohort"]["hidden"] is False and p["authority"]["status"]=="ready","Actual visible ready")
    need(user32.GetForegroundWindow()==win,"Actual window lost focus")
    return p
@@ -129,7 +156,8 @@ def main(root,out):
    v=p["viewport"];sx,sy,ox,oy=v["projection"]
    x=round(offset[0]+(ox+sx*point[0])*v["cssWidth"]/v["backingWidth"])
    y=round(offset[1]+(oy+sy*point[1])*v["cssHeight"]/v["backingHeight"])
-   start=len(Handler.events);gui.moveTo(x,y);gui.click()
+   start=len(Handler.events);gui.moveTo(x,y);time.sleep(.25);gui.mouseDown();time.sleep(.10);gui.mouseUp()
+   receipt=wait_event(n,"ingress",start,25,epoch=q["epoch"]);verify(receipt);report.setdefault("clickDiagnostics",[]).append({"ordinal":n,"world":point,"targetScreen":[x,y],"receipt":receipt});save()
    action=wait_event(n,"action",start,40,epoch=q["epoch"]);verify(action)
    return offset,action
   def export(q,offset,label):
