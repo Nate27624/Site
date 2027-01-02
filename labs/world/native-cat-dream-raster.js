@@ -1,8 +1,6 @@
-// Bounded original sleep-mark painter. No independent animation loop or
-// visible canvas. The texture is rasterized at the current world projection.
-import {drawCatSleepMarks} from "../../src/rooms/lounge/cat-sleep.js";
-import {paintInBox} from "./painter-slots.js";
-import {createSceneProgram} from "../../src/engine/render/scene-v2/gpu-backend.js";
+// Original sleep-mark owner; same shared clock/petting state and ordered source.
+// Direct analytic GPU coverage, no per-frame CPU canvas or texture upload.
+import {createOriginalCatDreamAnalyticGpu} from "./native-cat-dream-analytic.js";
 import {createNativeScenePlan} from "./native-scene-order.js";
 import {PROVIDER_ASSETS} from "./native-asset-contract.js";
 const F=Object.freeze,need=(v,m)=>{if(!v)throw Error("Cat dreams: "+m);};
@@ -27,42 +25,20 @@ export function extendNativeCatDreamRasterAssembly(base,map){
  const fixture=F({...base.fixture,id:base.fixture.id+"-cat-dream-raster",effects:F([...base.fixture.effects,ID]),slotKeys:F(keys),excludedSlotKeys:F(base.fixture.excludedSlotKeys.filter(k=>k!==KEY))});
  return F({...base,fixture,effects:F({...base.effects,[ID]:F({owner:ID,requires:F([CAT_DREAM_RASTER_CAP]),maxCommands:1,assetKeys:PROVIDER_ASSETS[ID]})}),owners:F({...base.owners,"player-room":player,[ID]:dreams}),capabilities:F([...base.capabilities,CAT_DREAM_RASTER_CAP]),maxCommands:base.maxCommands+1});
 }
-const VERT=`#version 300 es
-precision highp float;uniform vec4 uRect;uniform vec2 uSize;out vec2 uv;
-void main(){int n=gl_VertexID;vec2 c=vec2(n==1||n==4||n==5?1.:0.,n==2||n==3||n==5?1.:0.);vec2 p=uRect.xy+c*uRect.zw;gl_Position=vec4(p/uSize*vec2(2.,-2.)+vec2(-1.,1.),0.,1.);uv=c;}`;
-const FRAG=`#version 300 es
-precision highp float;uniform sampler2D uTexture;in vec2 uv;out vec4 color;
-void main(){color=texture(uTexture,uv);}`;
+// Existing capability and same strict ordered source witness; the admitted
+// descriptor remains the only source of the original exact pose.
 export function createCatDreamRasterGpu(gl,{hidden=()=>false}={}){
- let program=null,vao=null,tex=null,scratch=null,g=null,prepared=null,rect=null,signature=null,closed=false,uploads=0,bytes=0,samples=0;
- function park(){prepared=null;rect=signature=null;if(tex)gl.deleteTexture(tex);tex=null;if(scratch)scratch.width=scratch.height=1;scratch=g=null;}
- function dispose(){if(closed)return;closed=true;park();if(vao)gl.deleteVertexArray(vao);if(program)gl.deleteProgram(program);}
- try{
- program=createSceneProgram(gl,VERT,FRAG);vao=gl.createVertexArray();need(program&&vao,"program");
- const loc=Object.fromEntries(["uRect","uSize","uTexture"].map(k=>[k,gl.getUniformLocation(program,k)]));need(Object.values(loc).every(Boolean),"ABI");
+ const direct=createOriginalCatDreamAnalyticGpu(gl,{samples:4,hidden});let prepared=null,closed=false;
  function prepare(c,projection){
   need(!closed&&!hidden()&&admitted.has(c)&&projection?.length===4&&projection.every(Number.isFinite),"exact visible command");
   const [sx,sy,ox,oy]=projection,[x,y,w,h]=BOX;
   need(sx>0&&sy>0&&sx<=Math.sqrt(2100000/(1344*862))+1e-9&&sy<=Math.sqrt(2100000/(1344*862))+1e-9,"projection cap");
   const l=Math.floor(x*sx+ox)-2,t=Math.floor(y*sy+oy)-2,r=Math.ceil((x+w)*sx+ox)+2,b=Math.ceil((y+h)*sy+oy)+2,nw=r-l,nh=b-t;
   need(nw>0&&nw<=70&&nh>0&&nh<=80,"literal projected support");
-  const s=c.state,sig=JSON.stringify([s.still,s.petting,s.still?0:s.time,...projection,l,t,nw,nh]);
-  if(signature!==sig){
-   if(!tex){tex=gl.createTexture();need(tex,"texture");gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);scratch=new OffscreenCanvas(nw,nh);}
-   if(scratch.width!==nw||scratch.height!==nh){scratch.width=nw;scratch.height=nh;}
-   g=scratch.getContext("2d",{alpha:true,colorSpace:"srgb"});need(g,"scratch context");
-   g.resetTransform();g.clearRect(0,0,nw,nh);g.setTransform(sx,0,0,sy,ox-l,oy-t);paintInBox(g,BOX,48,55,()=>drawCatSleepMarks(g,s.time,{still:s.still,petting:s.petting}));
-   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);
-   const keys=[gl.UNPACK_FLIP_Y_WEBGL,gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,gl.UNPACK_ROW_LENGTH,gl.UNPACK_SKIP_PIXELS,gl.UNPACK_SKIP_ROWS],saved=keys.map(k=>gl.getParameter(k));
-   try{gl.pixelStorei(keys[0],false);gl.pixelStorei(keys[1],true);for(const k of keys.slice(2))gl.pixelStorei(k,0);
-    if(!rect||rect[2]!==nw||rect[3]!==nh)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,scratch);else gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,scratch);
-   }finally{keys.forEach((k,i)=>gl.pixelStorei(k,saved[i]));}
-   need(!gl.isContextLost()&&gl.getError()===gl.NO_ERROR,"bounded raster transfer");
-   uploads++;bytes+=nw*nh*4;rect=[l,t,nw,nh];signature=sig;
-  }
-  prepared=c;return true;
+  need(direct.prepare(c,projection),"original direct path preparation");prepared=c;return true;
  }
- function sample(c,w,h){need(!closed&&!hidden()&&prepared===c&&rect,"current prepared dream");gl.useProgram(program);gl.bindVertexArray(vao);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniform1i(loc.uTexture,0);gl.uniform2f(loc.uSize,w,h);gl.uniform4f(loc.uRect,...rect);gl.drawArrays(gl.TRIANGLES,0,6);need(!gl.isContextLost()&&gl.getError()===gl.NO_ERROR,"ordered dream sample");samples++;}
- return F({prepare,sample,park,dispose,snapshot:()=>F({uploads,bytes,samples,allocatedPixels:rect?rect[2]*rect[3]:0,preparedRevision:prepared?.revision??null,closed})});
- }catch(e){dispose();throw e;}
+ function sample(c,w,h){need(!closed&&!hidden()&&prepared===c,"current prepared dream");direct.sample(c,w,h);}
+ function park(){prepared=null;direct.park();}
+ function dispose(){if(closed)return;closed=true;prepared=null;direct.dispose();}
+ return F({prepare,sample,park,dispose,snapshot:()=>{const q=direct.snapshot();return F({uploads:0,bytes:0,samples:q.draws,allocatedPixels:0,preparedRevision:prepared?.revision??null,representation:"literal-original-analytic-coverage-4x4",closed});}});
 }
