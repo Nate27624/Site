@@ -2,7 +2,7 @@ name: G8 west immutable warm retention paired native and exact contextual
 on:
   push:
     branches: [performance/g8-full76-west-warm-retention-jan2]
-    paths: [.github/workflows/g8-west-warm-paired.yml]
+    paths: [.github/workflows/g8-west-warm-paired.yml, tools/qualify-g8-west-warm-paired.py]
 permissions:
   contents: read
   actions: read
