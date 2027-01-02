@@ -19,8 +19,8 @@ try:
    p=ctx.new_page();errors=[];p.on("pageerror",lambda e:errors.append(str(e)))
    p.add_init_script("""window.__trusted=[];document.addEventListener('click',e=>__trusted.push({trust:e.isTrusted,x:e.clientX,y:e.clientY}),true);""")
    p.goto(f"http://127.0.0.1:{server.server_port}/?{QUERY}")
-   p.wait_for_function(READY,timeout=120000)
-   p.wait_for_function("window.__eastPose&&document.getElementById('layered-east-isle')?.width===79",timeout=30000)
+   p.wait_for_function(READY if not reduced else "document.querySelector('#layered-stage')?.dataset.scenePainted==='true'&&document.querySelector('#layered-stage')?.dataset.sceneV2==='native-static'",timeout=120000)
+   p.wait_for_function("window.__eastPose&&window.__eastBodyAtlas?.height===544&&document.getElementById('layered-east-isle')?.width===79",timeout=30000)
    # Prototype defines a pure evaluate function. No native source paint changes other than the exact t/age receipt.
    p.evaluate(src)
    p.evaluate("window.__initEastProof()")

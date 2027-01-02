@@ -10,8 +10,11 @@
  float capsule(vec2 p,vec2 a,vec2 b,float r){vec2 d=b-a;float t=clamp(dot(p-a,d)/max(dot(d,d),1.e-6),0.,1.);return clamp(r+.5-length(p-a-d*t),0.,1.);}
  void main(){
   vec2 p=uv*vec2(79.,119.);vec2 a=p/scale+vec2(1550.,160.-drift);
-  vec2 bodyUV=((a-vec2(1550.,160.))*2.-vec2(15.,5.))/vec2(210.,178.);
-  vec4 c=vec4(0.);if(all(greaterThanEqual(bodyUV,vec2(0.)))&&all(lessThanEqual(bodyUV,vec2(1.))))c=texture(body,bodyUV);
+  // Body variants are exact original cut raster at 8 subpixel vertical offsets.
+  // Integer translation stays exact; select nearest authored subpixel sample.
+  float grid=floor(drift*scale.y*8.+.5),iy=floor(grid/8.),phase=grid-8.*iy;
+  vec2 bp=vec2(p.x,p.y-iy);
+  vec4 c=vec4(0.);if(bp.y>=.5&&bp.y<=67.5)c=texture(body,vec2(bp.x,bp.y+phase*68.)/vec2(79.,544.));
   vec2 wUV=(a-vec2(1613.,209.))/vec2(11.,125.);
   if(all(greaterThanEqual(wUV,vec2(0.)))&&all(lessThanEqual(wUV,vec2(1.))))c=over(texture(water,wUV),c);
   for(int i=0;i<10;i++){float f=fract(float(i)*.618+time*(.39+float(i%3)*.07));float u=1613.+11.*(.21+.54*float(i*7%11)/10.),v=209.+125.*f;float len=min(4.+float(i%6),125.*.24)*(1.-f*.48);
@@ -28,12 +31,12 @@
  let env;
  window.__initEastProof=async()=>{
   const canvas=document.createElement("canvas");canvas.width=canvas.height=256;const gl=canvas.getContext("webgl2",{alpha:false,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:true});if(!gl||!String(gl.getParameter(gl.getExtension("WEBGL_debug_renderer_info").UNMASKED_RENDERER_WEBGL)).match(/swiftshader/i))throw Error("software source browser witness only");
-  const sources=await Promise.all([img("/east-proof/body.png"),img("/east-proof/water.png")]);if(sources[0].width!==210||sources[0].height!==178||sources[1].width!==22||sources[1].height!==250)throw Error("wrong pinned source dimensions");
+  const sources=[globalThis.__eastBodyAtlas,await img("/east-proof/water.png")];if(sources[0]?.width!==79||sources[0].height!==544||sources[1].width!==22||sources[1].height!==250)throw Error("wrong original exact author body atlas or water dimensions");
   const tex=(source,w,h,mip=false)=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,mip?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);if(source){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,source);if(mip)gl.generateMipmap(gl.TEXTURE_2D);}else gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA8,w,h);return t;};
-  const body=tex(sources[0],0,0,true),water=tex(sources[1],0,0,true),fboTex=tex(null,W,H),fbo=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,fboTex,0);
+  const body=tex(sources[0],0,0,false),water=tex(sources[1],0,0,true),fboTex=tex(null,W,H),fbo=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,fboTex,0);
   if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE||gl.getError()!==gl.NO_ERROR)throw Error("bounded source initialization");
   const source=program(gl,srcFrag),final=program(gl,finalFrag),vao=gl.createVertexArray();gl.bindVertexArray(vao);
-  env={gl,canvas,body,water,fboTex,fbo,source,final,sourceCount:2,sourcePixels:210*178+22*250,targetPixels:W*H,prepareCalls:0,sourceUploads:2,sourceGuards:1};
+  env={gl,canvas,body,water,fboTex,fbo,source,final,sourceCount:2,sourcePixels:79*544+22*250,targetPixels:W*H,prepareCalls:0,sourceUploads:2,sourceGuards:1};
  };
  const bg=[31,38,70],profiles=[[1280,800,1],[800,500,1],[1536,791,2.5],[390,844,3]],labels=["author","desktop","compact","high-dpr","narrow"];
  function measure(w,h,dpr){const short=Math.min(w,h),u=Math.max(0,Math.min(1,(short-600)/180)),preferred=2100000-500000*u*u*(3-2*u),area=Math.max(1,w*h),density=Math.min(dpr,Math.max(1,Math.sqrt(preferred/area)),Math.sqrt(2100000/area)),width=Math.floor(w*density),height=Math.floor(h*density),unit=Math.min((w-2*Math.min(26,Math.max(8,w*.012)))/1344,h/862),left=(w-1344*unit)/2,top=(h-756*unit)/2;return [width/w*unit,height/h*unit,width/w*left,height/h*top];}

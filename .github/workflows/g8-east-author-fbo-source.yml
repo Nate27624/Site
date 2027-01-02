@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: harness
-          fetch-depth: 3
+          fetch-depth: 4
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
@@ -50,7 +50,7 @@ jobs:
           python -c "import pathlib,hashlib,zipfile; p=pathlib.Path('stage.zip'); assert hashlib.sha256(p.read_bytes()).hexdigest()=='87a3f17d04d4c3c1ccc1fa26f00cca8e44a356b1359bae3ed54ff336da3a6abf'; z=zipfile.ZipFile(p); rows=[n for n in z.namelist() if n.endswith('/test/west-isle-variant/base-0.webp')]; assert rows and all(hashlib.sha256(z.read(n)).hexdigest()=='4a9e24d7e288032d15fedd862ce4dba73942bb1423e04a39fbedb8748f824129' for n in rows); print('Exact current selected west plate:',rows)"
           python -m pip install -r native/requirements-dev.txt
           python -m playwright install chromium
-          python -c "import pathlib; p=pathlib.Path('native/src/rooms/exterior/exterior.js'); s=p.read_text(); q='drift(t,a,phase);cut(shape);cascade(...water,t);painted=true;'; assert s.count(q)==1; p.write_text(s.replace(q,q+'if(id===\"east-isle\")globalThis.__eastPose={time:t,age:a,drift:islandDrift(t,a,phase)};'))"
+          python -c "import pathlib; p=pathlib.Path('native/src/rooms/exterior/exterior.js'); s=p.read_text(); q='drift(t,a,phase);cut(shape);cascade(...water,t);painted=true;'; assert s.count(q)==1; p.write_text(s.replace(q,q+'if(id===\"east-isle\"){globalThis.__eastPose={time:t,age:a,drift:islandDrift(t,a,phase)};if(!globalThis.__eastBodyAtlas){const atlas=document.createElement(\"canvas\");atlas.width=79;atlas.height=544;const ag=canvas2D(atlas);for(let i=0;i<8;i++){const tile=document.createElement(\"canvas\");tile.width=79;tile.height=68;const q=canvas2D(tile);q.setTransform(79/120,0,0,119/186,-1550*79/120,-160*119/186+i/8);withSkyContext(q,()=>cut(shape));ag.drawImage(tile,0,i*68);}globalThis.__eastBodyAtlas=atlas;}}'))"
           (cd native && npm ci --ignore-scripts && python tools/build_site.py --output candidate-site)
           python -c "import pathlib,hashlib,shutil; p=pathlib.Path('capture/labs/world/art/optional-outer-isles'); d=pathlib.Path('native/candidate-site/east-proof'); d.mkdir(); files={'body':'d8594ba8b943a8d2a5f88eb9bbead47770ee15931076f81c5ae8f968b89ef7ed','water':'4f3cf08076578803013541f3f37c6c5f595ebc521f53924e381ad84f3fbc4b36'}; [(hashlib.sha256((p/('east-isle-'+k+'-source.png')).read_bytes()).hexdigest()==v or (_ for _ in ()).throw(AssertionError(k)),shutil.copy2(p/('east-isle-'+k+'-source.png'),d/(k+'.png'))) for k,v in files.items()]"
           python -u harness/tools/qualify-g8-east-author-fbo.py
