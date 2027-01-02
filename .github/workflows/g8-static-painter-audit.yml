@@ -1,0 +1,33 @@
+name: Exact full73 static painter order and contiguous plate opportunity audit
+on:
+  push:
+    branches: [performance/g8-static-painter-opportunity-audit-jan2]
+    paths: [.github/workflows/g8-static-painter-audit.yml, tools/audit-g8-static-painter-order.mjs]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {path: product, ref: cb4e56c7bf644fc6bd96b082558b78c66900e2fb, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: Read exact hardware-only stage and derive original pipeline order
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18447862600/zip" -o normal.zip
+          python -c "import hashlib,pathlib,zipfile;p=pathlib.Path('normal.zip');assert hashlib.sha256(p.read_bytes()).hexdigest()=='133e36c4a54fa6956389acacdfa8a8ed6b94f87dd7270d03a535559d1f0c904c';zipfile.ZipFile(p).extractall('_normal')"
+          test "$(git -C product rev-parse HEAD)" = cb4e56c7bf644fc6bd96b082558b78c66900e2fb
+          test "$(git -C product rev-parse HEAD^{tree})" = 154a9e01f50014671cecbfe47d2cde7beaf93c72
+          node harness/tools/audit-g8-static-painter-order.mjs product _normal/stage > audit.json
+          python - <<'PY'
+          import json
+          q=json.load(open("audit.json"));print("STATIC_RUNS",json.dumps(q["groups"]));print("PLATES",json.dumps(q["plates"]));print("BANDS",json.dumps(q["bands"]))
+          PY
