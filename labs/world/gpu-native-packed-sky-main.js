@@ -58,9 +58,14 @@ function noOtherSky(v,seen=new Set()){
  if(!v||typeof v!=="object"||seen.has(v))return;seen.add(v);
  for(const x of Object.values(v))noOtherSky(x,seen);
 }
-export function createNativePackedSkyMainOwner(gl,texture,atlas,{hidden}){
- need(texture&&typeof hidden==="function"&&gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER,gl.HIGH_FLOAT)?.precision>=23,"highp/atlas sky capability");
- let p=null,vao=null,pending=null,closed=false,draws=0;
+// Optional one-live-view RGBA cache. The packed YUV texture, source
+// registration, interpolation and original color conversion are unchanged.
+// No CPU readback/upload; on a view miss, render the exact shader once to an
+// RGBA8 framebuffer, then copy the same device pixels without resampling.
+export function createNativePackedSkyMainOwner(gl,texture,atlas,{hidden,viewCache=false,cachePixelLimit=2100000}){
+ need(texture&&typeof hidden==="function"&&typeof viewCache==="boolean"&&Number.isSafeInteger(cachePixelLimit)&&cachePixelLimit>0&&cachePixelLimit<=2100000&&gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER,gl.HIGH_FLOAT)?.precision>=23,"highp/atlas sky capability");
+ let p=null,vao=null,pending=null,closed=false,draws=0,cache=null,conversions=0,blits=0,allocations=0,releases=0,peakPixels=0;
+ const maxTexture=viewCache?gl.getParameter(gl.MAX_TEXTURE_SIZE):0;
  try{p=program(gl);vao=gl.createVertexArray();need(vao,"sky VAO");}catch(e){if(p)gl.deleteProgram(p);if(vao)gl.deleteVertexArray(vao);throw e;}
  const names=["uAtlas","uQuad","uViewport","uLumaClamp","uChromaClamp","uEdge"],uniforms=Object.fromEntries(names.map(n=>[n,gl.getUniformLocation(p,n)]));
  if(names.some(n=>uniforms[n]===null)){gl.deleteProgram(p);gl.deleteVertexArray(vao);throw Error("Private sky shader ABI");}
@@ -69,18 +74,58 @@ export function createNativePackedSkyMainOwner(gl,texture,atlas,{hidden}){
   const root=commands[0],remaining=commands.slice(1);for(const c of remaining)noOtherSky(c);
   const plan=planHeldPackedSkyRoot({commands:F([root]),view,atlas});pending={root,view,plan,drawn:false};return remaining;
  }
+ function retireCache(){
+  if(!cache)return;const c=cache;cache=null;gl.deleteFramebuffer(c.fbo);gl.deleteTexture(c.tex);releases++;
+ }
+ function park(){pending=null;retireCache();}
+ function createCache(key,w,h){
+  need(viewCache&&!cache&&Number.isSafeInteger(w)&&Number.isSafeInteger(h)&&w>0&&h>0&&w<=maxTexture&&h<=maxTexture&&w*h<=cachePixelLimit,"bounded current-view cache dimensions");
+  const tex=gl.createTexture(),fbo=gl.createFramebuffer();
+  if(!tex||!fbo){if(tex)gl.deleteTexture(tex);if(fbo)gl.deleteFramebuffer(fbo);throw Error("Private packed sky: current-view cache allocation");}
+  try{
+   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);
+   gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA8,w,h);
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+   gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);
+   need(gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE&&!gl.isContextLost()&&gl.getError()===gl.NO_ERROR,"complete current-view RGBA8 cache");
+   cache={key,w,h,tex,fbo,valid:false};allocations++;peakPixels=Math.max(peakPixels,w*h);
+  }catch(e){gl.deleteFramebuffer(fbo);gl.deleteTexture(tex);throw e;}
+ }
+ function copyCache(w,h){
+  need(cache?.valid&&cache.w===w&&cache.h===h&&!hidden()&&!gl.isContextLost(),"current sealed RGBA8 sky cache");
+  // Only the full main backing can consume this root. Explicitly preserve the
+  // parent framebuffer/scissor state; no unrelated GL state is modified.
+  const read=gl.getParameter(gl.READ_FRAMEBUFFER_BINDING),draw=gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING),scissor=gl.isEnabled(gl.SCISSOR_TEST);
+  need(read===null&&draw===null,"exact main framebuffer for sky copy");
+  try{
+   gl.disable(gl.SCISSOR_TEST);gl.bindFramebuffer(gl.READ_FRAMEBUFFER,cache.fbo);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,null);
+   gl.blitFramebuffer(0,0,w,h,0,0,w,h,gl.COLOR_BUFFER_BIT,gl.NEAREST);
+   need(!gl.isContextLost()&&gl.getError()===gl.NO_ERROR,"sky cache copy guard");
+  }catch(e){retireCache();throw e;}
+  finally{gl.bindFramebuffer(gl.READ_FRAMEBUFFER,read);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,draw);scissor?gl.enable(gl.SCISSOR_TEST):gl.disable(gl.SCISSOR_TEST);}
+  need(!gl.isContextLost()&&gl.getError()===gl.NO_ERROR,"sky cache copy state restore guard");blits++;
+ }
  function draw(projection,rects,canvas){
   need(!closed&&!hidden()&&pending&&!pending.drawn&&isCanonicalPackedSkyRoot(pending.root,pending.view)&&eq(projection,pending.view.projection)&&rects.length===1&&eq(rects[0],[0,0,canvas.width,canvas.height])&&canvas.width===pending.view.width&&canvas.height===pending.view.height,"sky current full backing");
-  const {root,plan}=pending,[sx,sy,dx,dy]=projection,q=root.quad,active=gl.getParameter(gl.ACTIVE_TEXTURE),priorProgram=gl.getParameter(gl.CURRENT_PROGRAM),priorVao=gl.getParameter(gl.VERTEX_ARRAY_BINDING),viewport=gl.getParameter(gl.VIEWPORT),mask=gl.getParameter(gl.COLOR_WRITEMASK),flags=[gl.BLEND,gl.DITHER,gl.SCISSOR_TEST,gl.STENCIL_TEST,gl.DEPTH_TEST].map(k=>[k,gl.isEnabled(k)]);
-  need(viewport?.length===4&&mask?.length===4,"explicit parent state");gl.activeTexture(gl.TEXTURE0);const binding=gl.getParameter(gl.TEXTURE_BINDING_2D);
+  const {root,plan}=pending,[sx,sy,dx,dy]=projection,q=root.quad,w=canvas.width,h=canvas.height,key=viewCache?JSON.stringify([w,h,...projection,...q,...plan.inwardF32SamplerBounds.luma,...plan.inwardF32SamplerBounds.chroma]):null;
+  if(viewCache&&cache?.key===key&&cache.valid){copyCache(w,h);pending.drawn=true;draws++;return 1;}
+  const active=gl.getParameter(gl.ACTIVE_TEXTURE),priorProgram=gl.getParameter(gl.CURRENT_PROGRAM),priorVao=gl.getParameter(gl.VERTEX_ARRAY_BINDING),viewport=gl.getParameter(gl.VIEWPORT),mask=gl.getParameter(gl.COLOR_WRITEMASK),flags=[gl.BLEND,gl.DITHER,gl.SCISSOR_TEST,gl.STENCIL_TEST,gl.DEPTH_TEST].map(k=>[k,gl.isEnabled(k)]);
+  const read=viewCache?gl.getParameter(gl.READ_FRAMEBUFFER_BINDING):null,draw=viewCache?gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING):null;
+  need(viewport?.length===4&&mask?.length===4&&(!viewCache||read===null&&draw===null),"explicit parent state");gl.activeTexture(gl.TEXTURE0);const binding=gl.getParameter(gl.TEXTURE_BINDING_2D);
   try{
-   for(const [k] of flags)gl.disable(k);gl.colorMask(true,true,true,true);gl.viewport(0,0,canvas.width,canvas.height);gl.bindTexture(gl.TEXTURE_2D,texture);gl.useProgram(p);gl.bindVertexArray(vao);
-   gl.uniform1i(uniforms.uAtlas,0);gl.uniform4f(uniforms.uQuad,q[0]*sx+dx,q[1]*sy+dy,(q[2]-q[0])*sx,(q[5]-q[1])*sy);gl.uniform2f(uniforms.uViewport,canvas.width,canvas.height);gl.uniform4fv(uniforms.uLumaClamp,plan.inwardF32SamplerBounds.luma);gl.uniform4fv(uniforms.uChromaClamp,plan.inwardF32SamplerBounds.chroma);gl.uniform1i(uniforms.uEdge,0);
+   if(viewCache){retireCache();createCache(key,w,h);}
+   for(const [k] of flags)gl.disable(k);gl.colorMask(true,true,true,true);gl.viewport(0,0,w,h);gl.bindTexture(gl.TEXTURE_2D,texture);gl.useProgram(p);gl.bindVertexArray(vao);
+   gl.uniform1i(uniforms.uAtlas,0);gl.uniform4f(uniforms.uQuad,q[0]*sx+dx,q[1]*sy+dy,(q[2]-q[0])*sx,(q[5]-q[1])*sy);gl.uniform2f(uniforms.uViewport,w,h);gl.uniform4fv(uniforms.uLumaClamp,plan.inwardF32SamplerBounds.luma);gl.uniform4fv(uniforms.uChromaClamp,plan.inwardF32SamplerBounds.chroma);gl.uniform1i(uniforms.uEdge,0);
    gl.drawArrays(gl.TRIANGLES,0,3);need(!gl.isContextLost()&&gl.getError()===gl.NO_ERROR,"sky draw guard");
-  }finally{
+   if(viewCache){cache.valid=true;conversions++;}
+  }catch(e){if(viewCache)retireCache();throw e;}
+  finally{
+   if(viewCache){gl.bindFramebuffer(gl.READ_FRAMEBUFFER,read);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,draw);}
    gl.useProgram(priorProgram);gl.bindVertexArray(priorVao);gl.viewport(...viewport);gl.colorMask(...mask);for(const [k,on] of flags)on?gl.enable(k):gl.disable(k);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,binding);gl.activeTexture(active);
   }
-  need(!gl.isContextLost()&&gl.getError()===gl.NO_ERROR,"sky state restore guard");pending.drawn=true;draws++;return 1;
+  need(!gl.isContextLost()&&gl.getError()===gl.NO_ERROR,"sky state restore guard");
+  if(viewCache)copyCache(w,h);pending.drawn=true;draws++;return viewCache?2:1;
  }
- return F({prepare,draw,finish(){need(pending?.drawn,"sky was not drawn exactly once");pending=null;},abort(){pending=null;},dispose(){if(closed)return;closed=true;pending=null;gl.deleteProgram(p);gl.deleteVertexArray(vao);},snapshot:()=>F({draws,closed,pending:!!pending,shader:"isolated-qualified-highp-two-sample",sourceOnlyFullWorld:true})});
+ return F({prepare,draw,park,finish(){need(pending?.drawn,"sky was not drawn exactly once");pending=null;},abort(){pending=null;},dispose(){if(closed)return;closed=true;pending=null;retireCache();gl.deleteProgram(p);gl.deleteVertexArray(vao);},snapshot:()=>F({draws,closed,pending:!!pending,shader:"isolated-qualified-highp-two-sample",sourceOnlyFullWorld:true,...(viewCache?{viewCache:F({enabled:true,conversions,blits,allocations,releases,allocatedPixels:cache?cache.w*cache.h:0,peakPixels,cap:cachePixelLimit,valid:cache?.valid??false,key:cache?.key??null})}:{})})});
 }
