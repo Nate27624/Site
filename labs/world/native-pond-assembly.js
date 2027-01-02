@@ -70,7 +70,7 @@ function nativePondRoom({map,assets,slotKeys},expectedCaps,observe){
  yes(meta.mask?.size===49392&&mask instanceof Uint8Array&&mask.length===49392,"Missing exact original water hit data");
  const pond=createPondNativeProvider(map,mask,meta.mask.bankBox),fall=createWaterfallGpuActor(WATER_FLOW_BOX);
  const crest=map.boxes["water-crest"];yes(eq(crest,[35.1875,536,191.984375,111.984375]),"Unexpected original crest box");
- let revision=-1,latest=null,events=0,lastActionAt=null;
+ let revision=-1,latest=null,sourceFrame=null,fallFrame=null,sourceClock=null,events=0,lastActionAt=null;
  function hit(route,p){
   // Existing runtime already resolves all earlier supported owners and
   // the original modal arbiter. Keep unsupported frog/turtle hits blocked,
@@ -85,11 +85,20 @@ function nativePondRoom({map,assets,slotKeys},expectedCaps,observe){
  }
  function advance(ctx){
   const c=ctx.clock;yes(c.revision>revision,"Duplicate original pond tick");revision=c.revision;
-  const frame=pond.update({time:c.t,visible:true,reduced:c.reduced});
-  const slots=pond.orderedSlots({capabilities:new Set(POND_NATIVE_SURFACE_REQUIREMENTS),compileSurface:compileNativePondSurface});
-  latest=freeze({slots:freeze({"effect:pond-surface":row(slots["pond-surface"],"original surface inactive"),"effect:pond-flight":row(slots["pond-flight"],"no original airborne pellets"),"hook:waterfall":row(waterfallMeshes(fall.update({time:c.t,visible:true,reduced:c.reduced})),"original waterfall inactive"),"effect:water-crest":row(compileNativeWaterCrest(waterfallCrestCommands(crest,c.t,c.reduced),crest),"original crest inactive")}),state:freeze({...pond.snapshot(c.t),events,lastActionAt,sourcePoses:frame.poses,time:c.t,reduced:c.reduced,strictRasterQualified:false,heldAnimals:POND_HELD_ANIMALS.slice()})});
+  // Keep every fish/food and waterfall controller step. Command lowering,
+  // source snapshot and mesh construction are presentation work, performed
+  // only when this exact updated source revision is actually captured.
+  sourceFrame=pond.update({time:c.t,visible:true,reduced:c.reduced});
+  fallFrame=fall.update({time:c.t,visible:true,reduced:c.reduced});sourceClock=c;latest=null;
  }
- function snapshot(ctx){yes(latest&&eq(Object.keys(latest.slots).sort(),slotKeys.pond.slice().sort()),"Pond painter scope mismatch");if(observe)observe("pond",structuredClone(latest),ctx.clock);return latest;}
+ function snapshot(ctx){
+  yes(sourceFrame&&fallFrame&&sourceClock?.revision===ctx.clock.revision,"Pond current source revision");
+  if(!latest){
+   const c=sourceClock,slots=pond.orderedSlots({capabilities:new Set(POND_NATIVE_SURFACE_REQUIREMENTS),compileSurface:compileNativePondSurface});
+   latest=freeze({slots:freeze({"effect:pond-surface":row(slots["pond-surface"],"original surface inactive"),"effect:pond-flight":row(slots["pond-flight"],"no original airborne pellets"),"hook:waterfall":row(waterfallMeshes(fallFrame),"original waterfall inactive"),"effect:water-crest":row(compileNativeWaterCrest(waterfallCrestCommands(crest,c.t,c.reduced),crest),"original crest inactive")}),state:freeze({...pond.snapshot(c.t),events,lastActionAt,sourcePoses:sourceFrame.poses,time:c.t,reduced:c.reduced,strictRasterQualified:false,heldAnimals:POND_HELD_ANIMALS.slice()})});
+  }
+  yes(eq(Object.keys(latest.slots).sort(),slotKeys.pond.slice().sort()),"Pond painter scope mismatch");if(observe)observe("pond",structuredClone(latest),ctx.clock);return latest;
+ }
  return {initialize:advance,advance,snapshot,hit,activate,wantsFrame:frame=>!frame.reduced};
 }
 const binding=(id,requires,maxCommands,extra=[])=>freeze({owner:"pond",requires:freeze(requires),maxCommands,assetKeys:freeze([...new Set([...(PROVIDER_ASSETS[id]??["worldMap"]),...extra])])});
