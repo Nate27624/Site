@@ -3,6 +3,8 @@
 // Original native kitchen source 465a3e04: kitchen-legacy-motion blob 9a31...
 import {paintRadialHalo as glow} from "../../src/engine/render/radial-light.js";
 import {createGpuResidentPortalPrototype} from "./gpu-portal-resident-prototype.js";
+import {PASSAGE_DURATION,passagePose} from "./native-portal-passage-art.js";
+import {createPortalPassageGpu} from "./gpu-portal-passage.js";
 import {createSceneProgram} from "../../src/engine/render/scene-v2/gpu-backend.js";
 const TAU=2*Math.PI,{sin,cos}=Math,freeze=Object.freeze;
 const need=(v,m)=>{if(!v)throw Error("Portal opening HOLD: "+m);};
@@ -21,18 +23,27 @@ function requireMap(map){
  const [x0,y0,w,h]=[27,0,523,424],[dx,dy,sw,sh]=[192,18,900,730],sx=w/sw,sy=h/sh,expected=[x0+(1042-dx)*sx,y0+(406-dy)*sy,34*sx,46*sy];
  need(map?.captureMembers?.some(m=>m.id==="kitchen-sprites"&&m.originalBand==="base")&&map.painterBands?.base?.some(s=>s.plate==="base-consolidated-0")&&map.clock?.rootFilter==="none"&&map.clock?.box?.length===4&&map.clock.box.every((v,i)=>Math.abs(v-expected[i])<.03),"Original c75 kitchen registration");
 }
-export function createPrivatePortalOpeningSource(map){
- requireMap(map);let lastWall=-1,lastRevision=-1,at=-1e10,activations=0,paintSerial=0,key=null,current=null,pose=null,parked=false,closed=false;
+export const PORTAL_CENTER=freeze([PORTAL_DOOR[0]+PORTAL_DOOR[2]/2,PORTAL_DOOR[1]+PORTAL_DOOR[3]/2]);
+// Intended source WAAPI curve (native CSS overrides opacity and translates
+// its scaled absolute transform toward the stage origin; preserve authored
+// doorway shrink/fade instead, not that observed CSS defect).
+export function portalFlightEase(progress){const p=Math.min(1,Math.max(0,progress));let lo=0,hi=1;for(let i=0;i<28;i++){const u=(lo+hi)/2,v=1-u,x=3*v*v*u*.42+3*v*u*u*.58+u*u*u;if(x<p)lo=u;else hi=u;}const u=(lo+hi)/2,v=1-u;return 3*v*u*u+u*u*u;}
+export function portalFlightPose(age,delta){if(age<0||age>=PASSAGE_DURATION||!delta)return null;const p=portalFlightEase(age/PASSAGE_DURATION),fade=p<.24?1-p/.24:p<=.83?0:(p-.83)/.17,travel=p<.24?p/.24:(1-p)/.76;return freeze({age,translate:freeze([delta[0]*travel,delta[1]*travel]),scale:.06+.94*fade,opacity:Math.min(1,Math.max(0,fade))});}
+export function createPrivatePortalOpeningSource(map,{passage=false}={}){
+ requireMap(map);need(typeof passage==="boolean","Exact passage opt-in");let lastWall=-1,lastRevision=-1,at=-1e10,activations=0,paintSerial=0,key=null,current=null,pose=null,parked=false,closed=false,passageAt=-1e10,passageStarts=0,flightDelta=null;
  const owned=new WeakSet(),port=freeze({owns:p=>!closed&&p===current&&owned.has(p)});ports.add(port);
  function time(c){need(!closed&&c?.visible===true&&Number.isSafeInteger(c.revision)&&c.revision>=lastRevision&&Number.isFinite(c.portalWall)&&c.portalWall>=lastWall&&typeof c.reduced==="boolean","Exact admitted shared portal clock");return c.portalWall;}
- function activate(point,c){const wall=time(c);if(c.reduced||!portalOpeningHit(point)||parked)return false;at=wall;activations++;return true;}
- function capture(c){const wall=time(c);lastWall=wall;lastRevision=c.revision;if(c.reduced)at=-1e10;const age=wall-at,acting=!c.reduced&&age>=0&&age<2;
+ function activate(point,c,anchor=null){const wall=time(c);if(c.reduced||!portalOpeningHit(point)||parked)return false;at=wall;activations++;
+  if(passage&&wall-passageAt>=PASSAGE_DURATION){passageAt=wall;passageStarts++;flightDelta=Array.isArray(anchor)&&anchor.length===2&&anchor.every(Number.isFinite)?freeze([PORTAL_CENTER[0]-anchor[0],PORTAL_CENTER[1]-(anchor[1]-10)]):null;}
+  return true;}
+ function flight(c){if(!passage||c.reduced)return null;return portalFlightPose(time(c)-passageAt,flightDelta);}
+ function capture(c){const wall=time(c);lastWall=wall;lastRevision=c.revision;if(c.reduced){at=passageAt=-1e10;flightDelta=null;}const age=wall-at,acting=!c.reduced&&age>=0&&age<2;
   const k=c.reduced?"still":acting+":"+Math.floor(wall*(acting?24:30));if(key!==k||parked||!pose){key=k;pose=freeze({t:c.reduced?0:wall,pull:acting?Math.sin(Math.PI*age/2):0,reduced:c.reduced,acting,paintSerial:++paintSerial});}
-  parked=false;current=freeze({revision:c.revision,wall,activations,pose});owned.add(current);return current;
+  parked=false;const p=passage&&!c.reduced?passagePose(wall-passageAt,PORTAL_CENTER):null;current=freeze({revision:c.revision,wall,activations,pose,...(passage?{passage:p?freeze(p):null,flight:flight(c),passageStarts}: {})});owned.add(current);return current;
  }
  function park(){parked=true;current=null;key=null;}
  function dispose(){closed=true;current=null;pose=null;}
- return freeze({port,activate,capture,park,dispose,snapshot:()=>freeze({activations,paintSerial,pose,parked,closed,passageQualified:false,thresholdQualified:false,flightQualified:false,sourceCadence:"shared monotonic wall time; original default 30Hz/acting 24Hz; legacy holdAmbient profile not qualified"})});
+ return freeze({port,activate,capture,flight,park,dispose,snapshot:()=>freeze({activations,paintSerial,pose,parked,closed,...(passage?{passageCandidate:true,passageStarts,activePassage:!!current?.passage,flight:current?.flight??null}:{}),passageQualified:false,thresholdQualified:false,flightQualified:false,sourceCadence:"shared monotonic wall time; original default 30Hz/acting 24Hz; legacy holdAmbient profile not qualified"})});
 }
 function dot(g,x,y,r,color){
   g.fillStyle=color;g.beginPath();g.arc(x,y,r,0,TAU);g.fill();
@@ -83,9 +94,9 @@ void main(){color=texture(uTexture,uv);}
 `;
 export function createPrivatePortalOpeningGpu(gl,port,{hidden=()=>false,resident=false,makeCanvas=(w,h)=>{const c=document.createElement("canvas");c.width=w;c.height=h;return c;}}={}){
  need(isPortalOpeningPort(port)&&typeof hidden==="function","Exact original source port required");
- let residentOwner=null,residentDraws=0,residentMaskUploads=0,program=null,vao=null,tex=null,scratch=null,g=null,path=null,closed=false,painted=-1,prepared=null,paints=0,uploads=0,samples=0;
- function park(){prepared=null;painted=-1;if(residentOwner){residentOwner.dispose();residentOwner=null;}else if(tex)gl.deleteTexture(tex);tex=null;if(scratch){scratch.width=scratch.height=1;}scratch=g=path=null;}
- function dispose(){if(closed)return;closed=true;park();if(vao)gl.deleteVertexArray(vao);if(program)gl.deleteProgram(program);program=vao=null;}
+ let residentOwner=null,passageOwner=null,residentDraws=0,residentMaskUploads=0,program=null,vao=null,tex=null,scratch=null,g=null,path=null,closed=false,painted=-1,prepared=null,paints=0,uploads=0,samples=0;
+ function park(){prepared=null;painted=-1;passageOwner?.park();if(residentOwner){residentOwner.dispose();residentOwner=null;}else if(tex)gl.deleteTexture(tex);tex=null;if(scratch){scratch.width=scratch.height=1;}scratch=g=path=null;}
+ function dispose(){if(closed)return;closed=true;park();passageOwner?.dispose();passageOwner=null;if(vao)gl.deleteVertexArray(vao);if(program)gl.deleteProgram(program);program=vao=null;}
  try{
   program=createSceneProgram(gl,VERT,resident?FRAG.replace("texture(uTexture,uv)","texture(uTexture,vec2(uv.x,1.-uv.y))"):FRAG);vao=gl.createVertexArray();need(program&&vao,"Source projection GPU program");
   const rectLoc=gl.getUniformLocation(program,"uRect"),sizeLoc=gl.getUniformLocation(program,"uSize"),texLoc=gl.getUniformLocation(program,"uTexture");
@@ -96,8 +107,10 @@ export function createPrivatePortalOpeningGpu(gl,port,{hidden=()=>false,resident
    if(resident){
     if(!residentOwner){residentOwner=createGpuResidentPortalPrototype(gl);tex=residentOwner.texture;residentMaskUploads++;}
     if(p.paintSerial!==painted){residentOwner.draw(p.t,p.pull);painted=p.paintSerial;residentDraws++;}
+    if(frame.passage){passageOwner??=createPortalPassageGpu(gl,{hidden});need(passageOwner.prepare(frame.passage,frame.wall),"Current authored passage source");}else passageOwner?.park();
     prepared=frame;return true;
    }
+   if(frame.passage)throw Error("HOLD passage requires resident opening route");
    if(!tex){
     tex=gl.createTexture();need(tex,"Portal crop texture allocation");gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);
     for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR);
@@ -124,6 +137,7 @@ export function createPrivatePortalOpeningGpu(gl,port,{hidden=()=>false,resident
    gl.useProgram(program);gl.bindVertexArray(vao);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniform1i(texLoc,0);gl.uniform2f(sizeLoc,w,h);gl.uniform4f(rectLoc,x*sx+ox,y*sy+oy,rw*sx,rh*sy);gl.drawArrays(gl.TRIANGLES,0,6);samples++;
    need(gl.getError()===gl.NO_ERROR&&!gl.isContextLost(),"Portal ordered GPU sample");
   }
-  return freeze({prepare,sample,park,dispose,snapshot:()=>freeze({paints,uploads,samples,uploadedBytes:uploads*111*239*4,allocatedBytes:tex?111*239*4*(resident?2:1):0,resident,residentDraws,residentMaskUploads,residentUniformBytes:residentDraws*74*16,scratchPixels:scratch?185*300:0,painted,preparedRevision:prepared?.revision??null,closed,passageQualified:false,thresholdQualified:false,flightQualified:false})});
+  function samplePassage(projection,w,h){need(!closed&&!hidden()&&prepared&&port.owns(prepared)&&prepared.passage&&passageOwner,"Current owned passage required");passageOwner.sample(prepared.passage,projection,w,h);return true;}
+  return freeze({prepare,sample,samplePassage,park,dispose,snapshot:()=>freeze({paints,uploads,samples,uploadedBytes:uploads*111*239*4,allocatedBytes:tex?111*239*4*(resident?2:1):0,resident,residentDraws,residentMaskUploads,residentUniformBytes:residentDraws*74*16,scratchPixels:scratch?185*300:0,painted,preparedRevision:prepared?.revision??null,closed,...(passageOwner?{passage:passageOwner.snapshot()}:{}),passageQualified:false,thresholdQualified:false,flightQualified:false})});
  }catch(e){dispose();throw e;}
 }
