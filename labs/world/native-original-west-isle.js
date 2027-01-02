@@ -70,8 +70,10 @@ void main(){color=texture(uTexture,uv,uBias);}`;
 function mipPixels(w,h){let n=0;while(w>1||h>1){w=Math.max(1,w>>1);h=Math.max(1,h>>1);n+=w*h;}return n;}
 export function createOuterIslesGpu(gl,{hidden=()=>false}={}){
  let program=null,vao=null,closed=false;const sizes=F(Object.fromEntries(OUTER_IDS.flatMap(id=>[[id+"-body",OUTER_SPECS[id].bodyGrid.slice(2)],[id+"-flow",OUTER_SPECS[id].flowGrid.slice(2)]]))),rows=new Map(OUTER_KEYS.map(k=>[k,{tex:null,signature:null,prepared:null,rect:null,uv:null,uploads:0,samples:0}]));
- function park(){for(const r of rows.values()){if(r.tex)gl.deleteTexture(r.tex);r.tex=r.signature=r.prepared=r.rect=r.uv=null;}}
- function dispose(){if(closed)return;closed=true;park();if(vao)gl.deleteVertexArray(vao);if(program)gl.deleteProgram(program);}
+ // Keep only the verified immutable original body and mip chain during warm parking.
+ // Dynamic cascade and all frame-specific descriptors are released on every park.
+ function park(){for(const [key,r] of rows){r.prepared=r.rect=r.uv=null;if(key.endsWith("-body"))continue;if(r.tex)gl.deleteTexture(r.tex);r.tex=r.signature=null;}}
+ function dispose(){if(closed)return;closed=true;park();for(const [key,r] of rows)if(key.endsWith("-body")){if(r.tex)gl.deleteTexture(r.tex);r.tex=r.signature=null;}if(vao)gl.deleteVertexArray(vao);if(program)gl.deleteProgram(program);}
  try{
  program=createSceneProgram(gl,VERT,FRAG);vao=gl.createVertexArray();need(program&&vao,"bounded original GPU source");const loc=Object.fromEntries(["uRect","uUV","uSize","uTexture","uBias"].map(k=>[k,gl.getUniformLocation(program,k)]));need(Object.values(loc).every(Boolean),"source shader ABI");
  function prepare(commands,p){
