@@ -1,5 +1,6 @@
 // Original native passage: one transient RGBA8 target, four bounded
-// primitive passes and the original painter order. No CPU pixel uploads.
+// primitive passes and the original painter order. Only the sub-20k-pixel terminal phase uses exact source quantization.
+import {drawNativePassage,passageBounds} from "./native-portal-passage-art.js";
 import {createSceneProgram} from "../../src/engine/render/scene-v2/gpu-backend.js";
 export const PASSAGE_SIZE=Object.freeze([1344,756]);
 const W=1344,H=756,need=(v,m)=>{if(!v)throw Error("Portal passage HOLD: "+m)};
@@ -66,7 +67,7 @@ void main(){vec2 start=aEnds.xy,end=aEnds.zw,delta=end-start;float len=length(de
 `;
 const LINE_FRAG=`#version 300 es
 ${COMMON}in vec2 vLocal,vSegment;flat in float vLength,vHalf;flat in vec4 vColor;out vec4 frag;
-void main(){vec2 dx=dFdx(vSegment),dy=dFdy(vSegment);float cover=0.;for(int j=0;j<8;j++)for(int i=0;i<8;i++){vec2 q=vSegment+dx*((float(i)+.5)/8.-.5)+dy*((float(j)+.5)/8.-.5);cover+=step(0.,q.x)*step(q.x,vLength)*step(abs(q.y),vHalf);}frag=rgba(vColor.rgb,vColor.a*cover/64.*maskAt(vLocal));}
+void main(){vec2 dx=dFdx(vSegment),dy=dFdy(vSegment),lx=dFdx(vLocal),ly=dFdy(vLocal),axes=vec2(uPose.w,uRy);float cover=0.;for(int j=0;j<8;j++)for(int i=0;i<8;i++){float sx=(float(i)+.5)/8.-.5,sy=(float(j)+.5)/8.-.5;vec2 q=vSegment+dx*sx+dy*sy,p=vLocal+lx*sx+ly*sy;cover+=step(0.,q.x)*step(q.x,vLength)*step(abs(q.y),vHalf)*step(length(p/axes),1.);}frag=rgba(vColor.rgb,vColor.a*cover/64.);}
 `;
 const SAMPLE_VERT=`#version 300 es
 precision highp float;uniform vec4 uRect;uniform vec2 uSize;out vec2 uv;
@@ -78,9 +79,9 @@ precision highp float;uniform sampler2D uTexture;in vec2 uv;out vec4 frag;
 void main(){frag=texture(uTexture,vec2(uv.x,1.-uv.y));}
 `;
 export function createPortalPassageGpu(gl,{hidden=()=>false}={}){
- let tex=null,fbo=null,sky,fore,stars,lines,sampler,vao=null,starVao=null,lineVao=null,starBuf=null,lineBuf=null,closed=false,prepared=null,draws=0,samples=0,allocations=0,releases=0,geometryBytes=0;
+ let tex=null,fbo=null,sky,fore,stars,lines,sampler,vao=null,starVao=null,lineVao=null,starBuf=null,lineBuf=null,closed=false,prepared=null,draws=0,samples=0,allocations=0,releases=0,geometryBytes=0,cpuPixels=0,maxCpuPixels=0,sourceCanvas=null;
  const starData=new Float32Array(240*4),lineData=new Float32Array(180*9);
- function releaseTarget(){prepared=null;if(fbo){gl.deleteFramebuffer(fbo);fbo=null;}if(tex){gl.deleteTexture(tex);tex=null;releases++;}}
+ function releaseTarget(){prepared=null;sourceCanvas=null;if(fbo){gl.deleteFramebuffer(fbo);fbo=null;}if(tex){gl.deleteTexture(tex);tex=null;releases++;}}
  function dispose(){if(closed)return;closed=true;releaseTarget();for(const p of [sky,fore,stars,lines,sampler])if(p?.program)gl.deleteProgram(p.program);for(const v of [vao,starVao,lineVao])if(v)gl.deleteVertexArray(v);for(const b of [starBuf,lineBuf])if(b)gl.deleteBuffer(b);}
  const program=(v,f,uniforms)=>{const p=createSceneProgram(gl,v,f);need(p,"shader program");const u=Object.fromEntries(uniforms.map(k=>[k,gl.getUniformLocation(p,k)]));if(Object.values(u).some(x=>x===null)){gl.deleteProgram(p);throw Error("Portal passage shader ABI");}return {program:p,u};};
  const shared=["uPose","uRy"];
@@ -103,6 +104,15 @@ export function createPortalPassageGpu(gl,{hidden=()=>false}={}){
   need([pose.x,pose.y,pose.scale,pose.rx,pose.ry,pose.age,wall].every(Number.isFinite)&&pose.age>0&&pose.age<3.4&&pose.scale>=1&&pose.scale<=3.2&&pose.rx>=26&&pose.rx<=256&&pose.ry>=60&&pose.ry<=245,"exact authored phase");
   try{
    if(!tex)allocate();gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,W,H);gl.disable(gl.SCISSOR_TEST);gl.disable(gl.STENCIL_TEST);gl.disable(gl.DEPTH_TEST);gl.colorMask(true,true,true,true);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.disable(gl.BLEND);
+   const [left,top,wide,high]=passageBounds(pose),x0=Math.floor(left),y0=Math.floor(top),cw=Math.ceil(left+wide)-x0,ch=Math.ceil(top+high)-y0;
+   // The terminal aperture is smaller than 20k pixels. Reuse the exact literal original Canvas painter only here, preserving source coverage and premultiplication without rasterizing or uploading the full logical stage.
+   if(cw*ch<=20000){
+    if(!sourceCanvas)sourceCanvas=new OffscreenCanvas(cw,ch);if(sourceCanvas.width!==cw)sourceCanvas.width=cw;if(sourceCanvas.height!==ch)sourceCanvas.height=ch;
+    const g=sourceCanvas.getContext("2d",{alpha:true,willReadFrequently:true,colorSpace:"srgb"});g.resetTransform();g.clearRect(0,0,cw,ch);g.translate(-x0,-y0);drawNativePassage(g,pose,wall);
+    const rgba=g.getImageData(0,0,cw,ch).data,bytes=new Uint8Array(cw*ch*4);for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){const i=(y*cw+x)*4,j=((ch-1-y)*cw+x)*4,a=rgba[i+3];bytes[j+3]=a;for(let c=0;c<3;c++)bytes[j+c]=Math.round(rgba[i+c]*a/255);}
+    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.texSubImage2D(gl.TEXTURE_2D,0,x0,H-y0-ch,cw,ch,gl.RGBA,gl.UNSIGNED_BYTE,bytes);need(gl.getError()===gl.NO_ERROR&&!gl.isContextLost(),"bounded literal aperture upload");cpuPixels+=cw*ch;maxCpuPixels=Math.max(maxCpuPixels,cw*ch);prepared=pose;draws++;return true;
+   }
+   sourceCanvas=null;
    set(pose,sky,vao);gl.drawArrays(gl.TRIANGLES,0,3);
    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
    for(let i=0;i<240;i++)starData.set([(i*137.33)%446-223,-118+(i*43.737)%132,i%9?.45:1,.65+.29*Math.sin(i+wall*1.2)],i*4);
@@ -123,5 +133,5 @@ export function createPortalPassageGpu(gl,{hidden=()=>false}={}){
   need(!closed&&!hidden()&&prepared===pose&&tex,"current passage sample");
   const [sx,sy,ox,oy]=projection;gl.useProgram(sampler.program);gl.bindVertexArray(vao);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniform1i(sampler.u.uTexture,0);gl.uniform4f(sampler.u.uRect,ox,oy,W*sx,H*sy);gl.uniform2f(sampler.u.uSize,width,height);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.drawArrays(gl.TRIANGLES,0,6);need(gl.getError()===gl.NO_ERROR&&!gl.isContextLost(),"passage final sample");samples++;
  }
- return {prepare,sample,park:releaseTarget,dispose,debugTarget:()=>({texture:tex,framebuffer:fbo}),snapshot:()=>({draws,samples,allocations,releases,geometryBytes,perFramePixelUploads:0,residentPixels:tex?W*H:0})};
+ return {prepare,sample,park:releaseTarget,dispose,debugTarget:()=>({texture:tex,framebuffer:fbo}),snapshot:()=>({draws,samples,allocations,releases,geometryBytes,perFramePixelUploads:cpuPixels,maxCpuPixels,residentPixels:tex?W*H:0})};
 }
