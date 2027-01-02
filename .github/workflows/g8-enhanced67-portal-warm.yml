@@ -1,0 +1,111 @@
+name: G8 enhanced67 portal immutable warm return exact combined proof
+on:
+  push:
+    branches: [performance/g8-enhanced67-portal-immutable-warm-return-jan2]
+    paths: [.github/workflows/g8-enhanced67-portal-warm.yml, tools/stage-g8-enhanced67-portal-warm.py, tools/qualify-g8-enhanced67-portal-park-pixels.py, tools/qualify-g8-enhanced67-win32-portal-warm.py, tools/qualify-g8-enhanced67-macos-portal-warm.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 9d4ca200acc402f6bab25749a1b53df1091b0ee5
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 466dbca5fa75712e19d58f926530d4d497404332
+          path: candidate
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact threshold stage and two-file enhanced67 portal retention diff
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C base rev-parse HEAD)" = 9d4ca200acc402f6bab25749a1b53df1091b0ee5
+          test "$(git -C candidate rev-parse HEAD)" = 466dbca5fa75712e19d58f926530d4d497404332
+          test "$(git -C candidate rev-parse HEAD^{tree})" = a8f4cbfe7b4de25a1ff0ef3e3a9e6fcfdbbdef45
+          diff -u <(printf '%s\n' labs/world/gpu-portal-resident-prototype.js labs/world/native-portal-opening-owner.js) <(git -C candidate diff --name-only 9d4ca200acc402f6bab25749a1b53df1091b0ee5 HEAD | sort)
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18445507813/zip" -o threshold.zip
+          python -c "import hashlib,pathlib,zipfile; p=pathlib.Path('threshold.zip'); assert hashlib.sha256(p.read_bytes()).hexdigest()=='b121b23adb1acc0e2b192c531f87d4f59cd279b61d85f6d0049cc6af33b2b620'; zipfile.ZipFile(p).extractall('_ab')"
+          (cd candidate && npm ci --ignore-scripts)
+          for arm in base candidate; do
+            printf '%s\n' 'export {createPrivatePortalOpeningGpu,createPrivatePortalOpeningSource} from "./native-portal-opening-owner.js"; export {createThresholdCelOwner,THRESHOLD_CEL_ASSETS} from "./native-portal-threshold-cels.js";' > "$arm/labs/world/.portal-pixel-test.js"
+            candidate/node_modules/.bin/esbuild "$arm/labs/world/.portal-pixel-test.js" --bundle --format=esm --platform=browser --target=es2022 --outfile="_ab/pixel-$([[ "$arm" == base ]] && echo base || echo patch).js"
+          done
+          python harness/tools/stage-g8-enhanced67-portal-warm.py candidate
+          (cd candidate && node_modules/.bin/esbuild labs/world/.g8-enhanced67-warm-entry.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__='"466dbca5fa75712e19d58f926530d4d497404332"' --define:__G6_BUILD_TREE__='"a8f4cbfe7b4de25a1ff0ef3e3a9e6fcfdbbdef45"' --outfile=../_ab/patch/test/g7-coalesce.js)
+          sha256sum _ab/patch/test/g7-coalesce.js > _ab/enhanced67-portal-retain-bundle.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: g8-enhanced67-portal-warm-stage
+          path: _ab/
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            harness: win32
+          - os: macos-15
+            harness: macos
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: g8-enhanced67-portal-warm-stage
+          path: _ab/
+      - name: Install actual browser and native input tooling
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt pyautogui==0.9.54 pyperclip==1.9.0
+          if [[ "${{ matrix.harness }}" == macos ]]; then python -m pip install pyobjc-framework-Quartz pyobjc-framework-Cocoa; fi
+          python -m playwright install chromium
+      - name: Combined exact opening passage threshold same-pose pixels and real context, normal/reduced integrated route
+        id: pixels
+        continue-on-error: true
+        run: python -u tools/qualify-g8-enhanced67-portal-park-pixels.py _ab _pixels
+      - name: Exact matched native ten-tab warm lifecycle, no debugger or visibility emulation
+        id: native
+        continue-on-error: true
+        run: python -u tools/qualify-g8-enhanced67-${{ matrix.harness }}-portal-warm.py _ab _native
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-enhanced67-portal-warm-evidence-${{ matrix.harness }}
+          path: |
+            _pixels/
+            _native/
+          if-no-files-found: warn
+      - name: Require independent combined pixels and native warm cohort
+        if: always()
+        shell: bash
+        env:
+          PIXELS: ${{ steps.pixels.outcome }}
+          NATIVE: ${{ steps.native.outcome }}
+        run: |
+          echo "pixels=$PIXELS native=$NATIVE"
+          test "$PIXELS" = success
+          test "$NATIVE" = success
