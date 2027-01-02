@@ -9,7 +9,7 @@ old='require(backend.draw(out.commands,view.projection,view.rects,...(portalOpen
 assert s.count(old)==1
 s=s.replace(old,'const __portalDrawStart=globalThis.__portalPerfMode?performance.now():0;'+old+'''
   if(globalThis.__portalPerfMode){const rows=globalThis.__portalPerfRows??=[];if(rows.length<4000)rows.push({ms:performance.now()-__portalDrawStart,at:performance.now(),wall:frame.portalOpening?.wall??null,activations:frame.portalOpening?.activations??0,flight:!!frame.portalOpening?.flight,passage:!!frame.portalOpening?.passage});}
-  window.__gearWitness=frame.rooms['lab-gear']?.state??null;
+  window.__gearWitness=frame.rooms['lab-gear']?.state??null;if(window.__gearWitness){const seen=window.__gearSeen??=[];if(seen.length<1000&&(!seen.length||seen.at(-1).index!==__gearWitness.index||seen.at(-1).serial!==__gearWitness.serial))seen.push({index:__gearWitness.index,age:__gearWitness.age,serial:__gearWitness.serial});}
   window.__beamWitness=frame.rooms["star-beam"]?.state??null;window.__dishWitness=frame.rooms["satellite-dish"]?.state??null;window.__vaultWitness=frame.rooms["wall-vault"]?.state??null;window.__tableWitness=frame.rooms["player-room"].state.tableLight;window.__sipWitness=frame.rooms["player-room"].state.sipPose;
   const ws=frame.rooms["workshop-display-scope"]?.state;
   if(ws)window.__workshopWitness=ws;

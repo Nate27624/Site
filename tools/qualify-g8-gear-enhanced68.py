@@ -85,15 +85,23 @@ def main(root,out):
     result={"reduced":reduced};report["behavior"].append(result)
     wait(p,"window.__gearWitness&&__gearWitness.serial===0")
     initial=prof(p)["sourceCounters"]["gearCels"]
-    # The actual original source click and authored later planter blocker.
+    # Find original mask overlap using independent exact staged raw inputs.
+    hit=(root/"patch/test/gear-variant/gear-hit.bin").read_bytes();plant=(root/"patch/test/gear-variant/lab-planter-alpha.bin").read_bytes()
+    choices=[]
+    for py in range(609,634):
+     for px in range(1090,1120):
+      x,y=px+.5,py+.5;ix=int((x-1088.234375)/67.5*67);iy=int((y-545.375)/91.453125*91);bit=iy*68+ix
+      if plant[(py-606)*49+px-1074]>220 and hit[135*782+(bit>>3)]&(1<<(bit&7)):choices.append([x,y])
+    assert choices;block=choices[len(choices)//2];click(p,block);frames(p,2);assert p.evaluate("__gearWitness.serial===0&&!__gearWitness.active");result["originalLaterPlanterBlock"]=block
+    # Original source click and later planter blocker passed.
     click(p,[1125.359375,587.4434375])
     if reduced:
      frames(p,3);assert p.evaluate("__gearWitness.serial===0&&!__gearWitness.active")
     else:
      wait(p,"__gearWitness.serial===1&&__gearWitness.active")
-     click(p,[1125.359375,587.4434375]);wait(p,"__gearWitness.serial===1&&!__gearWitness.active");assert p.evaluate("__gearWitness.index===135")
+     click(p,[1125.359375,587.4434375]);wait(p,"__gearWitness.serial===1&&!__gearWitness.active");assert p.evaluate("__gearWitness.index===135");assert p.evaluate("__gearSeen.some(x=>x.serial===1&&x.index>0&&x.index<135)")
      click(p,[1125.359375,587.4434375]);wait(p,"__gearWitness.serial===2&&__gearWitness.active");wait(p,"__gearWitness.serial===2&&!__gearWitness.active")
-    trusted(p,1 if reduced else 3)
+    trusted(p,2 if reduced else 4)
     p.set_viewport_size({"width":800,"height":500});wait(p,"__nativeWorldProfile().viewport.cssWidth===800&&!__nativeWorldProfile().authority.inputLocked");frames(p,2)
     assert prof(p)["sourceCounters"]["gearCels"]["uploads"]==initial["uploads"]==1
     if not reduced:
@@ -102,9 +110,9 @@ def main(root,out):
      wait(p,"__nativeWorldProfile().authority.inputLocked")
      p.wait_for_timeout(350);p.evaluate("__gearLoss.restoreContext()")
      wait(p,"window.__NATIVE_READY===true&&__nativeWorldProfile().sourceCounters.recoveryCount===1&&!__nativeWorldProfile().authority.inputLocked")
-     frames(p,2);assert prof(p)["sourceCounters"]["gearCels"]["uploads"]==1
-     click(p,[1125.359375,587.4434375]);wait(p,"__gearWitness.active&&__gearWitness.serial===1")
-    result["final"]=prof(p)["sourceCounters"]["gearCels"];result["trust"]=p.evaluate("__trusted");result["pass"]=True
+     frames(p,2);assert prof(p)["sourceCounters"]["gearCels"]["uploads"]==1;assert p.evaluate("__gearWitness.serial===3&&!__gearWitness.active")
+     click(p,[1125.359375,587.4434375]);wait(p,"__gearWitness.active&&__gearWitness.serial===4")
+    result["seen"]=p.evaluate("__gearSeen");result["final"]=prof(p)["sourceCounters"]["gearCels"];result["trust"]=p.evaluate("__trusted");result["pass"]=True
     assert not errors,errors;save();c.close()
    b.close()
   report["pass"]=True
