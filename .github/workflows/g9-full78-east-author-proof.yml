@@ -1,0 +1,98 @@
+name: Exact full78 east author FBO hosted context and matched cost
+on:
+  push:
+    branches: [performance/g9-full78-east-author-fbo-bounded-jan2]
+    paths: [.github/workflows/g9-full78-east-author-proof.yml, tools/stage-g9-east-actual.py, tools/qualify-g9-east-context.py, tools/qualify-g9-east-perf.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 27640ac3cdb54f716be814176faacb468944d128
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 98a7e9939f5ca49e28f8a6f3765764abd81b6514
+          path: patch
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 60a77cee1c847e51ab5928d48e7802d53a93a797
+          path: capture
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(cd base && git rev-parse HEAD^{tree})" = "1980850a4d04fdab654d94080635dab3a8955728"
+          test "$(cd patch && git rev-parse HEAD^{tree})" = "438f20f67a468c9e64983b831a4e60f3fad44eb9"
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18452972335/zip" -o stage.zip
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18452248915/zip" -o atlas.zip
+          python -m pip install -r patch/requirements-dev.txt
+          python -c "import pathlib,hashlib,zipfile,shutil; P=pathlib.Path; sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest(); p=P('stage.zip'); assert sha(p)=='ddfc6e6bc27938d4775e5bbec616c16b071d8e64f6b68876832aeba7f417131f'; z=zipfile.ZipFile(p); assert all(not P(n).is_absolute() and '..' not in P(n).parts and chr(92) not in n for n in z.namelist()); z.extractall('_source'); base=P('_source/stage'); m=P('_source/stage.sha256'); assert sha(m)=='5cf565da010f6b78520c28fb1bbeb58f1215c1487e5926c3b825eac8cfa08d33'; old={r.split('  ',1)[1][6:]:r.split('  ',1)[0] for r in m.read_text().splitlines()}; assert len(old)==130 and old=={p.relative_to(base).as_posix():sha(p) for p in base.rglob('*') if p.is_file()}; shutil.copytree(base,'_ab/base'); shutil.copytree(base,'_ab/patch')"
+          python patch/tools/build-east-isle-variant.py _ab/patch capture atlas.zip
+          for arm in base patch; do
+            (
+              cd "$arm"
+              npm ci --ignore-scripts
+              COMMIT=$(git rev-parse HEAD); TREE=$(git rev-parse HEAD^{tree})
+              python ../harness/tools/stage-g9-east-actual.py --perf-only
+              node_modules/.bin/esbuild labs/world/.east-perf.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__="\"$COMMIT\"" --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile="../_ab/$arm/test/east-perf.js"
+              python ../harness/tools/stage-g9-east-actual.py
+              node_modules/.bin/esbuild labs/world/.east-visual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__="\"$COMMIT\"" --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile="../_ab/$arm/test/east-visual.js"
+            )
+          done
+          python -c "import pathlib; P=pathlib.Path; [(p.with_name('east-'+k+'.html').write_text(p.read_text().replace('native-packed-sky-regression-normal-entry.js','east-'+k+'.js'))) for arm in ('base','patch') for p in [P('_ab')/arm/'test/native-packed-sky-regression-normal.html'] for k in ('visual','perf')]"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: full78-east-actual-stage
+          path: _ab/
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+        lane: [visual, performance]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: full78-east-actual-stage
+          path: _ab
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          if [ "${{ matrix.lane }}" = visual ]; then python -u tools/qualify-g9-east-context.py _ab _evidence; else python -u tools/qualify-g9-east-perf.py _ab _evidence; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: full78-east-${{ matrix.os }}-${{ matrix.lane }}
+          path: _evidence/
+          if-no-files-found: warn
