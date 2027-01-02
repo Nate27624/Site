@@ -1,0 +1,135 @@
+name: Exact full77 resident greenhouse composition and full76 no-regression qualification
+on:
+  push:
+    branches: [performance/g8-full77-resident-greenhouse-jan2]
+    paths: [.github/workflows/g8-full77-resident-greenhouse.yml, tools/stage-g8-full77-greenhouse-glass.py, tools/qualify-g8-full77-greenhouse-glass.py, tools/stage-g8-full77-independent-proof.py, tools/qualify-g8-full77-independent-quality.py, tools/qualify-g8-full77-independent-portal.py, tools/qualify-g8-full77-independent-daily.py, tools/qualify-g8-full77-cohort-win32.py, tools/qualify-g8-full77-cohort-macos.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {path: base, ref: cb32a668030b67c8d506b1e27d89f0acac59473d, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {path: patch, ref: 1e0d974057d9f6de0cf88d3236aaeadb8cff19fe, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Exact sealed full76 baseline and additive full77 product
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C base rev-parse HEAD)" = cb32a668030b67c8d506b1e27d89f0acac59473d
+          test "$(git -C base rev-parse HEAD^{tree})" = c9bae76c4427ff45a4cc9dad65eaf794335890d1
+          test "$(git -C patch rev-parse HEAD)" = 1e0d974057d9f6de0cf88d3236aaeadb8cff19fe
+          test "$(git -C patch rev-parse HEAD^{tree})" = 5f1b0bc15a3c3c0b7fbe1e3a58ef8018a76d0257
+          git -C patch fetch --no-tags origin cb32a668030b67c8d506b1e27d89f0acac59473d
+          diff -u <(printf '%s\n' labs/world/native-greenhouse-glass.js labs/world/native-scene-order.js labs/world/native-world-contract.js labs/world/native-asset-contract.js labs/world/native-world-runtime.js labs/world/native-private-responsive-atlas.js labs/world/gpu-scoped-command-pass.js labs/world/gpu-packed-backend.js labs/world/native-asset-registry.js labs/world/native-packed-sky-regression-normal-entry.js labs/world/art/optional-greenhouse-glass/foreground-color.png labs/world/art/optional-greenhouse-glass/glass-hit.bin labs/world/art/optional-greenhouse-glass/glass-alpha.png labs/world/art/optional-greenhouse-glass/glass-alpha.json | sort) <(git -C patch diff --name-only cb32a668030b67c8d506b1e27d89f0acac59473d HEAD | sort)
+          (cd base && npm ci --ignore-scripts)
+          (cd patch && npm ci --ignore-scripts && node tests/native-mounted-responsive-runtime-source.mjs)
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18450467355/zip" -o final76.zip
+          python - <<'PY'
+          import hashlib,pathlib,shutil,zipfile
+          P=pathlib.Path;sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          assert sha(P("final76.zip"))=="87a3f17d04d4c3c1ccc1fa26f00cca8e44a356b1359bae3ed54ff336da3a6abf"
+          with zipfile.ZipFile("final76.zip") as z:
+              assert all(not P(n).is_absolute() and ".." not in P(n).parts for n in z.namelist());z.extractall("_exact")
+          src=P("_exact/patch")
+          pins={"test/study-workshop-variant/world.json":"6fa2cac56ecfff138d78080450cffbe350a1656b089e08f49d810cf72edb766e","test/gear-variant/table-consolidated-2.webp":"09afbf3a6dc43fba88d803d65e6de5e3efa4a0df9e99196bae5de0cd710e6430","test/gear-variant/world.json":"3ef88259cdd55f641e26a4552e2da99da017f1236301aa6125273835feac2183","test/dial-variant/house-consolidated-1.webp":"5abdae5ac8570e5ee4f9219ef39e3796545012c30c02fb564a852f6f6e8ed8db","test/sakura-variant/base-consolidated-0.webp":"aef1f7d3c17f9ee72d7b25748dde2f808e661f6b25db85d38a9d4c7109dcef05","test/west-isle-variant/base-0.webp":"4a9e24d7e288032d15fedd862ce4dba73942bb1423e04a39fbedb8748f824129","test/roof-variant/dome-rail-endpoints.webp":"5c6b26cb08ceb2d69184d1fcb28e117d352eb8907d74ec30d93692d0426a8537","test/workshop-ivy/ivy-cels.webp":"59f7a06c44fac8cb6128a290eba5d8e597732210c9afe017177284fc8f939c47","test/projector-variant/house-3.webp":"ca844363f5dfe1be20cffaa954d8cc2b76eec086cd3857675b16f020048c6873","test/projector-variant/projector-chart-source.png":"9c9cb64eba22754782876a6304658e666bd66bd963bf8e3c421957f41ca9851b"}
+          assert all(sha(src/p)==h for p,h in pins.items())
+          assert not (src/"test/base-0.webp").exists() and not (src/"test/study-workshop-variant/table-consolidated-2.webp").exists()
+          assert not (src/"test/beam-variant/house-3.webp").exists() and not (src/"test/house-3.webp").exists()
+          expected={p.relative_to(src).as_posix():sha(p) for p in src.rglob("*") if p.is_file() and p.name not in ("g7-coalesce.html","g7-coalesce.js")}
+          assert len(expected)>=110
+          for a in ("base","patch"):
+              d=P("_ab")/a;shutil.copytree(src,d);(d/"test/g7-coalesce.js").unlink(missing_ok=True)
+              html=P(a,"labs/world/native-packed-sky-regression-normal.html").read_text()
+              (d/"test/g7-coalesce.html").write_text(html.replace("native-packed-sky-regression-normal-entry.js","g7-coalesce.js"))
+              (d/"test/g8-glass-actual.html").write_text(html.replace("native-packed-sky-regression-normal-entry.js","g8-glass-actual.js"))
+              assert expected=={p.relative_to(d).as_posix():sha(p) for p in d.rglob("*") if p.is_file() and p.name not in ("g7-coalesce.html","g7-coalesce.js","g8-glass-actual.html")}
+          d=P("_ab/patch/test/greenhouse-glass");shutil.copytree(P("patch/labs/world/art/optional-greenhouse-glass"),d)
+          glass={"foreground-color.png":"6fcfacc03267a491744ae5872a03612fff8065365dbfffda5ef26d8033c9e092","glass-hit.bin":"8538d54fb7fb22a56ef68250a33426acf346ed928b873d9101a7d909c2fcfd06","glass-alpha.png":"df43c9f20b476c2978da5e82c9f4c0c0eb9326a6490e49cbc3e1886c83699b0c","glass-alpha.json":"3c93f72d4c7dc7fd5748854d2516d7e73d6de45eb88a09107db556b3696c4e9f"}
+          assert all(sha(d/p)==h for p,h in glass.items())
+          print("Exact baseline assets preserved, only additive glass sources",len(expected),len(glass))
+          PY
+          for arm in base patch; do
+            (
+              cd "$arm"
+              COMMIT=$(git rev-parse HEAD);TREE=$(git rev-parse HEAD^{tree})
+              python ../harness/tools/stage-g8-full77-greenhouse-glass.py
+              node_modules/.bin/esbuild labs/world/.g8-glass-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__="\"$COMMIT\"" --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile="../_ab/$arm/test/g8-glass-actual.js"
+              git restore -- labs/world/native-world-runtime.js labs/world/gpu-packed-backend.js
+              python ../harness/tools/stage-g8-full77-independent-proof.py
+              node_modules/.bin/esbuild labs/world/.g7-coalesce-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__="\"$COMMIT\"" --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile="../_ab/$arm/test/g7-coalesce.js"
+            )
+          done
+      - uses: actions/upload-artifact@v4
+        with: {name: exact-full77-resident-greenhouse-ab, path: _ab/, if-no-files-found: error}
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+        lane: [glass, quality, portal, daily]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 42
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/download-artifact@v4
+        with: {name: exact-full77-resident-greenhouse-ab, path: _ab/}
+      - shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          if [ "${{ matrix.lane }}" = glass ]; then
+            python -u tools/qualify-g8-full77-greenhouse-glass.py _ab _evidence
+          elif [ "${{ matrix.lane }}" = quality ]; then
+            python -u tools/qualify-g8-full77-independent-quality.py _ab _evidence quality
+          else
+            python -u tools/qualify-g8-full77-independent-${{ matrix.lane }}.py _ab _evidence
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "full77-${{ runner.os }}-${{ matrix.lane }}", path: _evidence/, if-no-files-found: warn}
+  native-cohort:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            harness: win32
+          - os: macos-15
+            harness: macos
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/download-artifact@v4
+        with: {name: exact-full77-resident-greenhouse-ab, path: _ab/}
+      - shell: bash
+        run: |
+          python -m pip install -r requirements-dev.txt pyautogui==0.9.54 pyperclip==1.9.0
+          if [[ "${{ matrix.harness }}" == macos ]]; then python -m pip install pyobjc-framework-Quartz pyobjc-framework-Cocoa; fi
+          python -m playwright install chromium
+          python -u tools/qualify-g8-full77-cohort-${{ matrix.harness }}.py _ab _native
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "full77-native-cohort-${{ matrix.harness }}", path: _native/, if-no-files-found: warn}
