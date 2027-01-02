@@ -1,0 +1,86 @@
+name: Exact full74 warm vs west-only full75 hosted normal performance
+on:
+  push:
+    branches: [performance/g8-west-isle-composed-jan2]
+    paths: [.github/workflows/g8-west-perf-ab.yml, tools/stage-g8-west-perf-normal.py, tools/qualify-g8-west-perf-ab.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 93502ca285d20709e72a91a2f384bb5ac38265b3
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 2327fdf01e336b028f2dceecae7e32dcfa6dc147
+          path: patch
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18449597519/zip" -o stage.zip
+          python -c "import pathlib,hashlib,zipfile; p=pathlib.Path('stage.zip'); assert hashlib.sha256(p.read_bytes()).hexdigest()=='a6dd09d8c9bf86cbbb994fe6f26356edd97122a587810e0f1f73b0a16a4a478d'; zipfile.ZipFile(p).extractall('_ab')"
+          test "$(git -C base rev-parse HEAD^{tree})" = bb882c8cf2dde49157d895a0a882a0f40e34b1b0
+          test "$(git -C patch rev-parse HEAD^{tree})" = b52ee438cd3a0b3f1f06b808c3181757be1dc017
+          for arm in base patch; do
+            (
+              cd "$arm"
+              npm ci --ignore-scripts
+              COMMIT=$(git rev-parse HEAD);TREE=$(git rev-parse HEAD^{tree})
+              python ../harness/tools/stage-g8-west-perf-normal.py
+              node_modules/.bin/esbuild labs/world/.g8-west-perf-normal.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__="\"$COMMIT\"" --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile="../_ab/$arm/test/g8-west-perf.js"
+              sed 's/native-packed-sky-regression-normal-entry.js/g8-west-perf.js/' labs/world/native-packed-sky-regression-normal.html > "../_ab/$arm/test/g8-west-perf.html"
+              rm -f "../_ab/$arm/test/g7-coalesce.js" "../_ab/$arm/test/g7-coalesce.html" "../_ab/$arm/test/sakura-proof-later.png"
+            )
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: west-only-normal-ab
+          path: _ab/
+          if-no-files-found: error
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: west-only-normal-ab
+          path: _ab/
+      - shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g8-west-perf-ab.py _ab _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: west-only-normal-ab-evidence-${{ runner.os }}
+          path: _evidence/
+          if-no-files-found: warn
