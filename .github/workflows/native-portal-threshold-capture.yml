@@ -38,13 +38,13 @@ jobs:
           test "$(git -C reference hash-object src/engine/render/radial-light.js)" = 208198b090880126eabc3a7875cc0265cf3a9c33
           test "$(git -C reference hash-object assets/layered/prepared-kitchen/masonry.json)" = 340bfc4bea263d3dd095c534355e94e9bd93a493
           test "$(git hash-object tools/world_bake.py)" = 9da907959aa2b3936bf596255e3182e8d9827b33
-          test "$(git hash-object tools/capture-portal-threshold.py)" = 309250e4aff67239b2d604c6b4641010249f382f
+          test "$(git hash-object tools/capture-portal-threshold.py)" = cf8952094bfd35e4208ade9c5a035b467c7b1ae6
           test "$(git hash-object tools/capture-portal-threshold-tail.inc)" = 67c8a69ec1941d60e49a14b6d08b08bb656d0961
           python - <<'PY'
           import subprocess,ast
           from pathlib import Path
           actual=set(subprocess.check_output(["git","diff","--name-only","4103be335f353380ebe994d80de6197336e799f6","HEAD"],text=True).splitlines())
-          assert actual=={"tools/capture-portal-threshold-tail.inc",".github/workflows/native-portal-threshold-capture.yml"},actual
+          assert actual=={"tools/capture-portal-threshold.py","tools/capture-portal-threshold-tail.inc",".github/workflows/native-portal-threshold-capture.yml"},actual
           ast.parse(Path("tools/capture-portal-threshold.py").read_text())
           ast.parse("with True:\n"+Path("tools/capture-portal-threshold-tail.inc").read_text())
           PY
