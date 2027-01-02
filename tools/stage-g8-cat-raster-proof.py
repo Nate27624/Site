@@ -22,7 +22,7 @@ s=s.replace(old,old+'''
    Promise.all([sha(frozen),sha(commandBytes),sha(rgba)]).then(([frameSHA,commandSHA,pixelSHA])=>{window.__coalesceProofReceipt={...window.__coalesceProofReceipt,pending:false,frameSHA,commandSHA,pixelSHA};});
   }
 ''')
-p.write_text('import {drawCatSleepMarks} from "../../src/rooms/lounge/cat-sleep.js";\\nimport {paintInBox} from "./painter-slots.js";\\n'+s)
+p.write_text('import {drawCatSleepMarks} from "../../src/rooms/lounge/cat-sleep.js";\nimport {paintInBox} from "./painter-slots.js";\n'+s)
 e=P("labs/world/native-packed-sky-regression-normal-entry.js").read_text()
 a=e.index("function identity(){");b=e.index("function terminal(e)",a)
 e=e[:a]+'''function identity(){
