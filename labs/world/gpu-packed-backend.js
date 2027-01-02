@@ -106,7 +106,7 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
  if(privatePortalOpeningPort&&(!isPortalOpeningPort(privatePortalOpeningPort)||!packedSkyEnabled||!typedGestureProvider||!persistentScreenSource))return {ok:false,reason:"HOLD portal opening requires exact packed shared source"};
  const candidate=preflight(canvas,hidden);if(!candidate.ok)return candidate;
  const gl=candidate.gl,tex=[];
- let program=null,vao=null,vbo=null,shapeProgram=null,meshProgram=null,depthProgram=null,stencilProgram=null,targetOwner=null,screenOwner=null,projectedOwner=null,typedOwner=null,puppyOwner=null,actorTransaction=null,shadowOwner=null,bootProjectionOwner=null,responsiveAtlasOwner=null,packedSkyOwner=null,portalOwner=null,thresholdOwner=null,thresholdPrepared=null,thresholdBoundary=null,thresholdSamples=0,printerOwner=null,catDreamOwner=null,shoreOwner=null,portalBoundary=null,portalSamples=0,closed=false,listening=false,plan=null,samplePlan=null,puppySlot=null,uploads=0,uploadedPixels=0,frames=0,calls=0,geometryBytes=0,lastCommands=0,lastRuns=0,lastStrips=0;
+ let program=null,vao=null,vbo=null,shapeProgram=null,meshProgram=null,depthProgram=null,stencilProgram=null,targetOwner=null,screenOwner=null,projectedOwner=null,typedOwner=null,puppyOwner=null,actorTransaction=null,shadowOwner=null,bootProjectionOwner=null,responsiveAtlasOwner=null,packedSkyOwner=null,portalOwner=null,thresholdOwner=null,thresholdPrepared=null,thresholdBoundary=null,thresholdSamples=0,thresholdWasActive=false,printerOwner=null,catDreamOwner=null,shoreOwner=null,portalBoundary=null,portalSamples=0,closed=false,listening=false,plan=null,samplePlan=null,puppySlot=null,uploads=0,uploadedPixels=0,frames=0,calls=0,geometryBytes=0,lastCommands=0,lastRuns=0,lastStrips=0;
  let buffer=new Float32Array(sceneInstanceStride*maxCommands);
  let analyticClipUniforms=null,analyticClipDraws=0,analyticClipReason=null;
  let textureReady=false;const supplied=deferTextureUploads?new Set():null;
@@ -390,8 +390,10 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
     }
     if(thresholdOwner){
      if(!portalOpeningFrame?.threshold||!genDraw?.token?.source?.mode)throw Error("Original threshold frame and committed atlas witness absent");
-     const rows=commands.filter(c=>c.key==="house-3");if(!rows.length||rows.some((c,i)=>commands[commands.indexOf(rows[0])+i]!==c))throw Error("Original threshold house3 contiguous painter group");thresholdBoundary=rows;thresholdSamples=0;
-     try{thresholdPrepared=thresholdOwner.prepare(portalOpeningFrame.threshold.age,projection,canvas.width,canvas.height,genDraw.token.source.mode);}finally{restoreMain();}
+     if(portalOpeningFrame.threshold.index){
+      const rows=commands.filter(c=>c.key==="house-3");if(!rows.length||rows.some((c,i)=>commands[commands.indexOf(rows[0])+i]!==c))throw Error("Original threshold house3 contiguous painter group");thresholdBoundary=rows;thresholdSamples=0;
+      try{thresholdPrepared=thresholdOwner.prepare(portalOpeningFrame.threshold.age,projection,canvas.width,canvas.height,genDraw.token.source.mode);thresholdWasActive=true;}finally{restoreMain();}
+     }else if(thresholdWasActive){thresholdOwner.park();thresholdWasActive=false;}
     }else if(portalOpeningFrame?.threshold)throw Error("Unowned original threshold receipt");
     const printerGroups=commands.filter(c=>c.kind===PRINTER_RASTER_CAP);if(printerOwner?printerGroups.length!==1:printerGroups.length!==0)throw Error("Exact printer descriptor");
     const shoreGroups=commands.filter(c=>c.kind===SHORE_CAP);if(shoreOwner?shoreGroups.length<2||shoreGroups.length>3:shoreGroups.length!==0)throw Error("Exact original shore descriptors");
