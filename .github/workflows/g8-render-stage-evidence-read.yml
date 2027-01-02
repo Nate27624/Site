@@ -1,0 +1,33 @@
+name: Recover exact G8 render stage diagnostic evidence
+on:
+  push:
+    branches: [performance/g8-portal-tangent-math-qualification-jan1]
+    paths: [.github/workflows/g8-render-stage-evidence-read.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read pinned partial artifacts and report observed phases without claiming a pass
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18442370919/zip" -o windows.zip
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18441044466/zip" -o linux.zip
+          python - <<'PY'
+          import zipfile,hashlib,json,pathlib
+          for filename,digest in [('windows.zip','100c0cc57a8ac08c10fb2f7a0a34614776417f56524eaf0928afdc30339cd4f1'),('linux.zip','2b1e834619a2a11a5a5df8ee8c245fdfee5ecb1e80e0d272ce89407f8828a51b')]:
+            assert hashlib.sha256(pathlib.Path(filename).read_bytes()).hexdigest()==digest
+            with zipfile.ZipFile(filename) as z:
+              q=json.loads(z.read('report.json'))
+              print('ARTIFACT', filename, 'pass',q['pass'],'failure',q.get('failure'))
+              for row in q['sections']:
+                phase={k:{v:r[v] for v in ('p50','p95','max','sum')} for k,r in row['phaseMs'].items()}
+                calls={p:{k:{'n':r['n']['p50'],'p50':r['cpuMs']['p50'],'p95':r['cpuMs']['p95'],'sum':r['cpuMs']['sum']} for k,r in v.items()} for p,v in row['callStats'].items()}
+                print('SECTION',json.dumps({'label':row['label'],'accepted':row['accepted'],'phaseMs':phase,'callStats':calls,'renderTotalMs':row['renderTotalMs'],'counters':row['counters'],'profile':row['unseparatedProfile']},separators=(',',':')))
+          PY
