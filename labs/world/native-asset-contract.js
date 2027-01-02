@@ -51,7 +51,7 @@ export const PROVIDER_ASSETS=freeze({
  avatar:group(["playerCompact","depthBytes",...lounge]),"avatar-locator":group([]),
  waterfall:group(["waterfallStreaks","waterfallVeil"]),"desk-monitors":group(["deskMonitors"]),
  "desk-chair-model":group(["deskCompact","deskHit","playerCompact"]),"occluded-desk-front":group(["deskCompact","depthBytes"]),
- "lab-puppy":group(["puppy","puppyAlpha"]),"server-rack":group(["serverRackHit"]),"study-books":group([]), "rocket-thruster":group([])
+ "lab-puppy":group(["puppy","puppyAlpha"]),"server-rack":group(["serverRackHit"]),"study-books":group([]),"wall-vault":group([]), "rocket-thruster":group([])
 });
 export const NATIVE_PLATES=freeze(plates);
 export const MAIL_GLYPH_KEYS=freeze(glyphNames);
