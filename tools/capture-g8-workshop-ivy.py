@@ -223,8 +223,13 @@ with sync_playwright() as pw:
  fz.save(out/"ivy-reduced-forced-raw.png");nz.save(out/"ivy-normal-zero-raw.png")
  print("REDUCED_RAW",json.dumps({"originalReducedSize":before["size"],"forcedSize":fz.size,"normalSize":nz.size,"forcedBounds":fz.getchannel("A").getbbox(),"normalBounds":nz.getchannel("A").getbbox(),"sameRaw":fz.tobytes()==nz.tobytes()}),flush=True)
  # Isolate the literal original authored reduced source canvas bytes from retained static compositor siblings. Reproject at exactly the original visible CSS registration.
- p.evaluate("""({url,box})=>{const im=document.createElement("img");im.src=url;im.style.cssText=`position:fixed;left:${box[0]}px;top:${box[1]}px;width:${box[2]}px;height:${box[3]}px;image-rendering:auto;`;document.body.replaceChildren(im);document.documentElement.style.cssText="background:transparent!important";document.body.style.cssText="background:transparent!important;margin:0;padding:0";return im.decode();}""",{"url":forced,"box":before["box"]})
- reduced_ivy=Image.open(io.BytesIO(p.screenshot(omit_background=True,clip=css))).convert("RGBA");reduced_ivy.save(out/"ivy-reduced-isolated.png")
+ blank=b.new_page(viewport={"width":1400,"height":862},device_scale_factor=1.5,reduced_motion="reduce")
+ blank.set_content("<!doctype html><html><head><style>html,body{margin:0;background:transparent}</style></head><body></body></html>")
+ def project_raw(url):
+  blank.evaluate("""({url,box})=>{const im=document.createElement("img");im.src=url;im.style.cssText=`position:fixed;left:${box[0]}px;top:${box[1]}px;width:${box[2]}px;height:${box[3]}px;image-rendering:auto;`;document.body.replaceChildren(im);return im.decode();}""",{"url":url,"box":before["box"]})
+  return Image.open(io.BytesIO(blank.screenshot(omit_background=True,clip=css))).convert("RGBA")
+ normal_projected=project_raw(zeroCanvas);reduced_ivy=project_raw(forced);blank.close();reduced_ivy.save(out/"ivy-reduced-isolated.png")
+ print("ISOLATED_ALPHA",json.dumps({"normalProjectedBounds":normal_projected.getchannel("A").getbbox(),"normalSourceBounds":frames[0].getchannel("A").getbbox(),"reducedBounds":reduced_ivy.getchannel("A").getbbox(),"reducedOutsidePixels":sum(x!=0 for x in ImageChops.multiply(reduced_ivy.getchannel("A"),am.point(lambda x:255-x)).getdata())}),flush=True)
  assert reduced_ivy.size==(105,135)
  report["reduced"]["originalZeroClockSourceExact"]=True;report["reduced"]["originalZeroSourceRGBA256"]=sha(fz.tobytes());report["reduced"]["normalRawEqualsReducedRaw"]=fz.tobytes()==nz.tobytes()
  assert ImageChops.multiply(reduced_ivy.getchannel("A"),am.point(lambda x:255-x)).getbbox() is None,"Reduced source escapes exact clean mask"
