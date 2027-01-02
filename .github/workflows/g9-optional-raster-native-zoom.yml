@@ -1,7 +1,7 @@
 name: Genuine native browser zoom and trusted input for common raster policies
 on:
   push:
-    branches: [performance/g9-optional-raster-native-zoom-proof-jan2]
+    branches: [performance/g9-native-zoom-calibrated-jan2]
     paths: [.github/workflows/g9-optional-raster-native-zoom.yml]
 permissions:
   contents: read
@@ -35,6 +35,19 @@ jobs:
               d=P("_ab")/arm;shutil.copytree(st,d)
               normal=P("product/labs/world/native-packed-sky-regression-normal.html").read_text().replace("native-packed-sky-regression-normal-entry.js","normal.js")
               (d/"test/normal.html").write_text(normal)
+          PY
+          for id in 18454599902 18455926782 18455587409 18455494856; do
+            curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" -o "failure-$id.zip"
+          done
+          python - <<'PY'
+          import zipfile,json,pathlib
+          for f in pathlib.Path(".").glob("failure-*.zip"):
+              with zipfile.ZipFile(f) as z:
+                  events=json.loads(z.read(next(n for n in z.namelist() if n.endswith("bridge-events.json"))))
+                  report=json.loads(z.read(next(n for n in z.namelist() if n.endswith("report.json"))))
+                  print("PRIOR_NATIVE_FAILURE",f.name,report.get("failure"),"visits",len(report["visits"]))
+                  for e in events[-20:]:
+                      p=e.get("profile",{});v=p.get("viewport",{});print("PRIOR_NATIVE_EVENT",e.get("kind"),e.get("epoch"),e.get("type"),e.get("target"),e.get("point"),e.get("screen"),p.get("device",{}).get("dpr"),v.get("cssWidth"),v.get("cssHeight"),p.get("actions",{}).get("hitActions"))
           PY
           (
             cd product

@@ -11,7 +11,7 @@ assert ARM in ("base","patch")
 BASE="e7deab44d722533bad249d4a350fc97aecaf9cd1"
 TREE="7b386ec5229585352edbc7558cdfce4b81c32c8b"
 POLICY="balanced" if ARM=="base" else "css-native"
-BRIDGE="<script>\n(()=>{const ordinal=Number(new URLSearchParams(location.search).get(\"nativeTab\"));if(!Number.isInteger(ordinal)||ordinal<0||ordinal>9)return;\n let epoch=0,timer=null,offsetSent=false;\n const send=(kind,body)=>fetch(\"/__native_bridge\",{method:\"POST\",headers:{\"Content-Type\":\"application/json\"},body:JSON.stringify({ordinal,epoch,kind,...body}),keepalive:true}).catch(()=>{});\n function snapshot(){\n  const q=window.__nativeWorldProfile?.();if(!q)return null;\n  const button=document.querySelector('button[aria-label=\"Download native world performance profile JSON\"]'),b=button?.getBoundingClientRect();\n  return {registry:q.sourceCounters.assetRegistry,preflightMarks:q.entryBoot?.phaseMarks?.map(m=>m.name),preflightRejected:q.entryBoot?.rejectedMarks,glass:q.sourceCounters.glassSource,west:q.sourceCounters.westIsleRaster,roof:q.sourceCounters.observatoryRoofMotion,ivy:q.sourceCounters.ivyCels,dial:q.sourceCounters.starDialRaster,sakura:q.sourceCounters.sakuraRaster,gear:q.sourceCounters.gearCels,cabinet:q.sourceCounters.cabinetCels,projector:q.sourceCounters.starProjectorRaster,portal:q.sourceCounters.privatePortalOpening,threshold:q.sourceCounters.privatePortalThreshold,source:q.sourceSeal,device:{visibility:q.device.visibility,correctness:q.device.gpuWitness?.correctnessOnly,dpr:window.devicePixelRatio},authority:q.authority,cohortKey:q.tabCohort?.buildKey,cohortError:q.tabCohortError,cohort:q.tabCohort?.local,viewport:q.viewport,frames:q.sourceCounters.frames,boot:q.sourceCounters.bootCount,recovery:q.sourceCounters.recoveryCount,actions:q.actions,button:b?{x:b.x+b.width/2,y:b.y+b.height/2}:null};\n }\n function poll(n,attempt=0){\n  if(document.hidden||epoch!==n)return;\n  const q=snapshot();\n  if(window.__NATIVE_ERROR){send(\"error\",{error:String(window.__NATIVE_ERROR)});return;}\n  if(window.__NATIVE_READY&&q?.authority.status===\"ready\"&&!q.authority.inputLocked&&!q.authority.blocked&&q.cohort?.phase===\"draw\"&&q.button&&q.viewport.cssWidth===innerWidth&&q.viewport.cssHeight===innerHeight){send(\"ready\",{profile:q});return;}\n  if(attempt<600)timer=setTimeout(()=>poll(n,attempt+1),150);\n }\n function visibility(){epoch++;offsetSent=false;clearTimeout(timer);if(!document.hidden)timer=setTimeout(()=>poll(epoch),100);}\n document.addEventListener(\"visibilitychange\",visibility);window.addEventListener(\"resize\",visibility);send(\"boot\",{});visibility();\n document.addEventListener(\"pointermove\",e=>{if(!e.isTrusted||document.hidden)return;const q=snapshot();if(!q?.button)return;offsetSent=true;send(\"pointer\",{offset:[e.screenX-e.clientX,e.screenY-e.clientY],point:[e.clientX,e.clientY],profile:q});},true);\n document.addEventListener(\"click\",e=>{if(!e.isTrusted||document.hidden||!e.target.closest?.(\"canvas\"))return;const start=snapshot();if(!start)return;const n=epoch;\n   const tick=(i=0)=>{if(document.hidden||epoch!==n)return;const q=snapshot();if(q&&q.actions.hitActions>start.actions.hitActions){send(\"action\",{profile:q});return;}if(i<100)setTimeout(()=>tick(i+1),150);};setTimeout(tick,0);},true);\n})();\n</script>"
+BRIDGE="<script>\n(()=>{const ordinal=Number(new URLSearchParams(location.search).get(\"nativeTab\"));if(!Number.isInteger(ordinal)||ordinal<0||ordinal>9)return;\n let epoch=0,timer=null,offsetSent=false;\n const send=(kind,body)=>fetch(\"/__native_bridge\",{method:\"POST\",headers:{\"Content-Type\":\"application/json\"},body:JSON.stringify({ordinal,epoch,kind,...body}),keepalive:true}).catch(()=>{});\n function snapshot(){\n  const q=window.__nativeWorldProfile?.();if(!q)return null;\n  const button=document.querySelector('button[aria-label=\"Download native world performance profile JSON\"]'),b=button?.getBoundingClientRect();\n  return {registry:q.sourceCounters.assetRegistry,preflightMarks:q.entryBoot?.phaseMarks?.map(m=>m.name),preflightRejected:q.entryBoot?.rejectedMarks,glass:q.sourceCounters.glassSource,west:q.sourceCounters.westIsleRaster,roof:q.sourceCounters.observatoryRoofMotion,ivy:q.sourceCounters.ivyCels,dial:q.sourceCounters.starDialRaster,sakura:q.sourceCounters.sakuraRaster,gear:q.sourceCounters.gearCels,cabinet:q.sourceCounters.cabinetCels,projector:q.sourceCounters.starProjectorRaster,portal:q.sourceCounters.privatePortalOpening,threshold:q.sourceCounters.privatePortalThreshold,source:q.sourceSeal,device:{visibility:q.device.visibility,correctness:q.device.gpuWitness?.correctnessOnly,dpr:window.devicePixelRatio},authority:q.authority,cohortKey:q.tabCohort?.buildKey,cohortError:q.tabCohortError,cohort:q.tabCohort?.local,viewport:q.viewport,frames:q.sourceCounters.frames,boot:q.sourceCounters.bootCount,recovery:q.sourceCounters.recoveryCount,actions:q.actions,button:b?{x:b.x+b.width/2,y:b.y+b.height/2}:null};\n }\n function poll(n,attempt=0){\n  if(document.hidden||epoch!==n)return;\n  const q=snapshot();\n  if(window.__NATIVE_ERROR){send(\"error\",{error:String(window.__NATIVE_ERROR)});return;}\n  if(window.__NATIVE_READY&&q?.authority.status===\"ready\"&&!q.authority.inputLocked&&!q.authority.blocked&&q.cohort?.phase===\"draw\"&&q.button&&q.viewport.cssWidth===innerWidth&&q.viewport.cssHeight===innerHeight){send(\"ready\",{profile:q});return;}\n  if(attempt<600)timer=setTimeout(()=>poll(n,attempt+1),150);\n }\n function visibility(){epoch++;offsetSent=false;clearTimeout(timer);if(!document.hidden)timer=setTimeout(()=>poll(epoch),100);}\n document.addEventListener(\"visibilitychange\",visibility);window.addEventListener(\"resize\",visibility);send(\"boot\",{});visibility();\n document.addEventListener(\"pointermove\",e=>{if(!e.isTrusted||document.hidden)return;const q=snapshot();if(!q?.button)return;offsetSent=true;send(\"pointer\",{offset:[e.screenX-e.clientX,e.screenY-e.clientY],point:[e.clientX,e.clientY],screen:[e.screenX,e.screenY],target:e.target.tagName,profile:q});},true);\n document.addEventListener(\"click\",e=>{if(!e.isTrusted||document.hidden||!e.target.closest?.(\"canvas\"))return;const start=snapshot();if(!start)return;const n=epoch;\n   const tick=(i=0)=>{if(document.hidden||epoch!==n)return;const q=snapshot();if(q&&q.actions.hitActions>start.actions.hitActions){send(\"action\",{profile:q});return;}if(i<100)setTimeout(()=>tick(i+1),150);};setTimeout(tick,0);},true);\n})();\n</script>"
 # The bridge only observes real trusted ingress. Capture before native app click
 # and retain all pointer edges, so a fast completed action cannot evade the receipt.
 BRIDGE=BRIDGE.replace("device:{visibility:q.device.visibility,correctness:q.device.gpuWitness?.correctnessOnly,dpr:window.devicePixelRatio}","device:{visibility:q.device.visibility,correctness:q.device.gpuWitness?.correctnessOnly,dpr:window.devicePixelRatio,reduced:matchMedia(\'(prefers-reduced-motion: reduce)\').matches}")
@@ -208,17 +208,30 @@ def main(root,out):
    need(p["device"]["visibility"]=="visible" and p["cohort"]["hidden"] is False and p["authority"]["status"]=="ready","Actual visible ready")
    need(user32.GetForegroundWindow()==win,"Actual window lost focus")
    return p
+  def sample_native(n,q,x,y):
+   # Force a distinct native move; a same-coordinate move emits no pointermove.
+   if tuple(gui.position())==(x,y):
+    start=len(Handler.events);gui.moveTo(x+13,y+11);r=wait_event(n,"pointer",start,25,epoch=q["epoch"]);verify(r)
+   start=len(Handler.events);gui.moveTo(x,y);r=wait_event(n,"pointer",start,25,epoch=q["epoch"]);verify(r)
+   need(tuple(gui.position())==(x,y),"Actual native pointer did not reach requested position")
+   need(r.get("target")=="CANVAS","Native pointer calibration intercepted by non-canvas")
+   need(r["profile"]["viewport"]==q["profile"]["viewport"],"Stale native zoom pointer receipt")
+   return r
   def move_click(n,q,point):
    p=verify(q)
-   def sample(x,y):
-    start=len(Handler.events);gui.moveTo(x,y);r=wait_event(n,"pointer",start,25,epoch=q["epoch"]);return (r["point"],[x,y])
-   a=sample(350,380);b=sample(470,460)
-   sx=(b[1][0]-a[1][0])/(b[0][0]-a[0][0]);sy=(b[1][1]-a[1][1])/(b[0][1]-a[0][1]);need(.25<sx<4 and .25<sy<4,"Actual calibrated CSS-to-screen scale")
-   offset=[a[1][0]-sx*a[0][0],a[1][1]-sy*a[0][1]]
+   a=sample_native(n,q,350,380);b=sample_native(n,q,470,460)
+   sx=120/(b["point"][0]-a["point"][0]);sy=80/(b["point"][1]-a["point"][1]);need(.25<sx<4 and .25<sy<4,"Actual calibrated CSS-to-screen scale")
+   offset=[350-sx*a["point"][0],380-sy*a["point"][1]]
    v=p["viewport"];px,py,ox,oy=v["projection"];cx=(ox+px*point[0])*v["cssWidth"]/v["backingWidth"];cy=(oy+py*point[1])*v["cssHeight"]/v["backingHeight"]
    x=round(offset[0]+sx*cx);y=round(offset[1]+sy*cy)
-   start=len(Handler.events);gui.moveTo(x,y);time.sleep(.25);gui.mouseDown();time.sleep(.10);gui.mouseUp()
-   receipt=wait_event(n,"ingress",start,25,epoch=q["epoch"]);verify(receipt);action=wait_event(n,"action",start,40,epoch=q["epoch"]);verify(action)
+   # A genuine trusted target pointer receipt must arrive before native click,
+   # proving the browser chrome/zoom popup cannot silently intercept it.
+   w=sample_native(n,q,x,y)
+   need(abs(w["point"][0]-cx)<=2 and abs(w["point"][1]-cy)<=2,"Calibrated native target mismatch: "+str((w["point"],[cx,cy],x,y)))
+   start=len(Handler.events);gui.mouseDown();time.sleep(.10);gui.mouseUp()
+   receipt=wait_event(n,"ingress",start,25,epoch=q["epoch"]);verify(receipt)
+   need(receipt["target"]=="CANVAS" and abs(receipt["point"][0]-cx)<=2 and abs(receipt["point"][1]-cy)<=2,"Actual native click not at intended scene target")
+   action=wait_event(n,"action",start,40,epoch=q["epoch"]);verify(action)
    return offset,action
   def export(q,offset,label):
    p=q["profile"];b=p["button"];prior={f.name for f in downloads.glob("*.json")}
@@ -241,7 +254,10 @@ def main(root,out):
   for direction,shortcut in steps:
    start=len(Handler.events);key(shortcut);q=wait_event(0,"ready",start,60);p=verify(q);d=p["device"]["dpr"]
    need((d<prior-.015 if direction=="out" else d>prior+.015 if direction=="in" else abs(d-1)<.05),"Actual browser zoom direction: "+str((direction,prior,d)))
-   start=len(Handler.events);gui.moveTo(350,380);witness=wait_event(0,"pointer",start,25,epoch=q["epoch"]);verify(witness)
+   # Real browser zoom popup can remain above the page for several seconds.
+   # Wait for chrome to recede, then make distinct native movement.
+   time.sleep(3.0)
+   witness=sample_native(0,q,350+(len(report["visits"])%2)*20,380+(len(report["visits"])%2)*10)
    gui.screenshot(str(out/f"zoom-{len(report['visits'])+1}.png"))
    row={"direction":direction,"shortcut":shortcut,"dpr":d,"viewport":p["viewport"],"profile":p,"trustedPointer":witness["point"]}
    # One genuine distinct world interaction at intermediate scale and
