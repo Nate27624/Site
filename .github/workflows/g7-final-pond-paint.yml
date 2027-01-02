@@ -72,7 +72,7 @@ jobs:
               if(i%3===2){const current=b.captureCurrent();assert.deepEqual(current,old);assert.equal(b.captureCurrent(),current);assert.deepEqual(b.snapshot(time),a.snapshot(time));}
             }
             console.log("180 exact original fish/food/animal steps, 60 same final detached surface and flight snapshots; no duplicate capture");
-            JS
+          JS
           )
           for arm in base patch; do
             (
