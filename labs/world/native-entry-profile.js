@@ -31,26 +31,45 @@ export function createNativeEntryBootClock(doc,{now=()=>performance.now()}={}){
   dispose:detach
  });
 }
-// Caller only mounts this on explicit normal hardware profile route. A
-// trusted click creates one bounded JSON download; no rendering/RAF/readback.
+// Caller only mounts on explicit profile route. Both trusted controls share
+// one optional census, so a download or short copy never adds ongoing work.
+import {createNativeCompactProfile} from "./native-compact-profile.js";
 export function mountNativeProfileExport(doc,read,{onError=console.error,beforeRead=null}={}){
  if(!doc?.body||typeof read!=="function")throw Error("Invalid native profile export");
- const button=doc.createElement("button");
- button.type="button";button.textContent="Export profile";button.setAttribute("aria-label","Download native world performance profile JSON");
- button.style.cssText="position:fixed;right:10px;top:10px;z-index:20;padding:8px 12px;border-radius:6px;background:#182338;color:#fff;border:1px solid #596a84;font:13px system-ui;cursor:pointer";
+ const button=doc.createElement("button"),copyButton=doc.createElement("button");
+ const style="position:fixed;top:10px;z-index:20;padding:8px 12px;border-radius:6px;background:#182338;color:#fff;border:1px solid #596a84;font:13px system-ui;cursor:pointer";
+ button.type="button";button.textContent="Export profile";button.setAttribute("aria-label","Download native world performance profile JSON");button.style.cssText=style+";right:10px";
+ copyButton.type="button";copyButton.textContent="Copy short report";copyButton.setAttribute("aria-label","Copy compact native world performance profile JSON");copyButton.style.cssText=style+";right:144px";
+ let collecting=false,disposed=false,fallback=null;
+ function closeFallback(){fallback?.remove();fallback=null;}
  function download(){
-  try{
-   const bytes=JSON.stringify(read(),null,2)+"\n",url=URL.createObjectURL(new Blob([bytes],{type:"application/json"})),a=doc.createElement("a");
-   a.href=url;a.download="realm-native-profile.json";doc.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
-  }catch(error){onError(error);}
+  const bytes=JSON.stringify(read(),null,2)+"\n",url=URL.createObjectURL(new Blob([bytes],{type:"application/json"})),a=doc.createElement("a");
+  a.href=url;a.download="realm-native-profile.json";doc.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
  }
- let collecting=false,disposed=false;
- function click(e){
-  if(!e.isTrusted||disposed||collecting)return;
-  if(!beforeRead){download();return;}
-  collecting=true;button.disabled=true;button.textContent="Collecting tabs…";
-  Promise.resolve().then(beforeRead).then(()=>{if(!disposed&&!doc.hidden)download();},onError).finally(()=>{collecting=false;if(!disposed){button.disabled=false;button.textContent="Export profile";}});
+ function showFallback(bytes){
+  closeFallback();
+  const wrap=doc.createElement("section"),label=doc.createElement("label"),input=doc.createElement("textarea"),close=doc.createElement("button");
+  wrap.setAttribute("role","dialog");wrap.setAttribute("aria-label","Compact performance report ready to copy");
+  wrap.style.cssText="position:fixed;right:10px;top:52px;z-index:21;width:min(460px,90vw);padding:12px;border-radius:6px;background:#182338;color:#fff;border:1px solid #596a84;font:13px system-ui";
+  label.textContent="Copy the selected short report (Ctrl+C or Cmd+C).";label.htmlFor="native-short-profile-text";
+  input.id="native-short-profile-text";input.readOnly=true;input.value=bytes;input.style.cssText="display:block;width:100%;height:140px;margin:8px 0;box-sizing:border-box;cursor:text;user-select:text";
+  close.type="button";close.textContent="Close";close.addEventListener("click",closeFallback,{once:true});
+  wrap.append(label,input,close);doc.body.append(wrap);fallback=wrap;input.focus();input.select();
  }
- button.addEventListener("click",click);doc.body.append(button);
- return ()=>{disposed=true;button.removeEventListener("click",click);button.remove();};
+ async function copyReport(){
+  const bytes=createNativeCompactProfile(read());
+  try{const clipboard=doc.defaultView?.navigator?.clipboard;if(!clipboard||typeof clipboard.writeText!=="function")throw Error("Clipboard unavailable");await clipboard.writeText(bytes);if(!disposed)copyButton.textContent="Copied short report";}
+  catch{if(!disposed&&!doc.hidden){showFallback(bytes);copyButton.textContent="Select short report";}}
+ }
+ function collect(e,kind){
+  if(!e.isTrusted||disposed||collecting||doc.hidden)return;
+  closeFallback();collecting=true;button.disabled=true;copyButton.disabled=true;
+  if(kind==="full")button.textContent="Collecting tabs…";else copyButton.textContent="Collecting tabs…";
+  const runner=()=>{if(disposed||doc.hidden)return;if(kind==="full")download();else return copyReport();};
+  const task=beforeRead?Promise.resolve().then(beforeRead).then(runner):Promise.resolve().then(runner);
+  task.catch(error=>{if(kind==="short"&&!disposed)copyButton.textContent="Short report unavailable";onError(error);}).finally(()=>{collecting=false;if(!disposed){button.disabled=false;copyButton.disabled=false;button.textContent="Export profile";if(copyButton.textContent==="Collecting tabs…")copyButton.textContent="Copy short report";}});
+ }
+ const click=e=>collect(e,"full"),copyClick=e=>collect(e,"short");
+ button.addEventListener("click",click);copyButton.addEventListener("click",copyClick);doc.body.append(button,copyButton);
+ return ()=>{disposed=true;closeFallback();button.removeEventListener("click",click);copyButton.removeEventListener("click",copyClick);button.remove();copyButton.remove();};
 }
