@@ -1,0 +1,26 @@
+import fs from "node:fs";
+import assert from "node:assert/strict";
+import {createMultiRegionAssembly} from "../labs/world/native-multi-region.js";
+import {extendNativePondAssembly} from "../labs/world/native-pond-assembly.js";
+import {extendNativeOriginalAmbientAssembly} from "../labs/world/native-original-ambient.js";
+import {extendHeldPuppyRoomAssembly} from "../labs/world/native-held-puppy-room.js";
+import {extendNativePrinterRasterAssembly} from "../labs/world/native-printer-raster.js";
+import {extendNativeCatDreamRasterAssembly} from "../labs/world/native-cat-dream-raster.js";
+import {extendNativeServerRackAssembly} from "../labs/world/native-server-rack-room.js";
+import {verifyRackMapPair} from "../labs/world/native-server-rack-source.js";
+import {extendNativeWorkshopDisplayScopeAssembly,verifyWorkshopMapPair,ownsWorkshopDisplayScope} from "../labs/world/native-workshop-display-scope-room.js";
+import {validateNativeWorldAssembly} from "../labs/world/native-world-runtime.js";
+const art="labs/world/art/",w=art+"optional-workshop-display-scope/";
+const canonical=JSON.parse(fs.readFileSync(art+"frozen-c75/world.json")),rack=JSON.parse(fs.readFileSync(art+"optional-server-rack/world.json")),map=JSON.parse(fs.readFileSync(w+"world.json"));
+assert.ok(verifyRackMapPair(canonical,rack));assert.ok(verifyWorkshopMapPair(rack,map));
+const base=extendNativeOriginalAmbientAssembly(extendNativePondAssembly(createMultiRegionAssembly(map,{includeUi:true,includeProjectedCat:true,includeProjectedMug:true,includeCombinedProjectedLounge:true,includeLibrary:true,includeDecorativeAmbient:true,includeOriginalAtlas:true,includeOrdinaryWorldPointer:true,includeStaticTreeLocator:true,includeMonitorRaster:true,includePersistentScreens:true,includeTypedWii:true,includeLabPuppy:true,continuousCustomPointer:true,includePlayerExhaust:true,includeOriginalSeatActions:true}),map),map);
+const puppy=extendHeldPuppyRoomAssembly(base,map),printer=extendNativePrinterRasterAssembly(puppy,map),dream=extendNativeCatDreamRasterAssembly(printer,map),server=extendNativeServerRackAssembly(dream,map),a=extendNativeWorkshopDisplayScopeAssembly(server,map);
+console.log("slots",a.fixture.slotKeys.length,a.fixture.excludedSlotKeys);
+assert.equal(a.fixture.slotKeys.length,59);assert.equal(a.fixture.excludedSlotKeys.length,4);assert.ok(a.fixture.id.endsWith("-rack-variant-workshop-display-scope-variant"));
+const v=validateNativeWorldAssembly(a);assert.deepEqual(v.routes.filter(x=>["lab-displays","lab-scope","server-rack"].includes(x)),["lab-scope","lab-displays","server-rack"]);
+const r=a.owners["workshop-display-scope"].create({assets:{bytes(id){return Uint8Array.from(fs.readFileSync(w+id.replace(/Hit$/,"-hit.bin")));}},slotKeys:{"workshop-display-scope":["effect:lab-displays","effect:lab-scope"]}});
+const ctx=(revision,t,reduced=false)=>({clock:{revision,t,reduced,visible:true},paintMs:t*1000,view:{}});
+r.initialize(ctx(0,0));let f=r.snapshot(ctx(0,0));assert.ok(ownsWorkshopDisplayScope(f.slots["effect:lab-displays"].commands[0],0,0,false));
+for(const [i,id,point]of [[1,"lab-displays",[904.85,582.56]],[2,"lab-scope",[962.95,597.16]]]){const c=ctx(i,i*.1);assert.equal(r.hit(id,{point}),id);assert.equal(r.activate(id,id,{point},c),true);r.advance(c);f=r.snapshot(c);assert.equal(f.state[id].serial,1);assert.equal(r.activate(id,id,{point},c),false);}
+r.advance(ctx(3,.3,true));const q=r.snapshot(ctx(3,.3,true));assert.equal(r.activate("lab-displays","lab-displays",{point:[904.85,582.56]},ctx(3,.3,true)),false);r.advance(ctx(4,.4,true));f=r.snapshot(ctx(4,.4,true));assert.equal(q.state["lab-displays"].time,f.state["lab-displays"].time);
+console.log({pass:true,source:"exact integrated assembly and isolated room state",slots:v.effects.length,owners:v.routes.length});
