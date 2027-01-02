@@ -76,6 +76,6 @@ assert e.count(old)==1
 e=e.replace(old,''' let fixedTs=0;
  const controlled=globalThis.__coalesceProofMode===true;
  const fixedOptions=controlled?{request:cb=>requestAnimationFrame(()=>{fixedTs+=50;cb(fixedTs);}),now:()=>10000+fixedTs,wallNow:()=>1798850000000+fixedTs}:{};
- runtime=createNativeWorldRuntime({...assembly,...fixedOptions,debugInputQueue:true,''')
+ runtime=createNativeWorldRuntime({...assembly,...fixedOptions,''')
 e=e.replace("await runtime.start();","await runtime.start();window.__shoreDebug=()=>runtime.snapshot();")
 P("labs/world/.g7-coalesce-actual.js").write_text(e)

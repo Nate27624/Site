@@ -95,7 +95,7 @@ def main(root,out):
      assert len(result["trusted"])>=4 and all(r["trust"] for r in result["trusted"]) and not errors and q["sourceCounters"]["shoreRaster"]["maxPatchPixels"]<=4608
      result["pass"]=True;save()
     except BaseException:
-     result.update({"witness":p.evaluate("window.__shoreWitness"),"inputRoutes":p.evaluate("window.__shoreInputRoutes"),"trusted":p.evaluate("window.__trusted"),"debug":p.evaluate("__shoreDebug().inputQueueWitness"),"profile":prof(p)["actions"],"rows":p.evaluate("window.__shoreProofRows"),"errors":errors});save();raise
+     result.update({"witness":p.evaluate("window.__shoreWitness"),"inputRoutes":p.evaluate("window.__shoreInputRoutes"),"trusted":p.evaluate("window.__trusted"),"debug":p.evaluate("__shoreDebug().viewAuthority"),"profile":prof(p)["actions"],"rows":p.evaluate("window.__shoreProofRows"),"errors":errors});save();raise
     finally:c.close()
    b.close()
   report["pass"]=len(report["proofs"])==2 and all(all(r["same"].values()) for r in report["proofs"]) and len(report["behavior"])==2 and all(r["pass"] for r in report["behavior"])
