@@ -137,10 +137,10 @@ def main(root,out):
     if err==0 and axwin:
      val=Quartz.AXValueCreate(Quartz.kAXValueCGSizeType,Quartz.CGSizeMake(neww,newh))
      resized=Quartz.AXUIElementSetAttributeValue(axwin,Quartz.kAXSizeAttribute,val)==0
-   except Exception:pass
+   except Exception as e:report.setdefault("resizeDiagnostics",[]).append(str(e));save()
    if not resized:
     x=int(bounds["X"]+w-2);y=int(bounds["Y"]+h-2)
-    gui.moveTo(x,y);gui.dragTo(x+900-cw,y+500-ch,duration=.4)
+    gui.moveTo(x,y);gui.dragTo(x+900-cw,y+500-ch,duration=.4,button="left")
    if wait_size(101):break
   report["matchedBare"]=wait_size(101)
   report["matchedViewport"]=latest_bare(101);save()
