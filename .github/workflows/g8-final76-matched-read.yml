@@ -1,0 +1,31 @@
+name: Inspect exact matched benchmark receipts read-only
+on:
+  push:
+    branches: [performance/g8-final76-matched-evidence-read-jan2]
+    paths: [.github/workflows/g8-final76-matched-read.yml]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Exact receipts, including failed-arm diagnostic and completed metrics
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18451365557/zip" -o win.zip
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18449739454/zip" -o linux.zip
+          python - <<'PY'
+          import json,zipfile,hashlib,pathlib,statistics
+          for n,h in (("win","19ea9626dd24a308dc23803bf4e68f135adf3a5a8ad817cdc6ede578db2667bb"),("linux","08a8e9cca57a6cd779975e7d61f0b8ccd7b928df67ed59dc58cf7a2e10dce8e")):
+              if n=="linux":h="08a8e9cca57a6cd779975e7d61f0b8ccd7b928df67ed59dc66bdd5f9850dce8e"
+              f=pathlib.Path(n+".zip");assert hashlib.sha256(f.read_bytes()).hexdigest()==h
+              with zipfile.ZipFile(f) as z:
+                  d=json.loads(z.read("report.json"))
+              for trial in d["trials"]:
+                  s=trial.get("end") or trial.get("last") or trial.get("start") or {};pr=s.get("profiler",{});gpu=s.get("gpuElapsed",{})
+                  print("TRIAL",json.dumps({"host":n,"arm":trial["arm"],"pass":trial.get("pass"),"error":trial.get("error"),"build":s.get("sourceSeal",{}).get("buildCommit"),"viewport":s.get("viewport"),"bootMs":trial.get("navigationToReadyWallMs"),"callback":pr.get("callbackGapMs"),"submission":pr.get("successfulSubmissionGapMs"),"render":pr.get("renderAttemptCpuMs"),"gpu":gpu.get("wholeFrameGpuElapsedMs"),"phase":trial.get("phases")},separators=(",",":")))
+          PY
