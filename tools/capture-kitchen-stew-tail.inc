@@ -87,8 +87,30 @@
     print("LANTERN_CSS_PHASE",json.dumps(attempts),flush=True)
     proof["lanternPhaseFit"]={"attempts":attempts,"selectedCSS":best[3],"peak":best[0]}
     on=best[2];off=shot(best[3]+target+"{opacity:0!important}")
-    potOnly=shot("#layered-stage>:nth-child(8)>:not(#arched-kitchen){opacity:0!important}#arched-kitchen>:not([data-kitchen-part=stew-pot]){opacity:0!important}")
-    sceneOnly=shot("#layered-stage>:nth-child(8)>:not(#arched-kitchen){opacity:0!important}#arched-kitchen>:not([data-kitchen-part=simmer]){opacity:0!important}")
+    # Exact later source stack, including original lantern and any higher original source.
+    postOrders=[r["order"] for r in prior if (r["z"],r["order"])>(120,7)]+[7]
+    p.evaluate("""()=>{const k=document.querySelector('#arched-kitchen'),s=k.parentNode,i=[...s.children].indexOf(k),z=Number(getComputedStyle(k).zIndex)||0;[...s.children].forEach((e,j)=>{const ez=Number(getComputedStyle(e).zIndex)||0;e.dataset.stewPost=String(e===k||ez>z||ez===z&&j>i)});let after=false;for(const c of k.children){c.dataset.stewPost=String(after);if(c.dataset.kitchenPart==='simmer')after=true;}}""")
+    def singletonShot(css,orders):
+        selector=",".join(":nth-child("+str(i+1)+")" for i in sorted(orders))
+        a=p.add_style_tag(content="#layered-stage>:not("+selector+"){opacity:0!important}html,body,body *:has(#layered-stage),#layered-stage{background:transparent!important}"+css)
+        try:p.wait_for_timeout(120);return Image.open(io.BytesIO(p.screenshot(omit_background=True))).convert("RGBA")
+        finally:a.evaluate("e=>e.remove()")
+    actor=singletonShot("#kitchen-sprites>:not(#arched-kitchen){opacity:0!important}#arched-kitchen>:not("+target+"){opacity:0!important}",[7])
+    post=singletonShot(best[3]+"#kitchen-sprites>:not([data-stew-post=true]),#arched-kitchen>:not([data-stew-post=true]){opacity:0!important}",postOrders)
+    potOnly=singletonShot("#kitchen-sprites>:not(#arched-kitchen){opacity:0!important}#arched-kitchen>:not([data-kitchen-part=stew-pot]){opacity:0!important}",[7])
+    sceneOnly=singletonShot("#kitchen-sprites>:not(#arched-kitchen){opacity:0!important}#arched-kitchen>:not([data-kitchen-part=simmer]){opacity:0!important}",[7])
+    E,P,O,N=map(lambda im:im.crop(q),(actor,post,off,on));err=[];overlay=[]
+    for e,pix,o,n in zip(E.getdata(),P.getdata(),O.getdata(),N.getdata()):
+        ea=e[3]/255;pa=pix[3]/255;oa=o[3]/255;na=n[3]/255
+        rgb=[pix[k]/255*pa*ea+e[k]/255*ea*(1-pa) for k in range(3)]
+        candidate=[rgb[k]+o[k]/255*oa*(1-ea) for k in range(3)]+[ea+oa*(1-ea)]
+        expected=[n[k]/255*na for k in range(3)]+[na]
+        err.extend(abs(a-b)*255 for a,b in zip(candidate,expected));overlay.append(tuple(round(v/ea*255) if ea else 0 for v in rgb)+(e[3],))
+    proof["postCorrection"]={"peak":max(err),"p95":sorted(err)[int(.95*(len(err)-1))],"postNonzeroAlpha":sum(v>0 for v in P.getchannel("A").getdata())}
+    emit("actor",E);emit("post",P);corrected=Image.new("RGBA",E.size);corrected.putdata(overlay);emit("corrected",corrected)
+    print("POST_CORRECTION",json.dumps(proof["postCorrection"]),flush=True)
+    assert proof["postCorrection"]["peak"]<=2.5 and proof["postCorrection"]["p95"]<=1.5
+
     mask=Image.new("L",on.size);ImageDraw.Draw(mask).rectangle((q[0],q[1],q[2]-1,q[3]-1),fill=255)
     ring=Image.new("L",on.size);ImageDraw.Draw(ring).rectangle((guard[0],guard[1],guard[2]-1,guard[3]-1),fill=255);ring=ImageChops.subtract(ring,mask)
     # Historic already initialized at exact source capture dimensions.
@@ -103,6 +125,17 @@
     assert proof["sourceOnOffPeak"]>0 and proof["outsideSourcePeak"]==0 and proof["outsideReplacementPeak"]==0
     # Never silently accept a frozen perimeter mismatch.
     assert proof["perimeterFrozenPeak"]<=1,proof["perimeterFrozenPeak"]
+    # Genuine original trusted normal/reduced click evidence.
+    p.evaluate("window.stopFrames=false");p.reload(wait_until="domcontentloaded");p.wait_for_function(READY,timeout=120000)
+    point=project(403,327);p.mouse.click(*point)
+    p.wait_for_function("""()=>Math.abs(Number.parseFloat(getComputedStyle(document.querySelector('[data-kitchen-part=stew-pot]')).rotate))>.1""",timeout=12000)
+    proof["nativeNormalClick"]={"point":point,"rotate":p.evaluate("getComputedStyle(document.querySelector('[data-kitchen-part=stew-pot]')).rotate")}
+    p.emulate_media(reduced_motion="reduce");p.reload(wait_until="domcontentloaded");p.wait_for_function(READY,timeout=120000);p.wait_for_timeout(600)
+    def rawSimmer():return p.evaluate("document.querySelector('[data-kitchen-part=simmer]').toDataURL()")
+    still=rawSimmer();p.mouse.click(*point);p.wait_for_function("s=>document.querySelector('[data-kitchen-part=simmer]').toDataURL()!==s",arg=still,timeout=12000);active=rawSimmer()
+    assert p.evaluate("getComputedStyle(document.querySelector('[data-kitchen-part=stew-pot]')).rotate") in ("0deg","none")
+    p.mouse.click(*point);p.wait_for_function("s=>document.querySelector('[data-kitchen-part=simmer]').toDataURL()===s",arg=still,timeout=12000)
+    proof["nativeReducedClick"]={"stillSHA256":SHA(still.encode()),"pressedSHA256":SHA(active.encode()),"toggleBack":True}
     proof["pass"]=True;save()
     b.close()
 server.shutdown()
