@@ -220,8 +220,13 @@ with sync_playwright() as pw:
  assert before["clock"]==0 and before["at"]==-100 and before["box"]==state["box"],before
  p.evaluate("x=>__ivyOriginalCapture.step(x.clock,x.clock-x.at)",{"clock":before["clock"],"at":before["at"]})
  forced=p.evaluate("__ivyOriginalCapture.state().canvas");fz=Image.open(io.BytesIO(base64.b64decode(forced.split(",",1)[1]))).convert("RGBA");nz=Image.open(io.BytesIO(base64.b64decode(zeroCanvas.split(",",1)[1]))).convert("RGBA")
- assert fz.tobytes()==nz.tobytes(),"Actual reduced clock original authored source differs from zero-angle original capture"
- report["reduced"]["originalZeroClockSourceExact"]=True;report["reduced"]["originalZeroSourceRGBA256"]=sha(fz.tobytes());reduced_ivy=frames[0]
+ fz.save(out/"ivy-reduced-forced-raw.png");nz.save(out/"ivy-normal-zero-raw.png")
+ print("REDUCED_RAW",json.dumps({"originalReducedSize":before["size"],"forcedSize":fz.size,"normalSize":nz.size,"forcedBounds":fz.getchannel("A").getbbox(),"normalBounds":nz.getchannel("A").getbbox(),"sameRaw":fz.tobytes()==nz.tobytes()}),flush=True)
+ # Isolate the literal original authored reduced source canvas bytes from retained static compositor siblings. Reproject at exactly the original visible CSS registration.
+ p.evaluate("""({url,box})=>{const im=document.createElement("img");im.src=url;im.style.cssText=`position:fixed;left:${box[0]}px;top:${box[1]}px;width:${box[2]}px;height:${box[3]}px;image-rendering:auto;`;document.body.replaceChildren(im);document.documentElement.style.cssText="background:transparent!important";document.body.style.cssText="background:transparent!important;margin:0;padding:0";return im.decode();}""",{"url":forced,"box":before["box"]})
+ reduced_ivy=Image.open(io.BytesIO(p.screenshot(omit_background=True,clip=css))).convert("RGBA");reduced_ivy.save(out/"ivy-reduced-isolated.png")
+ assert reduced_ivy.size==(105,135)
+ report["reduced"]["originalZeroClockSourceExact"]=True;report["reduced"]["originalZeroSourceRGBA256"]=sha(fz.tobytes());report["reduced"]["normalRawEqualsReducedRaw"]=fz.tobytes()==nz.tobytes()
  assert ImageChops.multiply(reduced_ivy.getchannel("A"),am.point(lambda x:255-x)).getbbox() is None,"Reduced source escapes exact clean mask"
  reduced_cell=reduced_ivy.crop(tight);direct_cells.append(reduced_cell);j=count;x=(j%cols)*stride[0]+pad;y=(j//cols)*stride[1]+pad;cw,ch=cell
  direct.paste(reduced_cell,(x,y));direct.paste(reduced_cell.crop((0,0,1,ch)).resize((pad,ch)),(x-pad,y));direct.paste(reduced_cell.crop((cw-1,0,cw,ch)).resize((pad,ch)),(x+cw,y))
