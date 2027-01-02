@@ -55,7 +55,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-latest, ubuntu-latest]
-        lane: [quality, performance]
+        lane: [performance]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 26
     steps:

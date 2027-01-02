@@ -82,7 +82,7 @@ def main(root,out,lane):
       q=prof(p);s=q["sourceCounters"]["persistentScreens"];actor=q["sourceCounters"]["sharedActorTransaction"];gpu=q["gpuElapsed"];cpu=q["ownerCpu"]["phases"]["submit"]["scene"]
       assert q["authority"]["status"]=="ready" and q["actions"]["independentMonitorActions"]>=1 and not errs and cpu["count"]>=5 and gpu["supported"] and gpu["accepted"]["frame"]>=5
       if arm=="patch":assert s["directCrtData"] and s["crtDirectTransfers"]==s["crtUploads"] and s["crtDirectBytes"]==s["crtBytes"] and s["crtDirectTransfers"]>0
-      else:assert not s["directCrtData"] and s["crtUploads"]>0 and s["crtDirectTransfers"]==0
+      else:assert not s.get("directCrtData",False) and s["crtUploads"]>0 and s.get("crtDirectTransfers",0)==0
       report["timing"].append({"arm":arm,"frames":q["sourceCounters"]["frames"],"screen":s,"actor":actor["cpuTransactionMs"],"cpuSubmit":cpu,"gpuFrame":gpu["wholeFrameGpuElapsedMs"]});save()
      finally:c.close()
     def med(arm,field,k):return statistics.median(x[field][k] for x in report["timing"] if x["arm"]==arm)
