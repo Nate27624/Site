@@ -1,0 +1,110 @@
+name: G8 workshop full-scene source and interaction qualification
+on:
+  push:
+    branches: [performance/g8-workshop-displays-scope-jan2]
+    paths: [.github/workflows/g8-workshop-combined.yml,tools/stage-g8-workshop-combined-proof.py,tools/qualify-g8-workshop-combined.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e948d16eb96b1e65dc2a00a2a2e248c1eb6e2569
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 7f537f1c611e9b420a2c3b697fe3f6bb013ae38f
+          path: patch
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build exact private paired stages
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C base rev-parse HEAD)" = e948d16eb96b1e65dc2a00a2a2e248c1eb6e2569
+          test "$(git -C patch rev-parse HEAD)" = 7f537f1c611e9b420a2c3b697fe3f6bb013ae38f
+          python -m pip install -r patch/requirements-dev.txt
+          (cd patch && npm ci --ignore-scripts && node tests/native-mounted-responsive-runtime-source.mjs)
+          (cd base && npm ci --ignore-scripts)
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18437160132/zip" -o g7.zip
+          python - <<'PY'
+          import hashlib,pathlib,shutil,zipfile
+          P=pathlib.Path;sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          assert sha(P("g7.zip"))=="8072f3c49065c1eab3f5d4808436de6c772288dc0ec345a310040b6e8b7adcdb"
+          zipfile.ZipFile("g7.zip").extractall("_normal")
+          n=P("_normal");raw=(n/"stage.sha256").read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=="3d7a6012e15ee121dcc7b004bb7d44e72325258285cf7f1c3e265f276ea60fa6"
+          expected={r.split("  ",1)[1]:r.split("  ",1)[0] for r in raw.decode().splitlines()}
+          assert expected=={p.relative_to(n).as_posix():sha(p) for p in (n/"stage").rglob("*") if p.is_file()}
+          for arm in ("base","patch"):
+              d=P("_ab")/arm;shutil.copytree(n/"stage",d)
+              html=P(arm,"labs/world/native-packed-sky-regression-normal.html").read_text()
+              (d/"test/g7-coalesce.html").write_text(html.replace("native-packed-sky-regression-normal-entry.js","g7-coalesce.js"))
+          PY
+          for arm in base patch; do
+            mkdir -p _ab/$arm/test/rack-variant
+            cp $arm/labs/world/art/optional-server-rack/{world.json,server-rack-hit.bin,table-consolidated-2.webp} _ab/$arm/test/rack-variant/
+          done
+          python patch/tools/stage-g8-workshop-display-scope-assets.py patch _ab/patch
+          cp patch/labs/world/native-workshop-display-scope-gpu.js base/labs/world/
+          for arm in base patch; do
+            (
+              cd "$arm"
+              COMMIT=$(git rev-parse HEAD);TREE=$(git rev-parse HEAD^{tree})
+              python ../harness/tools/stage-g8-workshop-combined-proof.py "$arm"
+              node_modules/.bin/esbuild labs/world/.g7-coalesce-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__="\"$COMMIT\"" --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile="../_ab/$arm/test/g7-coalesce.js"
+            )
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-g8-workshop-ab
+          path: _ab/
+          if-no-files-found: error
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-g8-workshop-ab
+          path: _ab/
+      - name: Actual full scene raw visual parity and trusted interactions
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g8-workshop-combined.py _ab _evidence-workshop
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-workshop-combined-evidence-${{ runner.os }}
+          path: _evidence-workshop/
+          if-no-files-found: warn
