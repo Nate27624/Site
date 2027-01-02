@@ -1,0 +1,47 @@
+name: G8 compact opt-in report trusted UX qualification
+on:
+  push:
+    branches: [performance/g8-compact-profile-proof-jan2]
+    paths: [.github/workflows/g8-compact-profile.yml, tools/qualify-g8-compact-profile.py]
+permissions:
+  contents: read
+jobs:
+  actual:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: bf8c8e0a2433aad6afec5954c3498f5e68943927
+          path: product
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact source and ordinary entry bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C product rev-parse HEAD)" = bf8c8e0a2433aad6afec5954c3498f5e68943927
+          test "$(git -C product rev-parse HEAD^{tree})" = a695cc4146da1eff24cae158cf95e9148fca04de
+          (cd product && npm ci --ignore-scripts && node --check labs/world/native-compact-profile.js && node --check labs/world/native-entry-profile.js && node_modules/.bin/esbuild labs/world/native-packed-sky-regression-normal-entry.js --bundle --format=esm --platform=browser --target=es2022 --define:__G6_BUILD_COMMIT__='"bf8c8e0a2433aad6afec5954c3498f5e68943927"' --define:__G6_BUILD_TREE__='"a695cc4146da1eff24cae158cf95e9148fca04de"' --outfile=../_normal_bundle.js)
+          python -m pip install -r product/requirements-dev.txt
+          python -m playwright install chromium
+          python -u harness/tools/qualify-g8-compact-profile.py product _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: compact-profile-evidence-${{ runner.os }}
+          path: _evidence/
+          if-no-files-found: warn
