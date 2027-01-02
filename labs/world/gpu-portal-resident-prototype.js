@@ -12,6 +12,22 @@ uniform sampler2D uMask;uniform float uTime,uPull;uniform vec4 uStars[74];unifor
 const float PI=3.141592653589793,TAU=6.283185307179586;
 vec3 rgb(float r,float g,float b){return vec3(r,g,b)/255.;}
 float cov(float d,float r){float a=max(fwidth(d)*.5,.12);return 1.-smoothstep(r-a,r+a,d);}
+vec2 portalPoint(vec2 frag){
+ vec2 top=vec2(frag.x,239.-frag.y);
+ vec2 q=(top+vec2(30.,42.))/1.55-vec2(55.,98.);
+ return vec2(q.x,(q.y+.19*q.x)/1.72);
+}
+// fwidth in the tile-dependent loop is undefined by GLSL's uniform-flow
+// rule, even though every tile aligns to derivative quads. Evaluate the
+// exact paired pixel-center distances explicitly, with original transforms.
+// On a 2x2 derivative quad each lane's partner differs by one pixel.
+float starCoverage(vec2 p,vec2 star,float radius,ivec2 pixel){
+ vec2 frag=gl_FragCoord.xy;
+ vec2 px=portalPoint(frag+vec2((pixel.x&1)==0?1.:-1.,0.));
+ vec2 py=portalPoint(frag+vec2(0.,(pixel.y&1)==0?1.:-1.));
+ float d=length(p-star),a=max(.5*(abs(length(px-star)-d)+abs(length(py-star)-d)),.12);
+ return 1.-smoothstep(radius-a,radius+a,d);
+}
 vec3 sky(float r){
  float t=clamp(r/48.,0.,1.);
  if(t<.09)return mix(rgb(209.,255.,255.),rgb(119.,91.,245.),t/.09);
@@ -63,8 +79,8 @@ void main(){
   for(int j=0;j<32;j++){
    if(bits==0u)break;
    int i=group*32+lowestSetBit(bits);bits=bits&(bits-1u);
-   vec4 star=uStars[i];float d=length(p-star.xy);
-   float a=star.w*cov(d,star.z);c+=rgb(187.,234.,255.)*a;alpha+=a;
+   vec4 star=uStars[i];
+   float a=star.w*starCoverage(p,star.xy,star.z,pixel);c+=rgb(187.,234.,255.)*a;alpha+=a;
   }
  }
  for(int j=0;j<3;j++){
