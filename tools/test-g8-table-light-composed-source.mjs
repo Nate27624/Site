@@ -13,7 +13,7 @@ const canonical=read(canonicalFile),rack=read("labs/world/art/optional-server-ra
 assert.equal(hash(fs.readFileSync(canonicalFile)),"2e0d8ef969e028270e086a205462d98bf7541941ad2d9bb51c793958a4786aa0");
 assert.equal(verifyRackMapPair(canonical,rack),true);
 const old=verifyCoffeeComposedTableMapPair(rack,map,receipt,{makeStudyBooksMap,verifyWorkshopMapPair});
-assert.equal(hash(JSON.stringify(old)+"\n"),"3385a2965a16fd751eefeb93563ba3eff0c2399fe4e7dfbb145d3e1418efae73");
+const previous=fs.readFileSync(process.argv[4]);assert.equal(hash(previous),"3385a2965a16fd751eefeb93563ba3eff0c2399fe4e7dfbb145d3e1418efae73");assert.deepEqual(old,JSON.parse(previous));
 assert.equal(assertVaultDishMap(makeVaultDishMap(old)),true);
 const path="test/study-workshop-variant/";
 for(const row of old.workshopDisplayScopeMotion.rows)for(const [kind,suff] of [["hit","-hit.bin"],["post","-post.rgba"]]){const b=fs.readFileSync(root+"/"+path+row.id+suff);assert.equal(hash(b),row[kind].sha256);assert.equal(b.length,row[kind].bytes);}

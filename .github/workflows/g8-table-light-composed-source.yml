@@ -34,7 +34,8 @@ jobs:
           assert hashlib.sha256(p.read_bytes()).hexdigest()=="8072f3c49065c1eab3f5d4808436de6c772288dc0ec345a310040b6e8b7adcdb"
           with zipfile.ZipFile(p) as z:pathlib.Path("canonical.json").write_bytes(z.read("stage/test/world.json"))
           PY
-          node tools/test-g8-table-light-composed-source.mjs _selected canonical.json
+          python tools/stage-g8-study-workshop-table.py . _prior
+          node tools/test-g8-table-light-composed-source.mjs _selected canonical.json _prior/test/study-workshop-variant/world.json
           python - <<'PY'
           import pathlib
           r=pathlib.Path("_selected")
