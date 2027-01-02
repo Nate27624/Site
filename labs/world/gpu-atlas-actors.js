@@ -27,7 +27,7 @@ const known=new Set(ATLAS_ACTORS);
 export const SHELF_HIT_PATHS=Object.freeze({"observatory-library":"M673 246.3L731.5 233.7V339.1L679 353.8L673 352Z","library-east":"M674.2 248L730.5 234V339.4L679 353.7L674.2 352.3Z"});
 const star=(g,x,y,r,c)=>{g.save();g.translate(x,y);g.fillStyle=c;g.beginPath();for(let j=0;j<8;j++){const d=j%2?r*.23:r;g.lineTo(d*Math.cos(j*Math.PI/4),d*Math.sin(j*Math.PI/4)*1.38);}g.fill();g.restore();};
 const inBox=(g,box,w,h,f)=>{g.save();g.translate(box[0],box[1]);g.scale(box[2]/w,box[3]/h);try{f(g);}finally{g.restore();}};
-export function createAtlasActorSystem(map,{capabilities=[],makeRecorder=createSpriteRecorder,Path=globalThis.Path2D,pathHit=null,tokens=spriteTokens(ATLAS_SIZES),hitMasks={},actorIds=ATLAS_ACTORS,onlySelectedControllers=false}={}){
+export function createAtlasActorSystem(map,{capabilities=[],makeRecorder=createSpriteRecorder,Path=globalThis.Path2D,pathHit=null,tokens=spriteTokens(ATLAS_SIZES),hitMasks={},actorIds=ATLAS_ACTORS,onlySelectedControllers=false,deferLibraryPaint=false}={}){
  if(!map.exterior||!map.telescope||!map.orrery||!map.clock||!map.shelves||!map.journal||!map.journalCompact)throw Error("Wrong immutable actor map");
  const selected=new Set(actorIds);if([...selected].some(id=>!known.has(id)))throw Error('Unknown source actor selector');
  const useLibrary=!onlySelectedControllers||SHELF_IDS.some(id=>selected.has(id))||selected.has('open-journal');
@@ -46,6 +46,7 @@ export function createAtlasActorSystem(map,{capabilities=[],makeRecorder=createS
    if(id==="open-journal")journal={source,path,paint:draw.authoredSplit.effect};
   }
  }):null;
+ if(deferLibraryPaint&&(!onlySelectedControllers||!useLibrary))throw Error('Exact native library state-only lane');
  if(useLibrary&&(!journal||shelfDraw.size!==2||fg.length!==2))throw Error("Original library registration incomplete");
  const requireCaps=needs=>needs.filter(x=>!caps.has(x));
  function action(id,t,rest=false){if(rest||onlySelectedControllers&&!selected.has(id))return false;if(!Number.isFinite(t))throw Error("Invalid room time");
@@ -73,6 +74,7 @@ export function createAtlasActorSystem(map,{capabilities=[],makeRecorder=createS
    wallTime:Math.floor(wallMs/(still?1000:50))*(still?1000:50),journalAge:t-journalAt,
    journalActive:useLibrary&&journalActive(t,t-journalAt,still),liveShelves:new Set(still||!useLibrary?[]:SHELF_IDS.filter(id=>!library.shelfAtRest(id)))};
   if(!onlySelectedControllers||selected.has('wall-clock'))state.clockHands=clockHands(new Date(state.wallTime));
+  if(deferLibraryPaint)for(const id of state.liveShelves)if(selected.has(id)&&requireCaps(activeShelfNeeds).length===0)library.advanceShelfPose(id,t);
   pendingPaint={revision,t,state};recordedPaint=null;return pendingPaint;
  }
  function recordCurrent(){
@@ -97,7 +99,7 @@ export function createAtlasActorSystem(map,{capabilities=[],makeRecorder=createS
     else if(id==="orrery")inBox(r,m,226,229,g=>paintOrreryAtlas(g,tokens.orreryAtlas,map.orrery.parts,frame.frame));
     else if(id==="wall-clock")inBox(r,m,34,46,g=>{g.drawImage(tokens.clockFace,0,0);paintClockHands(g,new Date(state.wallTime));});
     else if(SHELF_IDS.includes(id)){
-     if(liveShelf){const s=shelfDraw.get(id),[a,b,c,d]=s.source;inBox(r,m,c,d,g=>{g.translate(-a,-b);g.lineCap=g.lineJoin="round";s.paint(t,Infinity);});}
+     if(liveShelf){const s=shelfDraw.get(id),[a,b,c,d]=s.source;inBox(r,m,c,d,g=>{g.translate(-a,-b);g.lineCap=g.lineJoin="round";s.paint(t,Infinity,deferLibraryPaint?{poseAlreadyAdvanced:true}:undefined);});}
      else r.drawImage(tokens.shelfAtlas,...shelfCell(id,library.shelves.get(id).down),...m);
     }else if(id==="open-journal"){
      const [a,b,c,d]=journal.source;inBox(r,m,c,d,g=>{g.translate(-a,-b);journal.paint(t,state.journalAge);});
@@ -112,5 +114,5 @@ export function createAtlasActorSystem(map,{capabilities=[],makeRecorder=createS
  // Exterior source has no library paint-driven state. Only that exact
  // configuration may advance the interactive controller without recording
  // an undrawn visual batch. Library continues its original immediate path.
- return {action,hit,advance,...(onlySelectedControllers&&!useLibrary?{advanceState,recordCurrent}:{}),pointer:(x,y)=>library?.setBookPointer(x,y),foreground:fg,...(onlySelectedControllers?{selectedControllers:Object.freeze({orrery:!!ore,library:!!library})}:{})};
+ return {action,hit,advance,...(onlySelectedControllers&&(!useLibrary||deferLibraryPaint)?{advanceState,recordCurrent}:{}),pointer:(x,y)=>library?.setBookPointer(x,y),foreground:fg,...(onlySelectedControllers?{selectedControllers:Object.freeze({orrery:!!ore,library:!!library})}:{})};
 }

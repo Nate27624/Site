@@ -99,13 +99,13 @@ export function lowerLibraryBatch(batch,box){
  return {...batch,commands:out,authoredDraws:drawIndex,lowered:true};
 }
 export function createLibraryShapeGpuProgram(gl,n,{allowExhaust=false}={}){return createAtlasShapeGpuProgram(gl,n,{allowLinear:true,allowExhaust});}
-export function createGpuLibrarySystem(map,{pathHit,capabilities=LIBRARY_REQUIRES,onlySelectedControllers=false}={}){
+export function createGpuLibrarySystem(map,{pathHit,capabilities=LIBRARY_REQUIRES,onlySelectedControllers=false,deferLibraryPaint=false}={}){
  // Source-path hit intersection must come from actual analytic path hit
  // evaluator in host; never use bounding boxes. Atlas actor hit also probes
  // other actors if masks supplied; the outer caller must own priority.
  require(typeof pathHit==='function','Exact source library hit evaluator required');
  for(const c of LIBRARY_REQUIRES)require(capabilities.includes(c),'Missing native library capability '+c);
- const sys=createAtlasActorSystem(map,{actorIds:LIBRARY_IDS,onlySelectedControllers,capabilities:['bounded-actor','shelf-foreground-mask',...NATIVE_VECTOR_OPS],makeRecorder:createNativeVectorRecorder,Path:NativePath,pathHit});
+ const sys=createAtlasActorSystem(map,{actorIds:LIBRARY_IDS,onlySelectedControllers,deferLibraryPaint,capabilities:['bounded-actor','shelf-foreground-mask',...NATIVE_VECTOR_OPS],makeRecorder:createNativeVectorRecorder,Path:NativePath,pathHit});
  let frame=null;
  const providers=Object.fromEntries(LIBRARY_IDS.map(id=>{// Bound counts: 23 books × at most eight commands + 9 bay + 6 row lights + 2 outer scope = 201; journal ≤14.
  const limit=id==='open-journal'?16:208;return [id,{requires:LIBRARY_REQUIRES,maxCommands:limit,emit(state){
@@ -114,5 +114,6 @@ export function createGpuLibrarySystem(map,{pathHit,capabilities=LIBRARY_REQUIRE
   require(p.commands.length<=limit,'Native library command capacity '+id);
   return p.commands.length?p.commands:{commands:[],inactive:p.inactive};
  }}];}));
- return {...sys,providers,advance(...args){const f=sys.advance(...args),batches=f.batches.map(b=>lowerLibraryBatch(b,map.boxes[b.id]));require(eq(batches.map(b=>b.id),LIBRARY_IDS),'Original library painter order');return frame={...f,batches,complete:true};}};
+ function lowerFrame(f){const batches=f.batches.map(b=>lowerLibraryBatch(b,map.boxes[b.id]));require(eq(batches.map(b=>b.id),LIBRARY_IDS),'Original library painter order');return frame={...f,batches,complete:true};}
+ return {...sys,providers,advance(...args){return lowerFrame(sys.advance(...args));},...(deferLibraryPaint?{recordCurrent(){return lowerFrame(sys.recordCurrent());}}:{})};
 }

@@ -28,17 +28,17 @@ function toggleShelf(id,now){
  shelf.down=!shelf.down;shelf.start=now;
  for(const row of shelf.rows){row.from=row.angles.slice();row.liftFrom=row.lifts.slice()}
 }
-function books(id,t){
+function books(id,t,{stateOnly=false,alreadyAdvanced=false}={}){
  const shelf=shelves.get(id);
  if(!shelf.box&&!shelf.down&&t-shelf.start>1.85){
-  for(const row of shelf.rows){row.angles.fill(0);row.lifts.fill(0)}
+  if(!alreadyAdvanced)for(const row of shelf.rows){row.angles.fill(0);row.lifts.fill(0)}
   return;
  }
  for(const row of shelf.rows){
   const {edges,heights,y,slope,delay,enclosed}=row,n=heights.length;
   const base=x=>enclosed?y-(x-left)*slope:386-Math.max(0,x-1159)*.323;
   const left=edges[0],right=edges[n];
-  if(enclosed){
+  if(enclosed&&!stateOnly){
    g.save();const bay=new Path('M'+left+' '+y+'L'+right+' '+base(right)+'v-24l-'+(right-left)+' '+(y-base(right))+'Z');
    g.clip(bay);g.fillStyle=ramp(0,y-28,0,y,'#211628','#43252c','#633831');
    g.fillRect(left,y-43,right-left,44);
@@ -52,15 +52,24 @@ function books(id,t){
    const k=shelf.down?impact*impact-.045*Math.sin(PI*Math.max(0,u-.74)/.26)
                      :1-(1-u)**3+2.2*u*u*(1-u)**2;
    const target=shelf.down? (enclosed?.82:.92+.29*i/(n-1)):0;
-   const angle=row.angles[i]=(row.from?.[i]??0)*(1-k)+target*k;
-   const lift=row.lifts[i]=(row.liftFrom?.[i]??0)*(1-u)+(shelf.down?0:Math.sin(PI*u)*(enclosed?2.6:4.5));
+   const angle=alreadyAdvanced?row.angles[i]:(row.angles[i]=(row.from?.[i]??0)*(1-k)+target*k);
+   const lift=alreadyAdvanced?row.lifts[i]:(row.lifts[i]=(row.liftFrom?.[i]??0)*(1-u)+(shelf.down?0:Math.sin(PI*u)*(enclosed?2.6:4.5)));
+   let pop=0;
+   if(enclosed){
+    if(alreadyAdvanced)pop=row.hover[i];
+    else {
+     const [bx,by,bw,bh]=shelf.box;
+     const px=673+(bookPointer.x-bx)*60/bw,py=232+(bookPointer.y-by)*125/bh;
+     const hovered=!shelf.down&&t-shelf.start>1.65&&px>=x&&px<r&&py<=b&&py>=b-h;
+     row.hover??=heights.map(()=>0);
+     pop=row.hover[i]+=(Number(hovered)-row.hover[i])*.39;
+    }
+   }
+   // Native fixed-step callers preserve the exact spring/reversal update
+   // but do not record any draw operations for undrawn simulation steps.
+   if(stateOnly)continue;
    g.save();
    if(enclosed){
-    const [bx,by,bw,bh]=shelf.box;
-    const px=673+(bookPointer.x-bx)*60/bw,py=232+(bookPointer.y-by)*125/bh;
-    const hovered=!shelf.down&&t-shelf.start>1.65&&px>=x&&px<r&&py<=b&&py>=b-h;
-    row.hover??=heights.map(()=>0);
-    const pop=row.hover[i]+=(Number(hovered)-row.hover[i])*.39;
     if(pop>.005){
      g.translate(-1.4*pop,-3.6*pop);
      halo(r-3,b-h+5,7,'#ffca61',pop*.47);
@@ -80,7 +89,7 @@ function books(id,t){
    }
    g.restore();
   }
-  if(enclosed)g.restore();
+  if(enclosed&&!stateOnly)g.restore();
  }
 }
 const libraryArchSource=[0,0,192,300];
@@ -222,9 +231,9 @@ for(const [index,id] of libraryIds.entries()){
   const capture=options?.capture===true;
   const after=capture?bookPoseSnapshot(shelf):null;
   if(capture){if(!priorPose)throw Error('Library source pose unavailable');restoreBookPose(shelf,priorPose);}
-  else if(options)priorPose=bookPoseSnapshot(shelf);
+  else if(options&&!options.poseAlreadyAdvanced)priorPose=bookPoseSnapshot(shelf);
   try{
-   books(id,t);
+   books(id,t,{alreadyAdvanced:options?.poseAlreadyAdvanced===true});
    for(const row of shelf.rows){
    const y=row.y-23;
    g.save();g.translate(682,y);g.transform(1,-row.slope,0,1,0,0);
@@ -365,6 +374,7 @@ sprite('library-dust','Library • lamplit motes',[532,176,103,158],t=>{
  }
 });
  return {libraryIds,shelves,shelfAtRest,toggleShelf,
+  advanceShelfPose(id,t){if(!shelves.has(id)||!Number.isFinite(t))throw Error('Invalid original shelf pose');books(id,t,{stateOnly:true});},
   setBookPointer(x,y){bookPointer.x=x;bookPointer.y=y;},
   prepareJournalTile(key){enter(getContext());journalSheet(key<=32?key/32:0,key<=32?null:(key-32)/32);}
  };

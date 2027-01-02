@@ -13,12 +13,12 @@ export const nativeLibraryPoint=p=>!!p&&p[0]>=NATIVE_LIBRARY_REGION[0]&&p[1]>=NA
 export const NATIVE_LIBRARY_ROUTES=freeze(["journal","shelves"]);
 export const NATIVE_LIBRARY_LIMITS=freeze({"observatory-library":208,"library-east":208,"open-journal":16});
 export {LIBRARY_IDS,LIBRARY_REQUIRES};
-export function createNativeLibraryRoom({map,assets,slotKeys},bridge,{onlySelectedControllers=false}={}){
+export function createNativeLibraryRoom({map,assets,slotKeys},bridge,{onlySelectedControllers=false,deferLibraryPaint=false}={}){
  const paths=new Map();
  const pathHit=(d,x,y)=>{let scope=paths.get(d);if(!scope){scope={paths:[{op:"intersect",rule:"nonzero",segments:parseNativeClipPath(d)}]};paths.set(d,scope);}return compoundContains(scope,[x,y]);};
  for(const [id,size] of Object.entries(LIBRARY_TEXTURE_SIZES))check(JSON.stringify(assets.textureSizes[id])===JSON.stringify(size),"Original library texture dimensions changed "+id);
  const scopeMask=assets.bytes("scopeHit");check(scopeMask instanceof Uint8Array,"Missing original telescope hit exclusion");
- const library=createGpuLibrarySystem(map,{pathHit,onlySelectedControllers});
+ const library=createGpuLibrarySystem(map,{pathHit,onlySelectedControllers,deferLibraryPaint});
  let frame=null,last=-1,pointer=[-1,-1],events=0,target=null,actionAt=null,advances=0;
  check(!bridge.pointer,"Duplicate original library owner");
  bridge.pointer=(x,y)=>{pointer=[x,y];library.pointer(x,y);};
@@ -39,10 +39,12 @@ export function createNativeLibraryRoom({map,assets,slotKeys},bridge,{onlySelect
  }
  function advance({clock:c}){
   check(c.revision>last,"Duplicate original library frame");last=c.revision;
-  frame=library.advance(c.revision,c.t,c.wallMs,c.reduced);advances++;
-  check(frame.complete,"Missing original library painter");
+  if(deferLibraryPaint)library.advanceState(c.revision,c.t,c.wallMs,c.reduced);
+  else{frame=library.advance(c.revision,c.t,c.wallMs,c.reduced);check(frame.complete,"Missing original library painter");}
+  advances++;
  }
  function snapshot(){
+  if(deferLibraryPaint)frame=library.recordCurrent();
   check(frame&&frame.revision===last,"Missing original library frame");
   const slots={};
   for(const key of slotKeys.library){const id=key.slice(7),b=frame.batches.find(v=>v.id===id);check(b&&b.commands.length<=NATIVE_LIBRARY_LIMITS[id],"Original library slot unavailable "+key);const r=library.providers[id].emit({library:frame});slots[key]=Array.isArray(r)?{commands:r}:r;}
