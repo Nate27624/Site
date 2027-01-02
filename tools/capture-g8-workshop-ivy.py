@@ -16,6 +16,7 @@ needle="const paint=createRoomVisualPainter({setContext:context=>{g=context},rev
 assert source.read_text().count(needle)==1
 hook="""globalThis.__ivyOriginalCapture={
  step(t,a){if(!Number.isFinite(t)||!Number.isFinite(a)||a<0||a>100)throw Error('Invalid source time/age');paint(visuals.get('lab-ivy'),t,a,true);},
+ gear(t,a){paint(visuals.get("lab-gear"),t,a,true);},
  state(){const o=visuals.get('lab-ivy'),r=o.c.getBoundingClientRect(),s=getComputedStyle(o.c);return {id:o.id,at:o.at,clock:clock.time,box:[r.x,r.y,r.width,r.height],size:[o.c.width,o.c.height],z:+s.zIndex,transform:s.transform,visible:s.visibility,canvas:o.c.toDataURL()};},
  pick(x,y){const hit=pickRoomVisual(objects,{clientX:x,clientY:y},pond.canFeed);return hit?.id??null;}
 };"""
@@ -46,7 +47,7 @@ def extent(im):
  return None if not boxes else [min(x[0] for x in boxes),min(x[1] for x in boxes),max(x[2] for x in boxes),max(x[3] for x in boxes)]
 def diff_pixels(a,b,mask=None):
  d=ImageChops.difference(a,b);v=list(d.getdata())
- return sum(any(p) and (not mask or mask.getpixel((i%d.width,i//d.width))) for i,p in enumerate(v))
+ return sum(bool(any(p) and (not mask or mask.getpixel((i%d.width,i//d.width)))) for i,p in enumerate(v))
 import math
 server=server_for(root)
 with sync_playwright() as pw:
@@ -100,6 +101,64 @@ with sync_playwright() as pw:
   err.sort();results.append({"frame":i,"meanPremul":sum(err)/len(err),"p95":err[int(.95*(len(err)-1))],"max":max(err)})
  assert all(q["meanPremul"]<=1.5 and q["p95"]<=4 and q["max"]<=18 for q in results),results
  overlap=lambda x:sum(v!=0 for v in ImageChops.multiply(mask,x.getchannel("A")).getdata())
+
+ # Exact native source phases are indexed by authored angle, not by arbitrary
+ # clock-dependent snapshots. Choose real (t,age) pairs attaining each angle.
+ peak=math.atan(5);pos=peak/5;neg=(peak+math.pi)/5
+ amin=-.017+.09*math.sin(5*neg)*math.exp(-neg);amax=.017+.09*math.sin(5*pos)*math.exp(-pos)
+ count=math.ceil((amax-amin)/.001)+1;angles=[amin+(amax-amin)*i/(count-1) for i in range(count)]
+ def pose(theta):
+  if abs(theta)<=.017:return ((math.asin(theta/.017)%(2*math.pi))/.8,100)
+  positive=theta>0;t=(math.pi/2 if positive else 3*math.pi/2)/.8;target=theta-(.017 if positive else -.017)
+  lo,hi=(0,pos) if positive else (math.pi/5,neg)
+  for _ in range(60):
+   a=(lo+hi)/2;v=.09*math.sin(5*a)*math.exp(-a)
+   if (v<target if positive else v>target):lo=a
+   else:hi=a
+  return t,(lo+hi)/2
+ atlas_frames=[];raw_frames=[];hit_frames=[];atlas_union=Image.new("L",under.size)
+ for theta in angles:
+  t,a=pose(theta);calc=.017*math.sin(.8*t)+.09*math.sin(5*a)*math.exp(-a)
+  assert abs(calc-theta)<1e-8,(theta,calc)
+  step(t,a);own=capture([ivy["id"]]);raw=Image.open(io.BytesIO(base64.b64decode(p.evaluate("__ivyOriginalCapture.state().canvas").split(",",1)[1]))).convert("RGBA")
+  assert raw.size==(26,57)
+  raw_frames.append(raw);atlas_frames.append(own);atlas_union=ImageChops.lighter(atlas_union,own.getchannel("A"))
+  hit=bytearray((27*58+7)//8);px=raw.load()
+  for y in range(58):
+   for x in range(27):
+    if any(px[h,k][3]>20 for k in range(max(0,y-3),min(57,y+4)) for h in range(max(0,x-3),min(26,x+4))):
+     j=y*27+x;hit[j>>3]|=1<<(j&7)
+  hit_frames.append(bytes(hit))
+ am=atlas_union.point(lambda x:255 if x else 0);assert ImageChops.multiply(am,mask.point(lambda x:255-x)).getbbox() is None,"Complete angle sweep escaped prior sample support"
+ # Original gear is drawn by the already verified owner later. Preserve the
+ # exact selected gear-clean table outside the full ivy support; never bake
+ # gear back into a local frame. No other room art changes.
+ base=selected.crop(reg);cell=[tight[2]-tight[0],tight[3]-tight[1]];pad=2;stride=[cell[0]+2*pad,cell[1]+2*pad];cols=12
+ cells=[]
+ for own in atlas_frames:
+  replacement=mix(under,own,post);full=base.copy();full.paste(replacement,(0,0),am);cells.append(full.crop(tight))
+ # Verify simultaneous original source gear/ivy phases at their actual
+ # painter order. Earlier table composition plus ivy and late original gear
+ # must reconstruct the actual native screenshot on the entire ivy support.
+ overlap_cases=[]
+ for j,k in [(0,0),(count//3,.35),(count//2,.8),(count-1,1.45),(count//4,2.25)]:
+  t,a=pose(angles[j]);step(t,a);p.evaluate("a=>__ivyOriginalCapture.gear(0,a)",k)
+  actual=mix(*(capture(group(n)) for n in range(6)))
+  original_gear=capture(["layered-lab-gear"]);reconstructed=mix(under,atlas_frames[j],original_gear,post)
+  errs=[]
+  for z,(av,bv) in enumerate(zip(actual.getdata(),reconstructed.getdata())):
+   if am.getpixel((z%am.width,z//am.width)):
+    errs.extend(abs(round(av[ch]*av[3]/255)-round(bv[ch]*bv[3]/255)) for ch in range(3));errs.append(abs(av[3]-bv[3]))
+  errs.sort();q={"ivy":j,"gearAge":k,"meanPremul":sum(errs)/len(errs),"p95":errs[int(.95*(len(errs)-1))],"max":max(errs)};overlap_cases.append(q)
+ assert all(q["meanPremul"]<=1.5 and q["p95"]<=4 and q["max"]<=18 for q in overlap_cases),overlap_cases
+ rows=(count+cols-1)//cols;atlas=Image.new("RGBA",(cols*stride[0],rows*stride[1]))
+ for j,im in enumerate(cells):
+  x=(j%cols)*stride[0]+pad;y=(j//cols)*stride[1]+pad;atlas.paste(im,(x,y));cw,ch=cell
+  atlas.paste(im.crop((0,0,1,ch)).resize((pad,ch)),(x-pad,y));atlas.paste(im.crop((cw-1,0,cw,ch)).resize((pad,ch)),(x+cw,y))
+  atlas.paste(atlas.crop((x-pad,y,x+cw+pad,y+1)).resize((cw+2*pad,pad)),(x-pad,y-pad));atlas.paste(atlas.crop((x-pad,y+ch-1,x+cw+pad,y+ch)).resize((cw+2*pad,pad)),(x-pad,y+ch))
+ dest=out/"ivy-cels.webp";atlas.save(dest,lossless=True,method=2,exact=True);assert Image.open(dest).convert("RGBA").tobytes()==atlas.tobytes()
+ hitfile=out/"ivy-hit.bin";hitfile.write_bytes(b"".join(hit_frames))
+ report["atlas"]={"angleMin":amin,"angleMax":amax,"count":count,"cell":cell,"stride":stride,"cols":cols,"padding":pad,"size":list(atlas.size),"bytes":dest.stat().st_size,"sha256":sha(dest.read_bytes()),"hitGrid":[27,58],"hitFrameBytes":len(hit_frames[0]),"hitSHA256":sha(hitfile.read_bytes()),"hitBytes":hitfile.stat().st_size,"cellSHA256":[sha(im.tobytes()) for im in cells],"sourceSupportPixels":sum(x!=0 for x in am.getdata()),"selectedGearOverlap":overlap(gear),"concurrentGearCases":overlap_cases}
  report.update({"sourceCommit":"465a3e0416a4e32a55339a77a1b290f27d6ffcc1","deviceCrop":support,"plateCrop":plateSupport,"sourceSupportPixels":sum(v!=0 for v in mask.getdata()),"gearOverlap":overlap(gear),"planterOverlap":overlap(planter),"allPostOverlap":overlap(allpost),"selectedChangeSupport":diff_pixels(canonical.crop(reg),selected.crop(reg),mask),"selectedChangeWholeCrop":diff_pixels(canonical.crop(reg).crop(tight),selected.crop(reg).crop(tight)),"nativeCompositions":results,"records":records,"selectedTableSHA256":sha(selected_path.read_bytes())})
  p.close()
  p=b.new_page(viewport={"width":1400,"height":862},device_scale_factor=1.5)
