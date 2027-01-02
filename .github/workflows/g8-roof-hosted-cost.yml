@@ -1,0 +1,39 @@
+name: Matched actual hosted full scene roof cost comparison
+on:
+  push:
+    branches: [performance/g8-observatory-roof-hosted-cost-jan2]
+    paths: [.github/workflows/g8-roof-hosted-cost.yml, tools/measure-g8-roof-hosted-cost.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  hosted:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18449426776/zip" -o stage.zip
+          python -c "import hashlib,pathlib,zipfile; p=pathlib.Path('stage.zip'); assert hashlib.sha256(p.read_bytes()).hexdigest()=='dbecc611857df142d4f69f730a791409d4dff0939eabf67086a6580a050e7744'; zipfile.ZipFile(p).extractall('_ab')"
+          python -u tools/measure-g8-roof-hosted-cost.py _ab _cost
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-roof-hosted-cost-${{ runner.os }}
+          path: _cost/
+          if-no-files-found: warn
