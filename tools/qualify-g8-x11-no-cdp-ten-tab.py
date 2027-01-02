@@ -47,7 +47,7 @@ def main(root,out):
   def nav(n):key("ctrl+l");xdo("type","--clearmodifiers","--delay",1,url+str(n));key("Return")
   def select(n):
    if n<8:key("ctrl+"+str(n+1))
-   elif n==8:key("ctrl+8");key("ctrl+tab")
+   elif n==8:key("ctrl+8");key("ctrl+Next")
    else:key("ctrl+9")
   def wait_event(n,kind,after=0,timeout=90,epoch=None):
    until=time.monotonic()+timeout
