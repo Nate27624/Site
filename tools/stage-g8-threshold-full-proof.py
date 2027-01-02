@@ -17,7 +17,11 @@ s=s.replace(old,old+'''
 p.write_text(s)
 p=P("labs/world/gpu-packed-backend.js");s=p.read_text()
 if "thresholdPrepared&&thresholdBoundary.includes(c)" in s:
+ P("labs/world/native-portal-threshold-full-proof.js").write_text((P(__file__).resolve().parent.parent/"labs/world/native-portal-threshold-full-proof.js").read_text())
  s='import {proveThresholdContext} from "./native-portal-threshold-full-proof.js";\n'+s
+ old='const packedSkyEnabled=privatePackedSkySource!==null;'
+ assert s.count(old)==1
+ s=s.replace(old,old+'const __thresholdSupport=privateResponsiveProjection?.map?.alphaSupport["house-3"];')
  old='let pending=[],runs=0;'
  assert s.count(old)==1
  s=s.replace(old,old+'let __thresholdBefore=null,__thresholdRequest=null;')
@@ -29,7 +33,7 @@ if "thresholdPrepared&&thresholdBoundary.includes(c)" in s:
  old='calls+=count;runs+=count;thresholdSamples++;}'
  assert s.count(old)==1
  s=s.replace(old,'''calls+=count;runs+=count;thresholdSamples++;
-     if(__thresholdBefore){const post=new Uint8Array(__thresholdBefore.length);gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,post);const q=proveThresholdContext(gl,canvas.width,canvas.height,projection,thresholdPrepared.mode,thresholdPrepared.index,thresholdPrepared.pieces.map(p=>p.clip),window.__thresholdProofOriginal,privateThresholdCelImages,map.alphaSupport["house-3"],__thresholdBefore,post);window.__thresholdProbeResult={nonce:__thresholdRequest.nonce,...q};restoreMain();}
+     if(__thresholdBefore){const post=new Uint8Array(__thresholdBefore.length);gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,post);const q=proveThresholdContext(gl,canvas.width,canvas.height,projection,thresholdPrepared.mode,thresholdPrepared.index,thresholdPrepared.pieces.map(p=>p.clip),window.__thresholdProofOriginal,privateThresholdCelImages,__thresholdSupport,__thresholdBefore,post,()=>drawFlat(thresholdBoundary,projection,[[0,0,canvas.width,canvas.height]],canvas.width,canvas.height,false));window.__thresholdProbeResult={nonce:__thresholdRequest.nonce,...q};restoreMain();}
     }''')
  p.write_text(s)
 e=P("labs/world/native-packed-sky-regression-normal-entry.js").read_text()
