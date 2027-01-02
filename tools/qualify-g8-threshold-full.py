@@ -13,10 +13,10 @@ def main(root,out):
  srv=http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(Quiet,directory=str(root)));threading.Thread(target=srv.serve_forever,daemon=True).start()
  origin=f"http://127.0.0.1:{srv.server_port}"
  def prof(p):return p.evaluate("__nativeWorldProfile()")
- def open_arm(b,arm,viewport,dpr,reduced=False):
+ def open_arm(b,arm,viewport,dpr,reduced=False,controlled=False):
   c=b.new_context(viewport=viewport,device_scale_factor=dpr,reduced_motion="reduce" if reduced else "no-preference");p=c.new_page();errors=[]
   p.on("requestfailed",lambda req:errors.append({"url":req.url,"failure":req.failure}));p.on("pageerror",lambda e:errors.append(str(e)))
-  p.add_init_script("""window.__coalesceProofMode=true;window.__trusted=[];document.addEventListener('click',e=>window.__trusted.push({trust:e.isTrusted,x:e.clientX,y:e.clientY,target:e.target.id}),true);localStorage.setItem("personalrealm.workshop-print.v1",JSON.stringify({index:0,start:1798849990000}));""")
+  p.add_init_script(("window.__coalesceProofMode=true;" if controlled else "window.__coalesceProofMode=false;")+"""window.__trusted=[];document.addEventListener('click',e=>window.__trusted.push({trust:e.isTrusted,x:e.clientX,y:e.clientY,target:e.target.id}),true);localStorage.setItem("personalrealm.workshop-print.v1",JSON.stringify({index:0,start:1798849990000}));""")
   p.goto(f"{origin}/{arm}/test/g7-coalesce.html?profile=1&softwareCorrectness=1",wait_until="domcontentloaded")
   p.wait_for_function("window.__NATIVE_READY===true||window.__NATIVE_ERROR",timeout=90000)
   assert p.evaluate("window.__NATIVE_READY===true"),(arm,p.evaluate("window.__NATIVE_ERROR??null"),errors)
@@ -26,7 +26,7 @@ def main(root,out):
   v=prof(p)["viewport"];sx,sy,ox,oy=v["projection"]
   return (ox+sx*point[0])*v["cssWidth"]/v["backingWidth"],(oy+sy*point[1])*v["cssHeight"]/v["backingHeight"]
  def click(p,point):
-  xy=world(p,point);p.mouse.move(*xy);p.wait_for_timeout(100);p.mouse.click(*xy)
+  xy=world(p,point);p.mouse.move(*xy);p.wait_for_timeout(200);print("TRUSTED_TARGET",point,xy,p.evaluate("xy=>{const e=document.elementFromPoint(...xy);return [e?.tagName,e?.id,e?.className]}",list(xy)),flush=True);p.mouse.click(*xy)
  def wait(p,expr,timeout=90000):
   p.wait_for_function(f"()=>({expr})||window.__NATIVE_ERROR",timeout=timeout);assert not p.evaluate("window.__NATIVE_ERROR??null"),p.evaluate("window.__NATIVE_ERROR??null")
  def request(p,nonce,minimum):
@@ -39,7 +39,7 @@ def main(root,out):
    for label,v,dpr in [("physical-viewport",{"width":1536,"height":791},2.5),("compact",{"width":800,"height":600},1)]:
     receipts={}
     for arm in ("base","patch"):
-     c,p,errors=open_arm(b,arm,v,dpr)
+     c,p,errors=open_arm(b,arm,v,dpr,controlled=True)
      try:
       wait(p,"window.__coalesceProofReceipt&&!window.__coalesceProofReceipt.pending");receipts[arm]=p.evaluate("__coalesceProofReceipt");assert not errors,errors
      finally:c.close()
@@ -47,15 +47,14 @@ def main(root,out):
     report["idle"].append({"label":label,"same":same,"receipts":receipts});save();assert all(same.values()),same
     c,p,errors=open_arm(b,"patch",v,dpr);row={"label":label,"context":[],"pass":False};report["active"].append(row)
     try:
-     wait(p,"window.__coalesceProofReceipt&&!window.__coalesceProofReceipt.pending")
+     wait(p,"window.__thresholdWitness?.portal?.threshold?.index===0")
      initial=prof(p)["sourceCounters"]["privatePortalThreshold"];assert initial["samples"]==0 and initial["uploads"]==2 and not initial["active"]
-     request(p,1,6);click(p,(405.675,278.495));wait(p,"window.__thresholdWitness?.portal?.activations===1")
-     q=probe(p,1);row["context"].append(q);save();assert q["pass"],q
-     # Trusted re-entry starts the independent threshold again even while the
-     # already-active 3.4s passage retains its original start.
-     request(p,2,23);click(p,(405.675,278.495));wait(p,"window.__thresholdWitness?.portal?.activations===2")
+     click(p,(405.675,278.495));wait(p,"window.__thresholdWitness?.portal?.activations===1",30000)
+     # Reclick immediately, before expensive contextual readback can alter wall time.
+     click(p,(405.675,278.495));wait(p,"window.__thresholdWitness?.portal?.activations===2",30000)
      a=p.evaluate("__thresholdWitness.portal");assert a["threshold"]["age"]<.5 and a["passageStarts"]==1,a
-     q=probe(p,2);row["context"].append(q);save();assert q["pass"],q
+     request(p,1,6);q=probe(p,1);row["context"].append(q);save();assert q["pass"],q
+     request(p,2,23);q=probe(p,2);row["context"].append(q);save();assert q["pass"],q
      p.evaluate("window.__thresholdProbeRequest=null")
      wait(p,"window.__thresholdWitness?.portal?.threshold?.age>2.4&&window.__thresholdWitness.portal.threshold.index===0")
      end=prof(p)["sourceCounters"]["privatePortalThreshold"];assert end["samples"]>initial["samples"] and not end["active"] and end["residentProjected"]==0 and end["maxProjectedPixels"]<=32768
@@ -63,7 +62,7 @@ def main(root,out):
      trusted=p.evaluate("__trusted");assert len(trusted)==2 and all(x["trust"] for x in trusted) and not errors,errors
      row.update({"initial":initial,"end":end,"afterIdle":later,"trusted":trusted,"pass":True});save()
     except BaseException:
-     row.update({"last":p.evaluate("window.__thresholdWitness??null"),"contextLast":p.evaluate("window.__thresholdProbeResult??null"),"nativeError":p.evaluate("window.__NATIVE_ERROR??null"),"errors":errors});save();raise
+     row.update({"trusted":p.evaluate("window.__trusted??[]"),"actions":prof(p)["actions"],"last":p.evaluate("window.__thresholdWitness??null"),"contextLast":p.evaluate("window.__thresholdProbeResult??null"),"nativeError":p.evaluate("window.__NATIVE_ERROR??null"),"errors":errors});save();raise
     finally:c.close()
     c,p,errors=open_arm(b,"patch",v,dpr,reduced=True)
     try:
