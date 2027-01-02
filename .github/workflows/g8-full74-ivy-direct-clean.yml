@@ -1,0 +1,128 @@
+name: G8 direct ivy cleaned table and paired whole-frame A/B
+on:
+  push:
+    branches: [performance/g8-full74-ivy-direct-clean-jan2]
+    paths: [.github/workflows/g8-full74-ivy-direct-clean.yml, tools/qualify-g8-full74-ivy-direct-clean.py, tools/stage-g8-full74-ivy-direct-clean-proof.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 93502ca285d20709e72a91a2f384bb5ac38265b3
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: b555b52731e7a9500b74e9db80829d1d389799cb
+          path: patch
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pin exact full73 sakura/startup and workshop ivy candidate
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C base rev-parse HEAD)" = 93502ca285d20709e72a91a2f384bb5ac38265b3
+          test "$(git -C patch rev-parse HEAD)" = b555b52731e7a9500b74e9db80829d1d389799cb
+          git -C patch merge-base --is-ancestor 93502ca285d20709e72a91a2f384bb5ac38265b3 HEAD
+          diff -u <(printf '%s\n' labs/world/art/optional-workshop-ivy-direct/ivy-clean-table.webp labs/world/art/optional-workshop-ivy-direct/ivy-direct-cels.webp labs/world/art/optional-workshop-ivy-direct/ivy-direct-mask.png labs/world/art/optional-workshop-ivy-direct/ivy-proof.json labs/world/gpu-packed-backend.js labs/world/native-asset-contract.js labs/world/native-asset-registry.js labs/world/native-packed-sky-regression-normal-entry.js labs/world/native-private-responsive-atlas.js labs/world/native-static-projected-plates.js labs/world/native-workshop-ivy.js) <(git -C patch diff --name-only 93502ca285d20709e72a91a2f384bb5ac38265b3 HEAD | sort)
+          (cd patch && npm ci --ignore-scripts && node tests/native-mounted-responsive-runtime-source.mjs)
+          (cd base && npm ci --ignore-scripts)
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18448439417/zip" -o enhanced65.zip
+          python - <<'PY'
+          import hashlib,pathlib,shutil,zipfile
+          P=pathlib.Path;sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          assert sha(P("enhanced65.zip"))=="ab8fdb409469009a069ca3702050cab2391dd376d93b0773d6d29addcd8c2c51"
+          zipfile.ZipFile("enhanced65.zip").extractall("_enhanced")
+          r=P("_enhanced/patch/test")
+          for file,pin in [("sakura-variant/base-consolidated-0.webp","aef1f7d3c17f9ee72d7b25748dde2f808e661f6b25db85d38a9d4c7109dcef05"),("sakura-variant/sakura-body-source.png","950304c527eced65f3451c6596139ee2bb1227ab52c4a812b35040bb7da492c7"),("sakura-variant/sakura-water-source.png","04f54bd055a8a88ed0eefd44f2cad44e794b4180a3755f1c22a02afaf19cfbb8"),("projector-variant/house-3.webp","ca844363f5dfe1be20cffaa954d8cc2b76eec086cd3857675b16f020048c6873"),("gear-variant/table-consolidated-2.webp","09afbf3a6dc43fba88d803d65e6de5e3efa4a0df9e99196bae5de0cd710e6430"),("study-workshop-variant/world.json","6fa2cac56ecfff138d78080450cffbe350a1656b089e08f49d810cf72edb766e"),("gear-variant/world.json","3ef88259cdd55f641e26a4552e2da99da017f1236301aa6125273835feac2183"),("gear-variant/gear-cels.webp","0783a9617e4a608d74cc50a15da9fbaee9c1789aa6b86e014cf3a98a92a92fb7"),("dial-variant/house-consolidated-1.webp","5abdae5ac8570e5ee4f9219ef39e3796545012c30c02fb564a852f6f6e8ed8db"),("dial-variant/dial-parts.webp","3c88c7e9036b5001b0848df040b65aaf3ba2625888f6e453a9a963dc65b76088"),("cabinet-cels/cabinet-cels.webp","0669360a7a01b55e6874d69f9b835951b40c14b7cb5b717e00a3d95a1ce250c7")]:
+              assert sha(r/file)==pin,file
+          for file in ["house-3.webp","beam-variant/house-3.webp","table-consolidated-2.webp","rack-variant/table-consolidated-2.webp"]:
+              assert not (r/file).exists(),file
+          for a in ("base","patch"):
+              d=P("_ab")/a;shutil.copytree(P("_enhanced/patch"),d)
+              html=P(a,"labs/world/native-packed-sky-regression-normal.html").read_text()
+              (d/"test/g8-ivy.html").write_text(html.replace("native-packed-sky-regression-normal-entry.js","g8-ivy.js"))
+          PY
+          python -m pip install -r patch/requirements-dev.txt
+          python - <<'PY'
+          from PIL import Image,ImageChops
+          from pathlib import Path as P
+          import hashlib,json
+          h=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          src=P('_ab/patch/test/gear-variant/table-consolidated-2.webp');assert h(src)=='09afbf3a6dc43fba88d803d65e6de5e3efa4a0df9e99196bae5de0cd710e6430'
+          d=P('patch/labs/world/art/optional-workshop-ivy-direct');q=json.loads((d/'ivy-proof.json').read_text());proof=q['directExperiment']
+          assert q['plateCrop']==[1496,729,1539,811] and proof['maskSupportPixels']==2392 and proof['changedPixels']==1984 and proof['reducedAdditionalSupportPixels']==3 and proof['reducedIndex']==138 and q['reduced']['originalZeroClockSourceExact']
+          clean=d/'ivy-clean-table.webp';atlas=d/'ivy-direct-cels.webp'
+          assert h(clean)==proof['cleanPlateSHA256']=='ec0e8deedfca6408496fd86e6f98195196cbbe1a16ac89c6aa89695eb421b262' and h(atlas)==proof['directAtlasSHA256']=='42e01496b57a7e658fc050133df67202a5223f8627576746162375c2868c7eaa'
+          a=Image.open(src).convert('RGBA');b=Image.open(clean).convert('RGBA');mask=Image.open(d/'ivy-direct-mask.png').convert('L');full=Image.new('L',a.size);full.paste(mask,(1496,729));delta=ImageChops.difference(a,b)
+          assert a.size==b.size==(1793,957) and sum(x!=0 for x in full.getdata())==2392 and sum(any(x) for x in delta.getdata())==1984
+          assert all(ImageChops.multiply(ch,full.point(lambda x:255-x)).getbbox() is None for ch in delta.split()),'Unrelated selected gear table changed'
+          print('Exact decoded ivy-only cleaned table against prior gear-selected parent; all unrelated pixels byte-identical')
+          PY
+          mkdir -p _ab/patch/test/workshop-ivy-direct
+          cp patch/labs/world/art/optional-workshop-ivy-direct/ivy-direct-cels.webp _ab/patch/test/workshop-ivy-direct/
+          cp patch/labs/world/art/optional-workshop-ivy-direct/ivy-proof.json _ab/patch/test/workshop-ivy-direct/
+          cp patch/labs/world/art/optional-workshop-ivy-direct/ivy-clean-table.webp _ab/patch/test/workshop-ivy-direct/table-consolidated-2.webp
+          rm _ab/patch/test/workshop-ivy/ivy-cels.webp _ab/patch/test/gear-variant/table-consolidated-2.webp
+          for arm in base patch; do
+            (
+              cd "$arm"
+              COMMIT=$(git rev-parse HEAD);TREE=$(git rev-parse HEAD^{tree})
+              python ../harness/tools/stage-g8-full74-ivy-direct-clean-proof.py
+              node_modules/.bin/esbuild labs/world/.g8-ivy-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__="\"$COMMIT\"" --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile="../_ab/$arm/test/g8-ivy.js"
+            )
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-g8-full74-ivy-direct-clean-ab
+          path: _ab/
+          if-no-files-found: error
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-g8-full74-ivy-direct-clean-ab
+          path: _ab/
+      - name: Controlled final state/pixel equivalence then real input and CPU measurement
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g8-full74-ivy-direct-clean.py _ab _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-full74-ivy-direct-clean-evidence-${{ runner.os }}
+          path: _evidence/
+          if-no-files-found: warn
