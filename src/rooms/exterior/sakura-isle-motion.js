@@ -23,7 +23,7 @@ export function paintSakuraFlow(g,water,t){
 }
 export function paintSakuraHit(g,water,t,a){
  g.resetTransform();g.clearRect(0,0,SW,SH);g.save();g.scale(sx,sy);g.translate(-X,-Y);g.translate(0,sakuraDrift(t,a));g.lineJoin=g.lineCap="round";
- g.fillStyle="#fff";g.fill(new Path2D(SAKURA_SHAPE));paintSakuraCascade(g,water,t);g.restore();
+ g.save();g.clip(new Path2D(SAKURA_SHAPE));g.fillStyle="#fff";g.fillRect(X,Y,W,H);g.restore();paintSakuraCascade(g,water,t);g.restore();
 }
 export function sakuraWorldTile(id,drift){
  const [x,y,w,h]=SAKURA_BOX;
