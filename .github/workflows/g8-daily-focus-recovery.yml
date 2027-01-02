@@ -1,0 +1,67 @@
+name: G8 exact Daily title focus recovery qualification
+on:
+  push:
+    branches: [performance/g8-daily-focus-recovery-fix-jan2]
+    paths: [.github/workflows/g8-daily-focus-recovery.yml, tools/stage-g8-daily-focus-recovery.py, tools/qualify-g8-daily-focus-recovery.py]
+permissions: {contents: read, actions: read}
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: ce1e9d59638d58e26cfd524bc0fb91c99381a5b0, path: exact, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: Exact full64 stage and test-only diagnostics
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C exact rev-parse HEAD)" = ce1e9d59638d58e26cfd524bc0fb91c99381a5b0
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18442774782/zip" -o prior.zip
+          python - <<'PY'
+          import hashlib,pathlib,zipfile,shutil
+          P=pathlib.Path;p=P("prior.zip")
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=="dc931211310d3762f9d27a4b0b6f14e4ffbeeac1ff774af69e155b3e6fa94a6a"
+          zipfile.ZipFile(p).extractall("_original")
+          for arm in ("patch",):shutil.copytree(P("_original/patch"),P("_ab")/arm)
+          PY
+          cd exact
+          npm ci --ignore-scripts
+          node tests/daily-dive-view-suspension-source.mjs
+          node tests/native-ui-owner-split-source.mjs
+          node tests/native-mounted-responsive-runtime-source.mjs
+          COMMIT=$(git rev-parse HEAD);TREE=$(git rev-parse HEAD^{tree})
+          for arm in patch; do
+            python ../harness/tools/stage-g8-daily-focus-recovery.py "$arm"
+            node_modules/.bin/esbuild labs/world/.g8-focus-recovery.js --bundle --format=esm --platform=browser --target=es2022 --define:__G6_BUILD_COMMIT__="\"$COMMIT\"" --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile="../_ab/$arm/test/g7-coalesce.js"
+          done
+      - uses: actions/upload-artifact@v4
+        with: {name: private-g8-focus-recovery-fix, path: _ab/, if-no-files-found: error}
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/download-artifact@v4
+        with: {name: private-g8-focus-recovery-fix, path: _ab/}
+      - name: Real hover Escape and trusted WebGL context loss and restore
+        shell: bash
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g8-daily-focus-recovery.py _ab _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'g8-focus-recovery-fix-evidence-${{ runner.os }}', path: _evidence/, if-no-files-found: warn}
