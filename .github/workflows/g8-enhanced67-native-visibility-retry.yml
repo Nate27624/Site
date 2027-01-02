@@ -1,0 +1,35 @@
+name: G8 enhanced67 native Windows visibility retry
+on:
+  push:
+    branches: [performance/g8-enhanced67-portal-immutable-warm-return-jan2]
+    paths: ['tools/qualify-g8-enhanced67-win32-portal-native-retry.py', '.github/workflows/g8-enhanced67-native-visibility-retry.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  native:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact candidate artifact
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18445372865/zip" -o stage.zip
+          python -c "import hashlib,pathlib,zipfile; p=pathlib.Path('stage.zip'); assert hashlib.sha256(p.read_bytes()).hexdigest()=='963c8b7e094633687aa91639b93a870c2f3b9f66ceacf4229438d9bc40495a2f'; zipfile.ZipFile(p).extractall('_ab')"
+          python -m pip install -r requirements-dev.txt pyautogui==0.9.54 pyperclip==1.9.0
+          python -m playwright install chromium
+      - name: Real native lifecycle with sequence-ordered bare browser receipts
+        run: python -u tools/qualify-g8-enhanced67-win32-portal-native-retry.py _ab _native
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-enhanced67-native-visibility-retry-win32
+          path: _native/
