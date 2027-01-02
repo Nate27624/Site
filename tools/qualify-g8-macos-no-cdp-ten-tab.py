@@ -53,7 +53,7 @@ def main(root,out):
   import Quartz, AppKit
   session=Quartz.CGSessionCopyCurrentDictionary()
   report["session"]={str(k):str(v) for k,v in dict(session or {}).items() if "Console" in str(k) or "Login" in str(k)};save()
-  need(session and session.get("kCGSessionOnConsoleKey") and session.get("kCGSessionLoginDoneKey"),"NO_INTERACTIVE_DESKTOP: no logged-in console session")
+  need(session and (session.get("kCGSSessionOnConsoleKey") or session.get("kCGSessionOnConsoleKey")) and session.get("kCGSessionLoginDoneKey"),"NO_INTERACTIVE_DESKTOP: no logged-in console session")
   access=getattr(Quartz,"CGPreflightPostEventAccess",None)
   need(access and access(),"NO_NATIVE_INPUT_PERMISSION: Quartz accessibility post-event access unavailable; no TCC changes")
   import pyautogui as gui, pyperclip
