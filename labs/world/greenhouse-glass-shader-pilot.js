@@ -16,6 +16,9 @@ float alphaAt(ivec2 p){if(any(lessThan(p,ivec2(0)))||any(greaterThanEqual(p,ivec
  float f=clamp(uAge/1.2,0.,1.);vec2 d=vec2(-90.,192.),n=vec2(192.,90.)/length(d);
  float a=abs(n.x)*340./281.,b=abs(n.y)*238./196.,c=dot(s-vec2(1190.+460.*f,114.),n);
  float l=(a+b)*.5-c;float coverage=clamp(cdf(l+8.,a,b)-cdf(l-8.,a,b),0.,1.);
+ vec2 start=vec2(1190.+460.*f,114.);float u=dot(s-start,d)/dot(d,d),m=1.8/length(d);
+ if(u < -8./length(d)-m || u > 1.+8./length(d)+m)coverage=0.;
+ else if(u<m||u>1.-m){coverage=0.;for(int y=0;y<12;y++)for(int x=0;x<12;x++){vec2 q=s+(vec2(float(x),float(y))+.5-6.)/12.*vec2(340./281.,238./196.);float v=clamp(dot(q-start,d)/dot(d,d),0.,1.);coverage+=float(length(q-start-v*d)<=8.)/144.;}}
  // Round the literal native source RGBA alpha before linear projection.
  return floor(255.*coverage*texelFetch(uClip,p,0).r*.2*sin(f*3.141592653589793)+.5)/255.;
 }
