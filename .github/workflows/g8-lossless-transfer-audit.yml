@@ -49,4 +49,7 @@ jobs:
           python -u tools/qualify-g8-lossless-transfer.py _audit _evidence
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: lossless-decode-evidence-${{ runner.os }}, path: _evidence/, if-no-files-found: warn}
+        with:
+          name: lossless-decode-evidence-${{ runner.os }}
+          path: _evidence/
+          if-no-files-found: warn
