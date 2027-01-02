@@ -2,7 +2,7 @@ name: G9 original sparse dome active pack builder and source pixel proof
 on:
   push:
     branches: [performance/g9-dome-rib-sparse-pack-proof-jan2]
-    paths: [.github/workflows/g9-dome-rib-sparse-pack.yml]
+    paths: [.github/workflows/g9-dome-rib-sparse-pack.yml, tools/build-g9-dome-rib-sparse-pack.py]
 permissions:
   contents: read
   actions: read
@@ -22,10 +22,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18452263523/zip" -o source.zip
-          python -c "import hashlib,pathlib,zipfile; p=pathlib.Path('source.zip'); assert hashlib.sha256(p.read_bytes()).hexdigest()=='7bafd96bf631edaeb08a8df552390ea90d0d11beec35be8618cc171191df811d'; zipfile.ZipFile(p).extractall('_source')"
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18452588491/zip" -o source.zip
+          python -c "import hashlib,pathlib,zipfile; p=pathlib.Path('source.zip'); assert hashlib.sha256(p.read_bytes()).hexdigest()=='34ad00c224bcc08dd2e22d5c7bdd6848cbf6067959c1f22838ddb0b033e8d49d'; zipfile.ZipFile(p).extractall('_source')"
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18448777535/zip" -o roof.zip
+          python -c "import hashlib,pathlib,zipfile; p=pathlib.Path('roof.zip'); assert hashlib.sha256(p.read_bytes()).hexdigest()=='70136399c3cc85eb553cff51f528822a436d63cab05618608ca5594ec32f95c0'; zipfile.ZipFile(p).extractall('_roof')"
           python -m pip install -r requirements-dev.txt
-          python -u tools/build-g9-dome-rib-sparse-pack.py _source _pack
+          python -u tools/build-g9-dome-rib-sparse-pack.py _source _roof _pack
       - uses: actions/upload-artifact@v4
         with:
           name: g9-dome-rib-sparse-pack
