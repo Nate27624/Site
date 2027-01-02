@@ -171,7 +171,7 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
   if(privateResponsiveProjection){
    const m=privateResponsiveProjection.measurement;
    if(!m?.view||canvas.width!==m.view.width||canvas.height!==m.view.height)throw Error("Private responsive initial backing mismatch");
-   const checked=measurePrivateBootView({w:m.view.w,h:m.view.h,dpr:m.dpr,visual:m.visual});
+   const checked=measurePrivateBootView({w:m.view.w,h:m.view.h,dpr:m.dpr,visual:m.visual,rasterPolicy:m.rasterPolicy??"balanced"});
    if(checked.key!==m.key||JSON.stringify(checked.view)!==JSON.stringify(m.view))throw Error("Private responsive measurement mismatch");
    bootProjectionOwner=preparePrivateBootProjection({map:privateResponsiveProjection.map,atlas:plan,view:checked.view,images,sizes,borrowToken:privateResponsiveProjection.token,hidden,includeMonitor:true,allowLinear:true,rawSkyRuntime:packedSkyEnabled});
    responsiveAtlasOwner=createPrivateResponsiveAtlasOwner({map:privateResponsiveProjection.map,atlas:plan,initialMeasurement:checked,initialPlan:bootProjectionOwner.plan,manifestBytes:privateResponsiveProjection.manifestBytes,fetchBytes:privateResponsiveProjection.fetchBytes,privateRackVariant,privateStudyBooksVariant,privateWorkshopVariant,privateStarBeam,privateTableLightVariant,privateStudyVaultVariant,privateStarProjector,privateGearVariant,privateCabinetDrawers:!!privateCabinetAtlas,privateIvy:!!privateIvyAtlas,privateGlass:!!privateGlassImage,privateStarDial:!!privateStarDialAtlas,privateSakura,privateWestIsle,privateRoofMotion:!!privateRoofAtlas,hidden,maxCommands,
