@@ -149,11 +149,11 @@ def main(root,out):
        for i,w in enumerate(active):
         if w["dish"]["index"]>0:refs[i]={**compare_source(w["layer"],atlas,manifest),**compare_gpu(p,w["layer"],manifest,w["view"])}
       p.mouse.click(*world(p,(1250,393)))
-      va=[step(p,elapsed) for elapsed in (50,50,150,250,400,500,350)]
+      va=[step(p,100) for _ in range(32)]
       vrefs=[]
       if arm=="patch":
-       assert va[-1]["vault"]["signature"]=="1.45" and va[-1]["vault"]["serial"]==1
-       for w in va:
+       assert va[-1]["vault"]["signature"]=="1.45" and va[-1]["vault"]["serial"]==1,[(w["revision"],w["t"],w["vault"]) for w in va]
+       for w in va[::3]:
         if w["vaultLayer"]:vrefs.append(compare_gpu(p,w["vaultLayer"],{"atlasSize":[111,212],"cell":[111,212],"stride":[111,212],"padding":0,"cols":1},w["view"],vault=True))
        assert len(vrefs)>=3 and all(v["independentGPUPass"] for v in vrefs)
       sides[arm]=(idle,active,again,refs,end,va,vrefs)
