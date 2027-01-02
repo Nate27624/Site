@@ -7,7 +7,12 @@ BASE="cfcb112286ee8435ff3f0f6d91c8cd9a873601cb"
 PATCH="4bb7bade7af88d3498892bde5a3195b09ff01337"
 TREES={BASE:"9ab2e6c30d9621dd4b0d13a1a50a6200c0a52164",PATCH:"a802b39fa13fa22c250ee7bf58089c02a325d215"}
 class Quiet(http.server.SimpleHTTPRequestHandler):
+ protocol_version="HTTP/1.1"
  def log_message(self,*a):pass
+class Server(http.server.ThreadingHTTPServer):
+ request_queue_size=128
+ daemon_threads=True
+ allow_reuse_address=True
 OBSERVE=r"""()=>{
  const proto=WebGL2RenderingContext.prototype,states=new WeakMap(),outstanding=new Set();
  const probe=window.__timerApi={extensionRequests:0,extensionAvailable:null,created:0,deleted:0,begun:0,ended:0,availableChecks:0,resultReads:0,disjointReads:0,nested:0,invalidEnd:0,prematureResult:0,finishCalls:0,flushCalls:0,readPixelsCalls:0,peakOutstanding:0,losses:0,restores:0,forceDisjoint:false,injectedDisjoint:0};let active=null;
@@ -46,14 +51,14 @@ def main(root,out,lane):
  out.mkdir();report={"lane":lane,"scope":"Exact full64 hosted software: same CSS/device grid, actual independent GPU elapsed queries, no physical frame presentation or Windows hardware FPS", "proofs":[],"behavior":[],"timing":[],"pass":False}
  def save():
   (out/"report.json").write_text(json.dumps(report,indent=2)+"\n");print("CHECKPOINT",json.dumps(report),flush=True)
- srv=http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(Quiet,directory=str(root)));threading.Thread(target=srv.serve_forever,daemon=True).start()
+ srv=Server(("127.0.0.1",0),functools.partial(Quiet,directory=str(root)));threading.Thread(target=srv.serve_forever,daemon=True).start()
  origin=f"http://127.0.0.1:{srv.server_port}"
  def api(p):return p.evaluate("__timerApiRead()")
  def prof(p):return p.evaluate("__nativeWorldProfile()")
  def boot(b,arm,v,dpr,profile=False,proof=False,measure=False,reduced=False):
   need(not(profile and measure),"external and native timer modes cannot overlap")
   c=b.new_context(viewport=v,device_scale_factor=dpr,reduced_motion="reduce" if reduced else "no-preference")
-  p=c.new_page();errors=[];p.on("pageerror",lambda e:errors.append(str(e)))
+  p=c.new_page();errors=[];p.on("pageerror",lambda e:errors.append(str(e)));p.on("requestfailed",lambda req:errors.append({"url":req.url,"failure":req.failure}))
   p.add_init_script("("+OBSERVE+")()")
   p.add_init_script("""window.__trusted=[];document.addEventListener('click',e=>window.__trusted.push(e.isTrusted),true);localStorage.setItem("personalrealm.workshop-print.v1",JSON.stringify({index:0,start:1798849990000}));""")
   if proof:p.add_init_script("window.__coalesceProofMode=true")
