@@ -1,0 +1,106 @@
+name: G8 actual optional WebGL GPU elapsed and portal preparation qualification
+on:
+  push:
+    branches: [performance/g8-gpu-elapsed-portal-prep-jan2]
+    paths: [.github/workflows/g8-gpu-elapsed-profile.yml, tools/qualify-g8-gpu-elapsed-profile.py, tools/stage-g8-gpu-elapsed-proof.py, tests/g8-gpu-elapsed-profile.mjs]
+permissions: {contents: read, actions: read}
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 84336e8d06983dce2da38550f44fa1951ebb53d1
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: d24a33e1c31292988dbcd41a7b89a7939380c0a2
+          path: patch
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Pin exact full61 geometry and three optional profiling source files
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C base rev-parse HEAD)" = 84336e8d06983dce2da38550f44fa1951ebb53d1
+          test "$(git -C patch rev-parse HEAD)" = d24a33e1c31292988dbcd41a7b89a7939380c0a2
+          test "$(git -C patch rev-parse HEAD~2)" = 84336e8d06983dce2da38550f44fa1951ebb53d1
+          test "$(git -C patch rev-parse HEAD^{tree})" = 43d5a23654a022129ed884313dad374202c1447d
+          diff -u <(printf '%s\n' labs/world/gpu-packed-backend.js labs/world/native-gpu-elapsed-profile.js labs/world/native-packed-sky-regression-normal-entry.js) <(git -C patch diff --name-only HEAD~2 HEAD | sort)
+          (cd base && npm ci --ignore-scripts)
+          (cd patch && npm ci --ignore-scripts && node tests/native-mounted-responsive-runtime-source.mjs)
+          cp harness/tests/g8-gpu-elapsed-profile.mjs patch/tests/
+          (cd patch && node tests/g8-gpu-elapsed-profile.mjs)
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18442981722/zip" -o prior.zip
+          python - <<'PY'
+          import hashlib,pathlib,zipfile,shutil
+          P=pathlib.Path;p=P("prior.zip")
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=="d2c3cf14ae06e7c2e2e41206c4d9fb133e8f5f7700c9bd139bfa135e43ffec70"
+          zipfile.ZipFile(p).extractall("_original")
+          src=P("_original/patch")
+          assert (src/"test/g7-coalesce.html").is_file()
+          for arm in ("base","patch"):shutil.copytree(src,P("_ab")/arm)
+          PY
+          for arm in base patch; do
+            (
+              cd "$arm"
+              COMMIT=$(git rev-parse HEAD);TREE=$(git rev-parse HEAD^{tree})
+              python ../harness/tools/stage-g8-gpu-elapsed-proof.py
+              node_modules/.bin/esbuild labs/world/.g7-coalesce-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__="\"$COMMIT\"" --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile="../_ab/$arm/test/g7-coalesce.js"
+            )
+          done
+          python - <<'PY'
+          import pathlib,hashlib
+          P=pathlib.Path
+          def inv(arm):return {p.relative_to(arm).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in arm.rglob("*") if p.is_file()}
+          a,b=inv(P("_ab/base")),inv(P("_ab/patch"));assert a.keys()==b.keys()
+          assert {p for p in a if a[p]!=b[p]}=={"test/g7-coalesce.js"}
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-g8-gpu-elapsed-portal-prep-ab
+          path: _ab/
+          if-no-files-found: error
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-g8-gpu-elapsed-portal-prep-ab
+          path: _ab/
+      - name: Actual unchanged nonprofile render plus asynchronous extension samples and lifecycle
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g8-gpu-elapsed-profile.py _ab _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-gpu-elapsed-portal-prep-evidence-${{ runner.os }}
+          path: _evidence/
+          if-no-files-found: warn
