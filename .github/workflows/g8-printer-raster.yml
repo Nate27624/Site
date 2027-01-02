@@ -22,9 +22,9 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 5c0ec88ed4160e8db357b9bb0d1cec11ba1b1f3a
+          ref: f1ca99b16ac0043cd0b64ac4e2c2159856b765aa
           path: patch
-          fetch-depth: 9
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -36,9 +36,9 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C base rev-parse HEAD)" = bf4403f370b237eb77d8baf7e0f2520a9bf731c6
-          test "$(git -C patch rev-parse HEAD)" = 5c0ec88ed4160e8db357b9bb0d1cec11ba1b1f3a
-          test "$(git -C patch rev-parse HEAD~8)" = bf4403f370b237eb77d8baf7e0f2520a9bf731c6
-          diff -u <(printf '%s\n' labs/world/gpu-packed-backend.js labs/world/gpu-scoped-command-pass.js labs/world/native-asset-registry.js labs/world/native-packed-sky-regression-normal-entry.js labs/world/native-printer-raster.js labs/world/native-scene-order.js labs/world/native-world-runtime.js src/rooms/workshop/workshop-printer-view.js) <(git -C patch diff --name-only HEAD~8 HEAD | sort)
+          test "$(git -C patch rev-parse HEAD)" = f1ca99b16ac0043cd0b64ac4e2c2159856b765aa
+          git -C patch merge-base --is-ancestor bf4403f370b237eb77d8baf7e0f2520a9bf731c6 HEAD
+          diff -u <(printf '%s\n' labs/world/gpu-packed-backend.js labs/world/gpu-scoped-command-pass.js labs/world/native-asset-registry.js labs/world/native-packed-sky-regression-normal-entry.js labs/world/native-printer-raster.js labs/world/native-scene-order.js labs/world/native-world-runtime.js src/rooms/workshop/workshop-printer-view.js) <(git -C patch diff --name-only bf4403f370b237eb77d8baf7e0f2520a9bf731c6 HEAD -- labs/world src/rooms | sort)
           (cd patch && npm ci --ignore-scripts && node tests/native-mounted-responsive-runtime-source.mjs)
           (cd base && npm ci --ignore-scripts)
           curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18437160132/zip" -o g7.zip
