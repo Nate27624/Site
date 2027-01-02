@@ -246,7 +246,7 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
   if(gl.getError()!==gl.NO_ERROR)throw Error("GPU initialization failed");
   canvas.addEventListener("webglcontextlost",lost);listening=true;
   if(gpuElapsedProfile===true)gpuElapsed=createNativeGpuElapsedProfiler(gl,{hidden,passTiming:gpuElapsedPassTiming===true});
- }catch(e){dispose(true);return {ok:false,reason:String(e),renderer:candidate.renderer,...(bootProjectionOwner?{privateBootProjection:bootProjectionOwner.snapshot()}:{})};}
+ }catch(e){const hiddenAbort=retireBootTexture!==null&&hidden()&&!gl.isContextLost();dispose(!hiddenAbort);return {ok:false,reason:String(e),renderer:candidate.renderer,...(bootProjectionOwner?{privateBootProjection:bootProjectionOwner.snapshot()}:{})};}
  // Shared flat ordered renderer for main framebuffer and the bounded
  // avatar FBO. Preserve all generic sprite/shape/mesh runs and source clips.
  function drawFlat(commands,projection,rects,targetWidth,targetHeight,clear=false,clipEdges=null){
