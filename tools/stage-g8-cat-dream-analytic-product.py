@@ -1,5 +1,5 @@
 """Test-only trusted portal passage witness; not a deployable product."""
-import pathlib
+import pathlib,re,json
 P=pathlib.Path
 p=P("labs/world/native-world-runtime.js");s=p.read_text()
 old="portalWall:now()/1000"
