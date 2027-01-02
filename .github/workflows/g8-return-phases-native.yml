@@ -1,0 +1,81 @@
+name: G8 direct guarded return phase attribution on native desktop browsers
+on:
+  push:
+    branches: [performance/g8-native-return-phases-jan2]
+    paths: [.github/workflows/g8-return-phases-native.yml, tools/stage-g8-return-phases.py, tools/qualify-g8-win32-return-phases.py, tools/qualify-g8-macos-return-phases.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 84336e8d06983dce2da38550f44fa1951ebb53d1
+          path: exact
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact geometry artifact and disposable source-only timing probe
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C exact rev-parse HEAD)" = 84336e8d06983dce2da38550f44fa1951ebb53d1
+          test "$(git -C exact rev-parse HEAD^{tree})" = dd4e1d96c033b7fd7a2c6a0584b1a3024f914ac8
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18442981722/zip" -o integrated.zip
+          python -c "import hashlib,pathlib,zipfile; p=pathlib.Path('integrated.zip'); assert hashlib.sha256(p.read_bytes()).hexdigest()=='d2c3cf14ae06e7c2e2e41206c4d9fb133e8f5f7700c9bd139bfa135e43ffec70'; zipfile.ZipFile(p).extractall('_ab')"
+          python harness/tools/stage-g8-return-phases.py exact
+          (cd exact && npm ci --ignore-scripts && node_modules/.bin/esbuild labs/world/.g8-return-phases-entry.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__='"84336e8d06983dce2da38550f44fa1951ebb53d1"' --define:__G6_BUILD_TREE__='"dd4e1d96c033b7fd7a2c6a0584b1a3024f914ac8"' --outfile=../_ab/patch/test/g7-coalesce.js)
+          sha256sum _ab/patch/test/g7-coalesce.js > _ab/return-probe-bundle.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: g8-native-return-phase-test-stage
+          path: _ab/
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            harness: win32
+          - os: macos-15
+            harness: macos
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: g8-native-return-phase-test-stage
+          path: _ab/
+      - name: Install native input tooling and pinned Playwright Chrome executable
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt pyautogui==0.9.54 pyperclip==1.9.0
+          if [[ "${{ matrix.harness }}" == macos ]]; then python -m pip install pyobjc-framework-Quartz pyobjc-framework-Cocoa; fi
+          python -m playwright install chromium
+      - name: Actual native warm cohort phases, no simulated visibility or browser debugger
+        shell: bash
+        run: python -u tools/qualify-g8-${{ matrix.harness }}-return-phases.py _ab _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-native-return-phases-${{ matrix.harness }}
+          path: _evidence/
+          if-no-files-found: warn
