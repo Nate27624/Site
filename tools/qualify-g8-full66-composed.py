@@ -189,9 +189,20 @@ def main(root,out):
     box=p.locator("#daily-deep-dive .trigger").bounding_box();assert box;p.mouse.move(box["x"]+box["width"]/2,box["y"]+box["height"]/2)
     p.wait_for_function("()=>document.querySelector('#daily-deep-dive').shadowRoot.querySelector('dialog').open",timeout=30000)
     p.keyboard.press("Escape");p.wait_for_function("()=>!document.querySelector('#daily-deep-dive').shadowRoot.querySelector('dialog').open&&!__nativeWorldProfile().authority.inputLocked",timeout=30000)
-    p.evaluate("()=>{const g=document.querySelector('canvas').getContext('webgl2');window.__restore=g.getExtension('WEBGL_lose_context');window.__restore.loseContext();}");p.wait_for_timeout(1000);p.evaluate("()=>window.__restore.restoreContext()")
-    p.wait_for_function("()=>__nativeWorldProfile().authority.inputLocked===false",timeout=90000)
-    real_action(p,(473,34));p.wait_for_function("()=>window.__dishWitness?.active===true",timeout=30000)
+    print("PRE_CONTEXT_PROOF",json.dumps(report["proof"]),flush=True)
+    old=prof(p)["sourceCounters"]["recoveryCount"]
+    try:
+     p.evaluate("()=>{const g=document.querySelector('canvas').getContext('webgl2');const e=g.getExtension('WEBGL_lose_context');if(!e)throw Error('Missing genuine context extension');window.__restore=e;e.loseContext()}")
+     p.wait_for_function("()=>__nativeWorldProfile().authority.status!=='ready'",timeout=30000)
+     p.wait_for_timeout(350);p.evaluate("window.__restore.restoreContext()")
+     p.wait_for_function("n=>__nativeWorldProfile().authority.status==='ready'&&__nativeWorldProfile().sourceCounters.recoveryCount>n",arg=old,timeout=90000)
+     assert prof(p)["sourceCounters"]["dishCels"]["uploads"]==1
+     real_action(p,(473,34));p.wait_for_function("()=>window.__dishWitness?.serial===4",timeout=30000)
+     p.wait_for_function("()=>window.__dishWitness?.active===false",timeout=40000)
+     real_action(p,(1250,393));p.wait_for_function("()=>window.__vaultWitness?.serial===5",timeout=30000)
+     p.wait_for_function("()=>window.__vaultWitness?.signature==='1.45'",timeout=40000)
+    except BaseException:
+     report["contextFailure"]={"profile":prof(p),"error":p.evaluate("window.__NATIVE_ERROR??null"),"dish":p.evaluate("__dishWitness"),"vault":p.evaluate("__vaultWitness")};print("CONTEXT_FAILURE",json.dumps(report["contextFailure"]),flush=True);save();raise
     assert not p.evaluate("window.__NATIVE_ERROR??null");report["behavior"].append({"realTrustedDishTouches":3,"uploads":1,"samples":prof(p)["sourceCounters"]["dishCels"]["samples"],"afterResize":True,"vaultTrusted":4,"contextRestore":True,"rackPrinterPortalTVWiiDaily":True});save()
    finally:c.close()
    c,p=open_arm(b,"patch",{"width":1280,"height":800},1,reduced=True)
