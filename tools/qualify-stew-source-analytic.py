@@ -18,12 +18,12 @@ try:
   function comparison(time,age){
     g.resetTransform();g.clearRect(0,0,77,99);g.setTransform(1,0,0,1,-365,-256);g.save();paintStewReference(g,time,age);g.restore();const a=pixels();
     gpu.paint(time,age);const raw=new Uint8Array(77*99*4);gl.readPixels(0,0,77,99,gl.RGBA,gl.UNSIGNED_BYTE,raw);if(gl.getError()!==gl.NO_ERROR)throw Error('GL draw');
-    const errors=[];let peak=0,over2=0,nonzero=0;
+    const errors=[];let peak=0,over2=0,nonzero=0,worst=[];
     for(let y=0;y<99;y++)for(let x=0;x<77;x++){const i=(y*77+x)*4,j=((98-y)*77+x)*4;
       if(a[i+3]||raw[j+3])nonzero++;
-      for(let k=0;k<4;k++){const exact=k===3?a[i+3]:Math.round(a[i+k]*a[i+3]/255),e=Math.abs(exact-raw[j+k]);errors.push(e);peak=Math.max(peak,e);over2+=e>2;}
+      for(let k=0;k<4;k++){const exact=k===3?a[i+3]:Math.round(a[i+k]*a[i+3]/255),e=Math.abs(exact-raw[j+k]);errors.push(e);if(e>peak){peak=e;worst=[];}if(e===peak&&worst.length<5)worst.push({x:x+365,y:y+256,channel:k,expected:exact,actual:raw[j+k],rgbaA:[...a.slice(i,i+4)],rgbaB:[...raw.slice(j,j+4)]});over2+=e>2;}
     }
-    errors.sort((a,b)=>a-b);return {time,age,peak,p95:errors[Math.floor(.95*errors.length)],over2,nonzero};
+    errors.sort((a,b)=>a-b);return {time,age,peak,p95:errors[Math.floor(.95*errors.length)],over2,nonzero,worst};
   }
   for(const [t,a] of [[0,50],[0,1],[.15,50],[.75,.25],[1.3,1],[2.6,1.95],[4.7,50],[17.12,.8],[28.3,50]])rows.push(comparison(t,a));
   const clock=createStewClock();const rest=clock.pose(0,true);clock.click(0,true);const pressed=clock.pose(0,true);clock.click(0,true);const again=clock.pose(0,true);if(rest.age!==50||pressed.age!==1||pressed.angle!==0||again.age!==50)throw Error('reduced pose');
