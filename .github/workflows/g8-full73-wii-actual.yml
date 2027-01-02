@@ -1,0 +1,70 @@
+name: Full73 trusted Wii footprint and game qualification
+on:
+  push:
+    branches: [performance/g8-full73-wii-actual-oracle-jan2]
+    paths: [.github/workflows/g8-full73-wii-actual.yml, tools/stage-g8-full73-wii-actual.py, tools/qualify-g8-full73-wii-actual.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {path: product, ref: cb4e56c7bf644fc6bd96b082558b78c66900e2fb, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Exact source and assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C product rev-parse HEAD)" = cb4e56c7bf644fc6bd96b082558b78c66900e2fb
+          test "$(git -C product rev-parse HEAD^{tree})" = 154a9e01f50014671cecbfe47d2cde7beaf93c72
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18447892298/zip" -o exact73.zip
+          python - <<'PY'
+          import hashlib,pathlib,shutil,zipfile
+          p=pathlib.Path("exact73.zip");assert hashlib.sha256(p.read_bytes()).hexdigest()=="b7b6de5fd959ff024312877b8e6ee09d73cf2e4142a4be11a9c61d1963e32ef8"
+          with zipfile.ZipFile(p) as z:
+            assert all(not pathlib.Path(n).is_absolute() and ".." not in pathlib.Path(n).parts for n in z.namelist());z.extractall("_exact")
+          patch=pathlib.Path("_exact/patch");assert (patch/"test/lounge-wii-console-hit.bin").exists()
+          shutil.copytree(patch,"_stage")
+          PY
+          cp product/labs/world/art/frozen-c75/world.json _stage/oracle-world.json
+          (cd product && npm ci --ignore-scripts && python ../harness/tools/stage-g8-full73-wii-actual.py && node_modules/.bin/esbuild labs/world/.g8-wii-route-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__='"cb4e56c7bf644fc6bd96b082558b78c66900e2fb"' --define:__G6_BUILD_TREE__='"154a9e01f50014671cecbfe47d2cde7beaf93c72"' --outfile=../_stage/test/g8-wii-actual.js)
+          python - <<'PY'
+          import pathlib
+          P=pathlib.Path
+          P("_stage/test/g8-wii-actual.html").write_text(P("product/labs/world/native-packed-sky-regression-normal.html").read_text().replace("native-packed-sky-regression-normal-entry.js","g8-wii-actual.js"))
+          PY
+      - uses: actions/upload-artifact@v4
+        with: {name: exact-full73-wii-stage, path: _stage/, if-no-files-found: error}
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 26
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/download-artifact@v4
+        with: {name: exact-full73-wii-stage, path: _stage/}
+      - shell: bash
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g8-full73-wii-actual.py _stage _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "g8-full73-wii-${{ runner.os }}", path: _evidence/, if-no-files-found: warn}
