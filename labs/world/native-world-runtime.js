@@ -5,6 +5,7 @@ import {createPrivatePortalOpeningSource,portalOpeningHit} from "./native-portal
 import {compileNativeScene,createNativeScenePlan,nativeSceneRequirements} from "./native-scene-order.js";
 import {createNativeFrameScheduler,createNativeProfiler} from "./native-frame-lifecycle.js";
 import {createNativeEventProfiler} from "./native-event-profiler.js";
+import {createNativeOwnerCpuProfile} from "./native-owner-cpu-profile.js";
 import {NATIVE_ASSET_ALIASES,PROVIDER_ASSETS} from "./native-asset-contract.js";
 import {FULL_NATIVE_EFFECTS,FULL_NATIVE_HOOKS,FULL_NATIVE_PLATES,FULL_NATIVE_INPUT_ORDER,NATIVE_ROUTE_ASSETS} from "./native-world-contract.js";
 const freeze=Object.freeze,own=(o,k)=>Object.hasOwn(o,k);
@@ -103,7 +104,7 @@ export function createNativeWorldRuntime(options){
  require(!privatePuppyRuntime||fixture&&viewAuthority&&typedLoungeGestures&&routes.puppy?.owner==="lab-puppy-room","Private puppy runtime requires original mounted authority");
  require(typeof privatePortalOpening==="boolean"&&(!privatePortalOpening||fixture&&persistentScreenRaster&&typedLoungeGestures&&viewAuthority?.explicitOwnerBarrier===true),"Private portal source requires exact shared screen/view scope");
  require(typeof coalesceVisualCapture==="boolean"&&(!coalesceVisualCapture||fixture&&privatePortalOpening&&privatePuppyRuntime&&persistentScreenRaster&&typedLoungeGestures&&viewAuthority?.explicitOwnerBarrier===true),"Coalesced visual capture requires exact shared native world scope");
- const hidden=()=>doc.hidden;let profiler=null,eventProbe=null;const tabObserver=profile&&typeof tabProfile==="function"?tabProfile:null;let tabDrawNeeded=!!tabObserver;
+ const hidden=()=>doc.hidden;let profiler=null,eventProbe=null;const ownerCpu=profile?createNativeOwnerCpuProfile({owners:Object.keys(rawOwners)}):null;const tabObserver=profile&&typeof tabProfile==="function"?tabProfile:null;let tabDrawNeeded=!!tabObserver;
  const effects=registrations(effectDecl),hooks=registrations(hookDecl);
  let targetsParked=false,status="new",started=false,disposed=false,booting=false,bootEpoch=0,registry=null,assets=null,backend=null,compiled=null,map=null,roomInstances={},frame=null,slotOwners=new Map(),backendGeneration=0,recoveryCount=0,texturePin=null;
  let monitorCandidate=null,independentMonitorActions=0,portalOpeningSource=null,portalOpeningActions=0;
@@ -134,12 +135,12 @@ export function createNativeWorldRuntime(options){
  }
  function capture(c,view,portalFrame=null){
   require(!deferredVisual||deferredVisual.c.revision<=c.revision,"Stale deferred visual capture");deferredVisual=null;visualCaptures++;
-  const ctx=context(c,view),rooms=Object.create(null);
+  const ctx=context(c,view),rooms=Object.create(null),sampleOwner=ownerCpu?.sample(visualCaptures)??false;
   for(const [id,room] of Object.entries(roomInstances)){
-   gate();const measurement=id==="library"?eventProbe?.current("journal"):null,at=measurement?eventProbe.stamp(measurement):null;const snap=room.snapshot(ctx);if(measurement)eventProbe.phase(measurement,"library-snapshot",at);require(snap&&snap.slots&&typeof snap.slots==="object","Missing room snapshot slots "+id);
+   gate();const measurement=id==="library"?eventProbe?.current("journal"):null,at=measurement?eventProbe.stamp(measurement):null;const ownerAt=ownerCpu?.start(sampleOwner),snap=room.snapshot(ctx);ownerCpu?.record("snapshot",id,ownerAt);const validationAt=ownerCpu?.start(sampleOwner);if(measurement)eventProbe.phase(measurement,"library-snapshot",at);require(snap&&snap.slots&&typeof snap.slots==="object","Missing room snapshot slots "+id);
    const owned=slotOwners.get(id)??[];require(sameSet(Object.keys(snap.slots),owned),"Missing/unexpected room painter slot "+id);
    for(const key of owned){const row=snap.slots[key];require(row&&Array.isArray(row.commands)&&(row.commands.length||typeof row.inactive==="string"&&row.inactive),"Unexplained room painter omission "+key);}
-   rooms[id]=plainFrozen(snap);
+   rooms[id]=plainFrozen(snap);ownerCpu?.record("validation",id,validationAt);
   }
   frame=freeze({revision:c.revision,t:c.t,wallMs:c.wallMs,reduced:c.reduced,rooms:freeze(rooms),...(portalOpeningSource?{portalOpening:portalFrame??portalOpeningSource.capture(c)}:{})});if(viewAuthority)capturedView=view;uiDirty=false;
  }
@@ -383,7 +384,8 @@ export function createNativeWorldRuntime(options){
   if(debugInputQueue&&events.length){const drained=[];for(const e of events){gate();const before=hitActions,monitorBefore=independentMonitorActions;processInput(e,c,view);drained.push(freeze({...inputWitness(e),hitActionsBefore:before,hitActionsAfter:hitActions,...(independentMonitorClick?{monitorActionsBefore:monitorBefore,monitorActionsAfter:independentMonitorActions}:{})}));}lastDrained=freeze(drained);lastDrainedRevision=revision;}
   else for(const e of events){gate();processInput(e,c,view);}
   const ctx=context(c,view);
-  if(!eventProbe){for(const room of Object.values(roomInstances)){gate();room.advance(ctx);}}else for(const [id,room] of Object.entries(roomInstances)){gate();const measurement=id==="library"?eventProbe.current("journal"):null,at=measurement?eventProbe.stamp(measurement):null;room.advance(ctx);if(measurement)eventProbe.phase(measurement,"library-advance",at);}
+  const sampleAdvance=ownerCpu?.sample(revision)??false;
+  if(!eventProbe&&!sampleAdvance){for(const room of Object.values(roomInstances)){gate();room.advance(ctx);}}else for(const [id,room] of Object.entries(roomInstances)){gate();const measurement=id==="library"?eventProbe?.current("journal"):null,at=measurement?eventProbe.stamp(measurement):null,ownerAt=ownerCpu?.start(sampleAdvance);room.advance(ctx);ownerCpu?.record("advance",id,ownerAt);if(measurement)eventProbe.phase(measurement,"library-advance",at);}
   updateCount++;
   // Input/event edges and ownership/reduced-motion changes retain immediate
   // capture. Pure fixed-step progression updates every controller but only
@@ -396,10 +398,10 @@ export function createNativeWorldRuntime(options){
   }else{if(deferredVisual)coalescedVisualSteps++;capture(c,view);}
  }
  function submitCaptured(view,{pendingView=false}={}){
-  const eventTokens=eventProbe?.capture(),composeAt=eventTokens?.length?eventProbe.stamp():null,out=compiled.compose(frame,view,{commands,trace:debugTrace?trace:null});
+  const sampleSubmit=ownerCpu?.sample(submitted+1)??false,ownerAt=ownerCpu?.start(sampleSubmit),eventTokens=eventProbe?.capture(),composeAt=eventTokens?.length?eventProbe.stamp():null,out=compiled.compose(frame,view,{commands,trace:debugTrace?trace:null});ownerCpu?.record("compose","scene",ownerAt);
   if(eventTokens)for(const token of eventTokens)eventProbe.phase(token,"compose",composeAt);
   require(out&&Array.isArray(out.commands)&&out.commands.length<=assembly.maxCommands,"Invalid native compositor output");
-  gate();const drawAt=eventTokens?.length?eventProbe.stamp():null;require(backend.draw(out.commands,view.projection,view.rects,...(portalOpeningSource?[frame.portalOpening]:[]))===true,"Native GPU submission rejected");
+  gate();const drawAt=eventTokens?.length?eventProbe.stamp():null,ownerDrawAt=ownerCpu?.start(sampleSubmit);require(backend.draw(out.commands,view.projection,view.rects,...(portalOpeningSource?[frame.portalOpening]:[]))===true,"Native GPU submission rejected");ownerCpu?.record("submit","scene",ownerDrawAt);
   if(eventTokens)for(const token of eventTokens)eventProbe.phase(token,"gpu-submit",drawAt);
   if(viewAuthority&&(pendingView||status==="first-frame"))require(viewAuthority.guardFullDraw(backend,view)===true,"New authoritative full GPU draw guard failed");
   submitted++;ui?.afterSubmit(frame,{currentPointer:!pendingView&&!viewUiSuspended&&queue.length===0&&!uiDirty});if(viewAuthority&&(pendingView||status==="first-frame"))require(!uiDirty&&backend&&["ready","first-frame"].includes(status),"UI changed authoritative frame during guarded presentation");profiler?.submitted();if(eventTokens&&!pendingView&&status==="ready")eventProbe.submit(eventTokens,frame.revision);
@@ -632,6 +634,6 @@ export function createNativeWorldRuntime(options){
  }
  function invalidateView(){if(viewAuthority)return requestDesiredView();if(status!=="ready"||hidden())return false;eventProbe?.cancelAll();ui?.park();viewDirty=true;scheduler.wake();return true;}
  function dispose(){if(disposed)return;disposed=true;bootEpoch++;status="disposed";doc.removeEventListener("visibilitychange",visibility);clearRuntime();readyReject(Error("Native runtime disposed"));}
- const api=freeze({start,handlePointer,...(tabObserver?{tabDiagnosticSnapshot}:{}),...(inputIngress?{inputIngress}:{}),observeInput:(category,event)=>profiler?.recordInput(category,event)??false,invalidateView,restoreContext,dispose,snapshot:()=>freeze({status,failure,mode:assembly.mode,fullWorld:assembly.fullWorld,releaseQualified:false,revision,updateCount,submitted,hitActions,...(coalesceVisualCapture?{visualCaptures,coalescedVisualSteps,pendingVisualCapture:!!deferredVisual}:{}),...(portalOpeningSource?{portalOpeningActions,portalOpening:portalOpeningSource.snapshot()}:{}),...(independentMonitorClick?{independentMonitorActions}:{}),rejectedInput,bootCount,recoveryCount,queuedInput:queue.length,...(debugInputQueue?{inputQueueWitness:freeze({validatedSerial:diagnosticSerial,pending:freeze(queue.map(inputWitness)),lastDrained,lastDrainedRevision})}:{}),...(viewAuthority?{viewAuthority:freeze({committed:committedView,blocked:viewBlocked,inputLocked:viewInputLocked,deferred:viewDeferred,readinessEpoch,readinessAccepted,readinessRejected,ingressEpoch,ingressBoundary,ingressAccepted,ingressRejected,uiSuspended:viewUiSuspended,serial:viewSerial,rendererHeld:status==="renderer-held",mediaInvalidated:mediaViewInvalidated,mediaRecaptures:mediaViewRecaptures,generation:viewOwner?.snapshot()??null,retirementError:viewRetirementError})}:{}),scheduler:scheduler.snapshot(),profiler:profiler?.snapshot()??null,...(eventProbe?{eventProfile:eventProbe.snapshot()}:{}),...(profiler||debugTrace?{assetRegistry:assets?.snapshot?.()??null}:{}),trace:debugTrace?trace.map(r=>({...r})):null})});
+ const api=freeze({start,handlePointer,...(tabObserver?{tabDiagnosticSnapshot}:{}),...(inputIngress?{inputIngress}:{}),observeInput:(category,event)=>profiler?.recordInput(category,event)??false,invalidateView,restoreContext,dispose,snapshot:()=>freeze({status,failure,mode:assembly.mode,fullWorld:assembly.fullWorld,releaseQualified:false,revision,updateCount,submitted,hitActions,...(coalesceVisualCapture?{visualCaptures,coalescedVisualSteps,pendingVisualCapture:!!deferredVisual}:{}),...(portalOpeningSource?{portalOpeningActions,portalOpening:portalOpeningSource.snapshot()}:{}),...(independentMonitorClick?{independentMonitorActions}:{}),rejectedInput,bootCount,recoveryCount,queuedInput:queue.length,...(debugInputQueue?{inputQueueWitness:freeze({validatedSerial:diagnosticSerial,pending:freeze(queue.map(inputWitness)),lastDrained,lastDrainedRevision})}:{}),...(viewAuthority?{viewAuthority:freeze({committed:committedView,blocked:viewBlocked,inputLocked:viewInputLocked,deferred:viewDeferred,readinessEpoch,readinessAccepted,readinessRejected,ingressEpoch,ingressBoundary,ingressAccepted,ingressRejected,uiSuspended:viewUiSuspended,serial:viewSerial,rendererHeld:status==="renderer-held",mediaInvalidated:mediaViewInvalidated,mediaRecaptures:mediaViewRecaptures,generation:viewOwner?.snapshot()??null,retirementError:viewRetirementError})}:{}),scheduler:scheduler.snapshot(),profiler:profiler?.snapshot()??null,...(ownerCpu?{ownerCpu:ownerCpu.snapshot()}:{}),...(eventProbe?{eventProfile:eventProbe.snapshot()}:{}),...(profiler||debugTrace?{assetRegistry:assets?.snapshot?.()??null}:{}),trace:debugTrace?trace.map(r=>({...r})):null})});
  return api;
 }
