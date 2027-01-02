@@ -1,0 +1,43 @@
+name: Original observatory rail retained parts source proof
+on:
+  push:
+    branches: [performance/g8-observatory-rail-parts-jan2]
+    paths: [.github/workflows/g8-observatory-rail-parts.yml, tools/prove-g8-observatory-rail-parts.py]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      REALM_RELEASE_PRESENTATION: native-static
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          path: native
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r native/requirements-dev.txt
+          (cd native && npm ci --ignore-scripts && python tools/build_site.py --output candidate-site)
+          python -c "import pathlib,hashlib; p=pathlib.Path('native/candidate-site'); a=list(p.rglob('*66848c480d9c*')); assert any(x.is_file() and hashlib.sha256(x.read_bytes()).hexdigest()=='0401ca1f30390f5bb2726618bea477d0721f99324eb4b4c9ee97f50a15864c4d' for x in a)"
+          git -C native grep -n 'realm-dome-twinkle' -- ':!package-lock.json' || true
+          python -u harness/tools/prove-g8-observatory-rail-parts.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-observatory-rail-retained-parts
+          path: _railparts/
+          if-no-files-found: warn
