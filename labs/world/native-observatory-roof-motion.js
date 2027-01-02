@@ -3,6 +3,7 @@
 // authored source planes overlap. No independent clock/loop or upload.
 import {createNativeScenePlan} from "./native-scene-order.js";
 import {SAKURA_SUFFIX,SAKURA_CLEAN,reverseSakuraMap} from "./native-sakura-isle-room.js";
+import {OUTER_SUFFIX,reverseOuterMap} from "./native-original-west-isle.js";
 import {DIAL_SUFFIX,reverseStarDialMap} from "./native-star-dial-room.js";
 import {createSceneProgram} from "../../src/engine/render/scene-v2/gpu-backend.js";
 const F=Object.freeze,need=(v,m)=>{if(!v)throw Error("Observatory roof: "+m);},eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -19,10 +20,10 @@ export function reverseRoofMap(map){
  need(eq(map.observatoryRoofMotion,metadata())&&eq(map.boxes[ROOF_ID],ROOF_CROP),"exact selected roof metadata");
  const m=structuredClone(map),slots=m.painterBands.base,n=slots.findIndex(c=>c.effect===ROOF_ID);
  need(n>=0&&slots[n+1]?.plate==="base-consolidated-0"&&slots.filter(c=>c.effect===ROOF_ID).length===1&&eq(m.effectSources.at(-1),effectRow()),"original merged roof painter boundary");
- slots.splice(n,1);m.effectSources.pop();delete m.observatoryRoofMotion;delete m.boxes[ROOF_ID];reverseStarDialMap(reverseSakuraMap(m));return m;
+ slots.splice(n,1);m.effectSources.pop();delete m.observatoryRoofMotion;delete m.boxes[ROOF_ID];reverseStarDialMap(reverseSakuraMap(m.westIsleMotion?reverseOuterMap(m):m));return m;
 }
 export function makeRoofMap(base){
- reverseStarDialMap(reverseSakuraMap(base));need(base.sakuraMotion?.cleanPlateSha256===SAKURA_CLEAN&&!base.observatoryRoofMotion&&!base.boxes[ROOF_ID]&&ROOT_ROWS.every(r=>eq(base.captureMembers.find(x=>x.id===r.id),r)),"exact original frozen dome and rail registration");
+ reverseStarDialMap(reverseSakuraMap(base.westIsleMotion?reverseOuterMap(base):base));need(base.sakuraMotion?.cleanPlateSha256===SAKURA_CLEAN&&!base.observatoryRoofMotion&&!base.boxes[ROOF_ID]&&ROOT_ROWS.every(r=>eq(base.captureMembers.find(x=>x.id===r.id),r)),"exact original frozen dome and rail registration");
  const m=structuredClone(base),slots=m.painterBands.base,n=slots.findIndex(c=>c.plate==="base-consolidated-0");need(n>=0,"exact base group");slots.splice(n,0,{effect:ROOF_ID});m.boxes[ROOF_ID]=[...ROOF_CROP];m.observatoryRoofMotion=metadata();m.effectSources.push(effectRow());need(eq(reverseRoofMap(m),base),"only original roof source edits");return deep(m);
 }
 export function domeEase(time){
@@ -34,7 +35,7 @@ export function domeEase(time){
 const admission=new WeakSet();
 export const ownsRoof=(c,revision,t,reduced)=>admission.has(c)&&c.revision===revision&&c.state.time===t&&c.state.reduced===reduced&&Object.isFrozen(c.state);
 export function extendRoofAssembly(base,map){
- need(base.fixture.id.endsWith(DIAL_SUFFIX+SAKURA_SUFFIX)&&!base.effects[ROOF_ID],"exact original dial predecessor");reverseRoofMap(map);
+ need((base.fixture.id.endsWith(DIAL_SUFFIX+SAKURA_SUFFIX)||base.fixture.id.endsWith(DIAL_SUFFIX+SAKURA_SUFFIX+OUTER_SUFFIX))&&!base.effects[ROOF_ID],"exact original dial predecessor");reverseRoofMap(map);
  const selected=new Set([...base.fixture.slotKeys,ROOF_SLOT]),keys=createNativeScenePlan(map).filter(s=>selected.has(s.key)).map(s=>s.key),n=keys.indexOf(ROOF_SLOT);need(n>=0&&keys[n+1]==="plate:base-consolidated-0","exact original base order");
  const owner=F({create({slotKeys}){need(eq(slotKeys[ROOF_ID],[ROOF_SLOT]),"one retained roof boundary");let clock=null,time=0,closed=false;
  function advance({clock:c}){need(!closed&&c.visible&&(!clock||c.revision>clock.revision),"shared current clock");time=c.reduced?0:time+(clock&&!clock.reduced?c.t-clock.t:clock?0:c.t);clock=c;}
