@@ -64,7 +64,7 @@ export function createPrivateResponsiveAtlasOwner({map,atlas,initialMeasurement,
   token.promise=(async()=>{
    let stage=null;
    try{
-    gate();const acquire=await createVerifiedPlateAcquirer({manifestBytes:manifest,fetchBytes,privateRackVariant,privateStudyBooksVariant,privateWorkshopVariant,privateStarBeam,privateTableLightVariant,privateStudyVaultVariant,privateStarProjector,privateGearVariant,privateStarDial,privateSakura,hidden:()=>hidden()||closed||invalid||controller.signal.aborted});
+    gate();const acquire=await createVerifiedPlateAcquirer({manifestBytes:manifest,fetchBytes,privateRackVariant,privateStudyBooksVariant,privateWorkshopVariant,privateStarBeam,privateTableLightVariant,privateStudyVaultVariant,privateStarProjector,privateGearVariant,privateIvy,privateStarDial,privateSakura,hidden:()=>hidden()||closed||invalid||controller.signal.aborted});
     gate();stage=await prepareStaticPlateGeneration(next,{acquire,gate,signal:controller.signal});gate();
     validatePreparedStaticPlateGeneration(stage,next);const opaque=F({});stageOwner={opaque,plan,stage,controller,signal,cancel};stage=null;return opaque;
    }finally{stage?.dispose();if(stageOwner?.controller!==controller)signal?.removeEventListener("abort",cancel);if(inFlight===token)inFlight=null;}

@@ -1,25 +1,26 @@
 // Original hanging fern: authored angle sweep captured from the pinned browser.
-// GPU-resident local table replacement excludes the separately drawn later gear.
+// A sealed selected table removes only ivy source support; one transparent GPU cel follows it before the separate gear.
 import {createSceneProgram} from "../../src/engine/render/scene-v2/gpu-backend.js";
 import {createNativeScenePlan} from "./native-scene-order.js";
 import {isCabinetDrawerMap} from "./native-cabinet-drawers.js";
 import {GEAR_CAP,GEAR_SUFFIX,GEAR_PLATE_ROW} from "./native-original-lab-gear.js";
 const F=Object.freeze,need=(v,m)=>{if(!v)throw Error("Original ivy: "+m);},eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 export const IVY_ID="lab-ivy",IVY_KEY="effect:"+IVY_ID,IVY_CAP="native-original-workshop-ivy",IVY_SUFFIX="-workshop-ivy";
-export const IVY_ASSET=F({destination:"test/workshop-ivy/ivy-cels.webp",bytes:541122,sha256:"59f7a06c44fac8cb6128a290eba5d8e597732210c9afe017177284fc8f939c47",dimensions:F([564,1032])});
+export const IVY_ASSET=F({destination:"test/workshop-ivy-direct/ivy-direct-cels.webp",bytes:675286,sha256:"42e01496b57a7e658fc050133df67202a5223f8627576746162375c2868c7eaa",dimensions:F([564,1032])});
+export const IVY_DIRECT_PLATE_ROW=F({destination:"test/workshop-ivy-direct/table-consolidated-2.webp",bytes:562648,sha256:"ec0e8deedfca6408496fd86e6f98195196cbbe1a16ac89c6aa89695eb421b262",decodedSha256:"22dc84d7fd44561cd5938484741dd2dbfdb46fb07d923fb3f76df1a1f4fd8772",dimensions:F([1793,957]),parentSHA256:"09afbf3a6dc43fba88d803d65e6de5e3efa4a0df9e99196bae5de0cd710e6430",sourceChangedPixels:1984,sourceSupportPixels:2392,reducedAdditionalSupportPixels:3,outsideChangedPixels:0});
 export const IVY_HIT=F({destination:"test/workshop-ivy/ivy-hit.bin",bytes:27048,sha256:"328627bf13e11f0eb2305f32c6ef38acfd3c26e5cbb6eb28927376e99c9b567b"});
-export const IVY_SOURCE=F({box:F([1077,580,26,57]),crop:F([1075.3333333333333,579,28.666666666666668,54.666666666666664]),plateCrop:F([1496,729,1539,811]),deviceCrop:F([1655,948,1698,1030]),selectedGearSHA256:"09afbf3a6dc43fba88d803d65e6de5e3efa4a0df9e99196bae5de0cd710e6430",angleMin:-0.052773257950318994,angleMax:0.08405540113773603,count:138,cell:F([43,82]),stride:F([47,86]),padding:2,cols:12,hitFrameBytes:196});
+export const IVY_SOURCE=F({box:F([1077,580,26,57]),crop:F([1075.3333333333333,579,28.666666666666668,54.666666666666664]),plateCrop:F([1496,729,1539,811]),deviceCrop:F([1655,948,1698,1030]),selectedGearSHA256:"09afbf3a6dc43fba88d803d65e6de5e3efa4a0df9e99196bae5de0cd710e6430",angleMin:-0.052773257950318994,angleMax:0.08405540113773603,count:138,reducedIndex:138,reducedCellSHA256:"5bc254df353954914b98c229757d723d7f67ffea94f134fad46f10b10d5d0ce7",reducedSourceRGBA256:"a801f44feec21d0739200d3cf7d522251bb4a06b870fb8a2d4d76c7470283209",cell:F([43,82]),stride:F([47,86]),padding:2,cols:12,hitFrameBytes:196});
 const admitted=new WeakSet();
 export function withIvyMap(map){
- need(isCabinetDrawerMap(map)&&!map.labIvyMotion&&!map.labGearMotion&&GEAR_PLATE_ROW.sha256===IVY_SOURCE.selectedGearSHA256&&map.layers.some(r=>eq(r,["table-consolidated-2",159,219,1952,1176])),"exact cabinet/selected gear predecessor");
+ need(isCabinetDrawerMap(map)&&!map.labIvyMotion&&!map.labGearMotion&&GEAR_PLATE_ROW.sha256===IVY_SOURCE.selectedGearSHA256&&IVY_DIRECT_PLATE_ROW.parentSHA256===GEAR_PLATE_ROW.sha256&&IVY_DIRECT_PLATE_ROW.sourceChangedPixels===1984&&IVY_DIRECT_PLATE_ROW.sourceSupportPixels===2392&&IVY_DIRECT_PLATE_ROW.reducedAdditionalSupportPixels===3&&IVY_DIRECT_PLATE_ROW.outsideChangedPixels===0&&map.layers.some(r=>eq(r,["table-consolidated-2",159,219,1952,1176])),"exact cabinet/selected gear predecessor");
  need(eq(map.captureMembers.find(x=>x.id==="layered-lab-ivy"),{id:"layered-lab-ivy",z:1040,order:157,originalBand:"table",capture:"table-4"})&&eq(map.captureMembers.find(x=>x.id==="layered-lab-gear"),{id:"layered-lab-gear",z:1050,order:158,originalBand:"table",capture:"table-4"}),"exact original ivy then gear source order");
- return F({...map,labIvyMotion:IVY_ASSET.sha256});
+ return F({...map,labIvyMotion:F({atlasSHA256:IVY_ASSET.sha256,selectedPlateSHA256:IVY_DIRECT_PLATE_ROW.sha256,parentGearSHA256:IVY_DIRECT_PLATE_ROW.parentSHA256,sourceChangedPixels:1984,outsideChangedPixels:0})});
 }
-export const isIvyMap=map=>map?.labIvyMotion===IVY_ASSET.sha256;
+export const isIvyMap=map=>eq(map?.labIvyMotion,{atlasSHA256:IVY_ASSET.sha256,selectedPlateSHA256:IVY_DIRECT_PLATE_ROW.sha256,parentGearSHA256:IVY_DIRECT_PLATE_ROW.parentSHA256,sourceChangedPixels:1984,outsideChangedPixels:0});
 export function reverseIvyMap(map){need(isIvyMap(map),"exact source marker");const c=structuredClone(map);delete c.labIvyMotion;need(eq(withIvyMap(c),map),"only exact ivy source marker");return c;}
 export function ivyAngle(t,age){need(Number.isFinite(t)&&Number.isFinite(age)&&age>=0,"finite shared source clock");return .017*Math.sin(t*.8)+.09*Math.sin(age*5)*Math.exp(-age);}
 export function ivyIndex(angle){need(Number.isFinite(angle),"finite source angle");return Math.max(0,Math.min(IVY_SOURCE.count-1,Math.round((angle-IVY_SOURCE.angleMin)/(IVY_SOURCE.angleMax-IVY_SOURCE.angleMin)*(IVY_SOURCE.count-1))));}
-export function ownsIvyCel(c,rev,t,reduced){return admitted.has(c)&&c.revision===rev&&c.state.t===t&&c.state.reduced===reduced&&!reduced&&Number.isInteger(c.state.index)&&c.state.index>=0&&c.state.index<IVY_SOURCE.count;}
+export function ownsIvyCel(c,rev,t,reduced){return admitted.has(c)&&c.revision===rev&&c.state.t===t&&c.state.reduced===reduced&&Number.isInteger(c.state.index)&&(reduced?c.state.index===IVY_SOURCE.reducedIndex:c.state.index>=0&&c.state.index<IVY_SOURCE.count);}
 function hitBit(bytes,i,x,y){const j=y*27+x;return !!(bytes[i*IVY_SOURCE.hitFrameBytes+(j>>3)]&(1<<(j&7)));}
 function blockedByPlanter(planter,p){const [x,y]=p,u=Math.floor(x-1074),v=Math.floor(y-606);if(x<1074||x>1123||y<606||y>662)return false;for(let yy=Math.max(0,v-3);yy<Math.min(56,v+4);yy++)for(let xx=Math.max(0,u-3);xx<Math.min(49,u+4);xx++)if(planter[yy*49+xx]>20)return true;return false;}
 export function extendNativeIvyAssembly(base,map){
@@ -31,10 +32,10 @@ export function extendNativeIvyAssembly(base,map){
   const hits=assets.bytes("ivyHit"),planter=assets.bytes("gearPlanterAlpha");need(hits instanceof Uint8Array&&hits.length===IVY_HIT.bytes&&planter instanceof Uint8Array&&planter.length===2744,"exact native hit bytes");
   let clock=null,t=0,at=-100,serial=0,index=ivyIndex(0),reduced=false,parked=false,closed=false;
   function nextTime(c){return t+(!clock?c.reduced?0:c.t:!c.reduced&&!reduced?Math.max(0,c.t-clock.t):0);}
-  function advance({clock:c}){need(!closed&&c.visible&&(!clock||c.revision>clock.revision&&c.t>=clock.t),"shared visible source clock");t=nextTime(c);clock=c;reduced=c.reduced;parked=false;if(reduced)at=-100;index=ivyIndex(reduced?0:ivyAngle(t,Math.max(0,t-at)));}
+  function advance({clock:c}){need(!closed&&c.visible&&(!clock||c.revision>clock.revision&&c.t>=clock.t),"shared visible source clock");t=nextTime(c);clock=c;reduced=c.reduced;parked=false;if(reduced)at=-100;index=reduced?IVY_SOURCE.reducedIndex:ivyIndex(ivyAngle(t,Math.max(0,t-at)));}
   function hit(route,p,ctx){if(closed||parked||route!==IVY_ID||ctx.clock.reduced||!p?.point)return null;const point=p.point,[x,y,w,h]=IVY_SOURCE.box,u=point[0]-x,v=point[1]-y;if(u<0||u>w||v<0||v>h||blockedByPlanter(planter,point))return null;return hitBit(hits,index,Math.floor(u),Math.floor(v))?IVY_ID:null;}
   function activate(route,id,p,ctx){if(ctx.clock.reduced||hit(route,p,ctx)!==id||id!==IVY_ID)return false;at=nextTime(ctx.clock);serial++;return true;}
-  function snapshot(ctx){need(clock?.revision===ctx.clock.revision,"same original frame");const age=Math.max(0,t-at),angle=reduced?0:ivyAngle(t,age);index=ivyIndex(angle);const state=F({revision:clock.revision,t:clock.t,reduced,serial,age,angle,index});if(reduced)return F({state,slots:F({[IVY_KEY]:F({commands:F([]),inactive:"exact stable original reduced ivy"})})});const c=F({kind:IVY_CAP,key:IVY_ID,revision:clock.revision,state});admitted.add(c);return F({state,slots:F({[IVY_KEY]:F({commands:F([c])})})});}
+  function snapshot(ctx){need(clock?.revision===ctx.clock.revision,"same original frame");const age=Math.max(0,t-at),angle=reduced?0:ivyAngle(t,age);index=reduced?IVY_SOURCE.reducedIndex:ivyIndex(angle);const state=F({revision:clock.revision,t:clock.t,reduced,serial,age,angle,index});const c=F({kind:IVY_CAP,key:IVY_ID,revision:clock.revision,state});admitted.add(c);return F({state,slots:F({[IVY_KEY]:F({commands:F([c])})})});}
   return F({initialize:advance,advance,hit,activate,snapshot,wantsFrame:()=>!closed&&!parked&&!reduced,parkTransientEffects(){parked=true;},dispose(){closed=true;clock=null;}});
  }});
  const input=F(["worldMap","ivyCels","ivyHit","gearPlanterAlpha"]),fixture=F({...base.fixture,id:base.fixture.id+IVY_SUFFIX,effects:F([...base.fixture.effects,IVY_ID]),routes:F(routes),slotKeys:F(keys),excludedSlotKeys:F(base.fixture.excludedSlotKeys.filter(k=>k!==IVY_KEY)),inputKeys:F([...base.fixture.inputKeys,"ivyCels","ivyHit"])});

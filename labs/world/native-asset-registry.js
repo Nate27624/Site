@@ -1,4 +1,4 @@
-import {IVY_CAP,IVY_ASSET,IVY_HIT,IVY_SUFFIX,withIvyMap} from "./native-workshop-ivy.js";
+import {IVY_CAP,IVY_ASSET,IVY_HIT,IVY_DIRECT_PLATE_ROW,IVY_SUFFIX,withIvyMap} from "./native-workshop-ivy.js";
 import {GEAR_CAP,GEAR_SUFFIX,GEAR_ASSETS,GEAR_MAP_ROW,GEAR_PLATE_ROW,verifyGearMapPair,makeRuntimeGearMap} from "./native-original-lab-gear.js";
 import {DISH_CAP,DISH_ASSET} from "./native-original-dish-cels.js";
 import {VAULT_CAP,VAULT_PARENT} from "./native-study-vault-room.js";
@@ -210,12 +210,12 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
    // put bytes verified under one URL/hash into another URL's cache key.
    const rackMapRow=freeze({destination:"test/rack-variant/world.json",bytes:131934,sha256:"47f0def69892a18a932815cbc95a3f87143fb358b96663e7fad74ce8a80bb879"});
    const rackPlateRow=freeze({destination:"test/rack-variant/table-consolidated-2.webp",bytes:594260,sha256:"2249e092ca03b3de40c211508702c6f277846f5b69393fd2e7d59d6d130fa46c",dimensions:freeze([1793,957])});
-   const finalPlateRow=privateGearVariant?GEAR_PLATE_ROW:privateTableLightVariant?COFFEE_COMPOSED_TABLE_PLATE_ROW:privateStudyBooksVariant?COMPOSED_TABLE_PLATE_ROW:rackPlateRow;
+   const finalPlateRow=privateIvy?IVY_DIRECT_PLATE_ROW:privateGearVariant?GEAR_PLATE_ROW:privateTableLightVariant?COFFEE_COMPOSED_TABLE_PLATE_ROW:privateStudyBooksVariant?COMPOSED_TABLE_PLATE_ROW:rackPlateRow;
    const finalMapRow=privateTableLightVariant?COFFEE_COMPOSED_TABLE_MAP_ROW:COMPOSED_TABLE_MAP_ROW;
    if(privateRackVariant){
     const mapRow=rows.get("test/world.json"),tableRow=rows.get("test/table-consolidated-2.webp");
     fail(mapRow?.sha256==="2e0d8ef969e028270e086a205462d98bf7541941ad2d9bb51c793958a4786aa0"&&tableRow?.sha256==="7ce457cd2820383513842c34cdf34fd3faf6e18e0c05f60f4d81394563efd425"&&tableRow.dimensions?.[0]===1793&&tableRow.dimensions?.[1]===957,"Exact canonical rack predecessors");
-    if(privateSelectedRackPlate){fail(plan.inputKeys.includes("table-consolidated-2")&&plan.inputKeys.includes("worldMap")&&Number.isSafeInteger(tableRow.bytes),"Exact selected clean source inputs");selectedRackSource=freeze({skippedPredecessorBytes:tableRow.bytes,skippedIntermediateBytes:privateStudyBooksVariant?rackPlateRow.bytes:0,skippedIndependentComposedBytes:privateTableLightVariant?COMPOSED_TABLE_PLATE_ROW.bytes:0,selectedBytes:finalPlateRow.bytes,selectedSHA256:finalPlateRow.sha256,selectedPath:finalPlateRow.destination});}
+    if(privateSelectedRackPlate){fail(plan.inputKeys.includes("table-consolidated-2")&&plan.inputKeys.includes("worldMap")&&Number.isSafeInteger(tableRow.bytes),"Exact selected clean source inputs");selectedRackSource=freeze({skippedPredecessorBytes:tableRow.bytes,skippedIntermediateBytes:privateStudyBooksVariant?rackPlateRow.bytes:0,skippedIndependentComposedBytes:privateTableLightVariant?COMPOSED_TABLE_PLATE_ROW.bytes:0,skippedGearPredecessorBytes:privateIvy?GEAR_PLATE_ROW.bytes:0,selectedBytes:finalPlateRow.bytes,selectedSHA256:finalPlateRow.sha256,selectedPath:finalPlateRow.destination});}
    }
    let dialRow=null;if(privateStarDial){const row=rows.get("test/house-consolidated-1.webp");fail(row?.sha256===DIAL_PARENT&&row.dimensions?.[0]===1156&&row.dimensions?.[1]===817&&!rows.has(DIAL_ASSET.destination)&&plan.inputKeys.includes("starDialAtlas"),"Exact canonical dial predecessor and atlas");dialRow=DIAL_CLEAN;rows.set(DIAL_ASSET.destination,DIAL_ASSET);}
    let beamRow=null;if(privateStarBeam){const row=rows.get("test/house-3.webp");fail(row?.sha256==="86e9c2f7e845f7bc9c631dcdca47fa2d7f78b7e475ce9dedd2b28f8f681033b7"&&row.bytes===176978&&Array.isArray(row.dimensions)&&row.dimensions.length===2,"Exact original beam predecessor");beamRow=freeze({...row,...(privateStarProjector?{destination:PROJECTOR_DEST,bytes:PROJECTOR_BYTES,sha256:PROJECTOR_CLEAN}:{destination:"test/beam-variant/house-3.webp",bytes:164296,sha256:"e1afd64cb00001709b7a9ff307a1b4fb0b26aa63bc3197a7d6896dfc9fad4aed"})});}
