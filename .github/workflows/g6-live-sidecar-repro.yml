@@ -1,0 +1,37 @@
+name: Reproduce real published G6 HTTP sidecar failure
+on:
+  push:
+    branches: [performance/g7-sidecar-http-admission-jan1]
+    paths: [.github/workflows/g6-live-sidecar-repro.yml]
+permissions:
+  contents: read
+jobs:
+  actual:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Actual browser fetch with native HTTP content decoding
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u - <<'PY'
+          import json,hashlib
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as pw:
+            b=pw.chromium.launch(headless=True)
+            p=b.new_page()
+            p.goto("https://nate27624.github.io/Site/g6/test/native-packed-sky-regression-normal.html?profile=1",wait_until="domcontentloaded")
+            result=p.evaluate("""async()=>{let u=new URL("./private/packed-yuv-sky-rowdelta.zlib",location.href);let r=await fetch(u,{cache:'force-cache',credentials:'same-origin',redirect:'error'});let a=await r.arrayBuffer(),h=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',a)),x=>x.toString(16).padStart(2,'0')).join('');return {status:r.status,encoding:r.headers.get('content-encoding'),declared:r.headers.get('content-length'),decodedBytes:a.byteLength,sha256:h,url:r.url};}""")
+            print(json.dumps(result,indent=2))
+            assert result["status"]==200 and result["decodedBytes"]==595474 and result["sha256"]=="4aa0955c27a62cfa57c84e757817df393da9989c73270ac3c7003ac070d2dc7a"
+            print("Old guard would reject:", result["declared"] not in (None,"595474"))
+            b.close()
+          PY
