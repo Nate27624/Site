@@ -1,0 +1,98 @@
+name: Exact unhooked native OS ten-tab matched ABBA qualification
+on:
+  push:
+    branches: [performance/g8-incremental-boot-retry-exact-jan2]
+    paths: [.github/workflows/g8-incremental-unhooked-native.yml, tools/qualify-g8-incremental-unhooked-win32.py, tools/qualify-g8-incremental-unhooked-macos.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {path: base, ref: 27640ac3cdb54f716be814176faacb468944d128, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {path: patch, ref: a243fa2a52652c7f24bb9e457c1e0076ef24b420, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C base rev-parse HEAD^{tree})" = 1980850a4d04fdab654d94080635dab3a8955728
+          test "$(git -C patch rev-parse HEAD^{tree})" = 68389cf397873c484bf543e7d0d51bcc89f3bfe3
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18452972335/zip" -o exact.zip
+          python - <<'PY'
+          import hashlib,pathlib,zipfile,shutil
+          P=pathlib.Path;assert hashlib.sha256(P("exact.zip").read_bytes()).hexdigest()=="ddfc6e6bc27938d4775e5bbec616c16b071d8e64f6b68876832aeba7f417131f"
+          with zipfile.ZipFile("exact.zip") as z:
+              assert all(not P(n).is_absolute() and ".." not in P(n).parts for n in z.namelist());z.extractall("_exact")
+          for arm in ("base","patch"):
+              d=P("_ab")/arm;shutil.copytree(P("_exact/stage"),d)
+              normal=P(arm,"labs/world/native-packed-sky-regression-normal.html").read_text().replace("native-packed-sky-regression-normal-entry.js","normal.js")
+              (d/"test/normal.html").write_text(normal)
+              (d/"test/normal.reset.html").write_text(normal)
+          PY
+          for arm in base patch; do
+            (
+              cd "$arm"
+              COMMIT=$(git rev-parse HEAD);TREE=$(git rev-parse HEAD^{tree})
+              npm ci --ignore-scripts
+              python ../harness/tools/stage-g8-full77-memory.py
+              node_modules/.bin/esbuild labs/world/.g8-memory-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__="\"$COMMIT\"" --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile="../_ab/$arm/test/normal.js"
+            )
+          done
+      - uses: actions/upload-artifact@v4
+        with: {name: exact-incremental-unhooked-native-ab, path: _ab/, if-no-files-found: error}
+  native:
+    needs: stage
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            harness: win32
+          - os: macos-15
+            harness: macos
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/download-artifact@v4
+        with: {name: exact-incremental-unhooked-native-ab, path: _ab/}
+      - shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt pyautogui==0.9.54 pyperclip==1.9.0 psutil
+          if [[ "${{ matrix.harness }}" == macos ]]; then python -m pip install pyobjc-framework-Quartz pyobjc-framework-Cocoa; fi
+          python -m playwright install chromium
+          mkdir _native; i=0
+          for a in base patch patch base; do
+            cp "_ab/$a/test/normal.reset.html" "_ab/$a/test/normal.html"
+            python -u tools/qualify-g8-incremental-unhooked-${{ matrix.harness }}.py _ab "_native/$i-$a" "$a"
+            i=$((i+1)); sleep 3
+          done
+          python - <<'PY'
+          import json,pathlib,statistics
+          P=pathlib.Path;vals={"base":[],"patch":[]};viewports=[]
+          for p in sorted(P("_native").iterdir()):
+              a=p.name.split("-")[1];q=json.loads((p/"report.json").read_text());assert q["pass"]
+              viewports.append(q["observedRealmViewport"])
+              delays=[v["profile"]["cohort"]["lastReturn"]["delayMs"] for v in q["visits"]];assert all(v["profile"]["cohort"]["lastReturn"]["warm"] and v["profile"]["cohort"]["lastReturn"]["zeroObservedWork"] for v in q["visits"])
+              vals[a].extend(delays)
+          assert len({tuple(v) for v in viewports})==1,viewports
+          summary={a:{"median":statistics.median(d),"max":max(d),"count":len(d),"values":d} for a,d in vals.items()}
+          print("UNHOOKED_NATIVE_ABBA",json.dumps(summary))
+          assert summary["patch"]["median"]<=summary["base"]["median"]*1.2 and summary["patch"]["max"]<=max(summary["base"]["max"]*1.25,250),summary
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "incremental-unhooked-native-${{ matrix.harness }}", path: _native/, if-no-files-found: warn}
