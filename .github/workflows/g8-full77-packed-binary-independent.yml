@@ -1,0 +1,115 @@
+name: Exact full77 packed binary selected transport and greenhouse qualification
+on:
+  push:
+    branches: [performance/g8-full77-packed-binary-independent-jan2]
+    paths: [.github/workflows/g8-full77-packed-binary-independent.yml, tools/stage-g8-full77-greenhouse-glass.py, tools/qualify-g8-full77-greenhouse-glass.py, tools/stage-g8-full77-independent-proof.py, tools/qualify-g8-full77-independent-quality.py, tools/qualify-g8-full77-independent-portal.py, tools/qualify-g8-full77-independent-daily.py, tools/qualify-g8-full77-cohort-win32.py, tools/qualify-g8-full77-cohort-macos.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {path: base, ref: 1e0d974057d9f6de0cf88d3236aaeadb8cff19fe, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {path: patch, ref: 6ab35c1b5a16360bf10db0d383f7ea37a16dcc02, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Exact full77 raw and selected compressed transport
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C base rev-parse HEAD)" = 1e0d974057d9f6de0cf88d3236aaeadb8cff19fe
+          test "$(git -C base rev-parse HEAD^{tree})" = 5f1b0bc15a3c3c0b7fbe1e3a58ef8018a76d0257
+          test "$(git -C patch rev-parse HEAD)" = 6ab35c1b5a16360bf10db0d383f7ea37a16dcc02
+          test "$(git -C patch rev-parse HEAD^{tree})" = 8c40af9d77e8d3308c435365cf1b7856be110904
+          git -C patch fetch --no-tags origin 1e0d974057d9f6de0cf88d3236aaeadb8cff19fe
+          diff -u <(printf '%s\n' labs/world/native-asset-registry.js labs/world/native-binary-transport.js labs/world/native-packed-sky-regression-normal-entry.js | sort) <(git -C patch diff --name-only 1e0d974057d9f6de0cf88d3236aaeadb8cff19fe HEAD | sort)
+          (cd base && npm ci --ignore-scripts)
+          (cd patch && npm ci --ignore-scripts && node tests/native-mounted-responsive-runtime-source.mjs)
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18451367035/zip" -o full77.zip
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18451362962/zip" -o binary.zip
+          python - <<'PY'
+          import hashlib,pathlib,shutil,zipfile,json,re,zlib
+          P=pathlib.Path;sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          for name,digest in [("full77","dbc097295dcd720e0b1abecc010b5531bf5deea98564f1d8cb445af7c4ad13de"),("binary","bf33fac2cc19e7f777118f0f4ebf1b93cad8e258db3bfb6fdd171ec8220253bd")]:
+              assert sha(P(name+".zip"))==digest
+              with zipfile.ZipFile(name+".zip") as z:
+                  assert all(not P(n).is_absolute() and ".." not in P(n).parts for n in z.namelist());z.extractall("_"+name)
+          src=P("_full77/patch")
+          expected={p.relative_to(src).as_posix():sha(p) for p in src.rglob("*") if p.is_file() and p.name not in ("g7-coalesce.html","g7-coalesce.js","g8-glass-actual.html","g8-glass-actual.js")}
+          assert len(expected)>=114
+          for a in ("base","patch"):
+              d=P("_ab")/a;shutil.copytree(src,d)
+              for n in ("g7-coalesce.js","g8-glass-actual.js"):(d/"test"/n).unlink(missing_ok=True)
+              html=P(a,"labs/world/native-packed-sky-regression-normal.html").read_text()
+              (d/"test/g7-coalesce.html").write_text(html.replace("native-packed-sky-regression-normal-entry.js","g7-coalesce.js"))
+              (d/"test/g8-glass-actual.html").write_text(html.replace("native-packed-sky-regression-normal-entry.js","g8-glass-actual.js"))
+          transport=json.loads(re.search(r'Object.entries\((\{.*?\})\)\.map',P("patch/labs/world/native-binary-transport.js").read_text()).group(1))
+          assert len(transport)==4 and sum(p["rawBytes"] for p in transport.values())==1007116 and sum(p["bytes"] for p in transport.values())==58843
+          d=P("_ab/patch")
+          for raw,pin in transport.items():
+              rawPath=d/raw;assert rawPath.stat().st_size==pin["rawBytes"] and sha(rawPath)==pin["rawSha256"]
+              choices=[c for c in P("_binary").rglob(P(pin["destination"]).name) if c.is_file() and c.stat().st_size==pin["bytes"] and sha(c)==pin["sha256"]]
+              assert len(choices)>=1 and all(c.read_bytes()==choices[0].read_bytes() for c in choices)
+              assert zlib.decompress(choices[0].read_bytes())==rawPath.read_bytes()
+              dest=d/pin["destination"];dest.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(choices[0],dest);rawPath.unlink()
+          expectedPatch={k:v for k,v in expected.items() if k not in transport};expectedPatch.update({v["destination"]:v["sha256"] for v in transport.values()})
+          for a,want in [("base",expected),("patch",expectedPatch)]:
+              d=P("_ab")/a
+              assert want=={p.relative_to(d).as_posix():sha(p) for p in d.rglob("*") if p.is_file() and p.name not in ("g7-coalesce.html","g7-coalesce.js","g8-glass-actual.html","g8-glass-actual.js")}
+          print("Exact full77 assets preserve all selected source bytes except four sealed raw->packed",len(expected))
+          PY
+          for arm in base patch; do
+            (
+              cd "$arm"
+              COMMIT=$(git rev-parse HEAD);TREE=$(git rev-parse HEAD^{tree})
+              python ../harness/tools/stage-g8-full77-greenhouse-glass.py
+              node_modules/.bin/esbuild labs/world/.g8-glass-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__="\"$COMMIT\"" --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile="../_ab/$arm/test/g8-glass-actual.js"
+              git restore -- labs/world/native-world-runtime.js labs/world/gpu-packed-backend.js
+              python ../harness/tools/stage-g8-full77-independent-proof.py
+              node_modules/.bin/esbuild labs/world/.g7-coalesce-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__="\"$COMMIT\"" --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile="../_ab/$arm/test/g7-coalesce.js"
+            )
+          done
+      - uses: actions/upload-artifact@v4
+        with: {name: exact-full77-packed-binary-ab, path: _ab/, if-no-files-found: error}
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+        lane: [glass, quality, portal, daily]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 42
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/download-artifact@v4
+        with: {name: exact-full77-packed-binary-ab, path: _ab/}
+      - shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          if [ "${{ matrix.lane }}" = glass ]; then
+            python -u tools/qualify-g8-full77-greenhouse-glass.py _ab _evidence
+          elif [ "${{ matrix.lane }}" = quality ]; then
+            python -u tools/qualify-g8-full77-independent-quality.py _ab _evidence quality
+          else
+            python -u tools/qualify-g8-full77-independent-${{ matrix.lane }}.py _ab _evidence
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "full77-packed-${{ runner.os }}-${{ matrix.lane }}", path: _evidence/, if-no-files-found: warn}
