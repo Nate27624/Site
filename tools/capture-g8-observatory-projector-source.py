@@ -67,7 +67,7 @@ with sync_playwright() as pw:
  p=open_page(b);freeze(p);data=registration(p);bridge=data.pop("capture")
  assert [x["z"] for x in data["rows"]]==[390,400,400] and all(not x["hidden"] and x["visibility"]=="visible" for x in data["rows"])
  print("RAW_REGISTRATION",json.dumps({"stage":data["stage"],"rows":[{k:v for k,v in r.items() if k!="source"} for r in data["rows"]]}),flush=True)
- assert data["rows"][1]["box"]==data["rows"][2]["box"] and data["rows"][2]["size"]==[304,240] and data["rows"][1]["size"] in ([152,120],[304,240]),data["rows"][1]["size"]
+ assert data["rows"][1]["box"]==[663,232,152,120] and data["rows"][1]["size"]==[152,120] and data["rows"][2]["box"]==[663,231.984375,151.984375,119.984375] and data["rows"][2]["size"]==[304,240],data
  assert data["rows"][2]["pointer"]=="none"
  for r in data["rows"]:save(r["id"]+".png",im(r.pop("source")))
  chart=im(bridge.pop("chart"));save("projector-chart-source.png",chart);print("REGISTRATION",json.dumps(data),"DRAW",json.dumps(bridge),"CHART",chart.size,flush=True)
