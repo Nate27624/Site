@@ -1,0 +1,126 @@
+name: G8 cabinet composed clean table and original effects contextual proof
+on:
+  push:
+    branches: [performance/g8-cabinet-drawers-native-cels-jan2]
+    paths: [.github/workflows/g8-cabinet-native.yml, tools/qualify-g8-cabinet-native.py, tools/stage-g8-cabinet-native-proof.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: d77ca1004aa4238ffec88a4cff2146203b99529f
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 36f488369c79284def10c2ed5f3575bfaf73005b
+          path: patch
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pin exact full61 source and composed cabinet candidate
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C base rev-parse HEAD)" = d77ca1004aa4238ffec88a4cff2146203b99529f
+          test "$(git -C patch rev-parse HEAD)" = 36f488369c79284def10c2ed5f3575bfaf73005b
+          git -C patch merge-base --is-ancestor d77ca1004aa4238ffec88a4cff2146203b99529f HEAD
+          diff -u <(printf '%s\n' labs/world/art/optional-cabinet-drawers/cabinet-cels.json labs/world/art/optional-cabinet-drawers/cabinet-cels.webp labs/world/art/optional-cabinet-drawers/cabinet-hit.bin labs/world/art/optional-cabinet-drawers/cabinet-hit.json labs/world/gpu-packed-backend.js labs/world/gpu-scoped-command-pass.js labs/world/native-asset-contract.js labs/world/native-asset-registry.js labs/world/native-cabinet-drawers.js labs/world/native-packed-sky-regression-normal-entry.js labs/world/native-private-responsive-atlas.js labs/world/native-scene-order.js labs/world/native-world-contract.js labs/world/native-world-runtime.js) <(git -C patch diff --name-only d77ca1004aa4238ffec88a4cff2146203b99529f HEAD | sort)
+          (cd patch && npm ci --ignore-scripts && node tests/native-mounted-responsive-runtime-source.mjs)
+          (cd base && npm ci --ignore-scripts)
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18444099245/zip" -o enhanced65.zip
+          python - <<'PY'
+          import hashlib,pathlib,shutil,zipfile
+          P=pathlib.Path;sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          assert sha(P("enhanced65.zip"))=="fba253f650613db8ac3fc87753a29fef0fad27faa9d539bf491d1b646be5e5c0"
+          zipfile.ZipFile("enhanced65.zip").extractall("_enhanced")
+          r=P("_enhanced/patch/test")
+          for file,pin in [("base-consolidated-0.webp","9e59ed9db971ce8520e76303c9c9ef44200d59c557fcadc9f201efb9645af1b3"),("beam-variant/house-3.webp","e1afd64cb00001709b7a9ff307a1b4fb0b26aa63bc3197a7d6896dfc9fad4aed"),("study-workshop-variant/table-consolidated-2.webp","ec6f9428859762dbae427d9f25b25750de8d1fdaadd802b47acb527d92116cce"),("study-workshop-variant/world.json","6fa2cac56ecfff138d78080450cffbe350a1656b089e08f49d810cf72edb766e")]:
+              assert sha(r/file)==pin,file
+          for file in ["house-3.webp","table-consolidated-2.webp","rack-variant/table-consolidated-2.webp"]:
+              assert not (r/file).exists(),file
+          for a in ("base","patch"):
+              d=P("_ab")/a;shutil.copytree(P("_enhanced/patch"),d)
+              html=P(a,"labs/world/native-packed-sky-regression-normal.html").read_text()
+              (d/"test/g8-cabinet.html").write_text(html.replace("native-packed-sky-regression-normal-entry.js","g8-cabinet.js"))
+          PY
+          python -m pip install -r patch/requirements-dev.txt
+          mkdir -p _ab/patch/test/cabinet-cels
+          cp patch/labs/world/art/optional-cabinet-drawers/* _ab/patch/test/cabinet-cels/
+          (cd patch && node --input-type=module <<'JS'
+          import {readFileSync} from "node:fs";
+          import {withCabinetDrawerMap,isCabinetDrawerMap} from "./labs/world/native-cabinet-drawers.js";
+          import {verifyRackMapPair} from "./labs/world/native-server-rack-source.js";
+          import {verifyCoffeeComposedTableMapPair,COFFEE_COMPOSED_RECEIPT} from "./labs/world/native-coffee-table-composed-source.js";
+          import {makeStarBeamMap} from "./labs/world/native-star-beam-room.js";
+          import {makeStudyBooksMap} from "./labs/world/native-study-books-room.js";
+          import {verifyWorkshopMapPair} from "./labs/world/native-workshop-display-scope-room.js";
+          const parse=p=>JSON.parse(readFileSync("../_ab/patch/test/"+p,"utf8"));
+          const canonical=parse("world.json"),rack=parse("rack-variant/world.json"),composed=parse("study-workshop-variant/world.json");
+          verifyRackMapPair(canonical,rack);
+          const runtimeMap=makeStarBeamMap(verifyCoffeeComposedTableMapPair(rack,composed,COFFEE_COMPOSED_RECEIPT,{makeStudyBooksMap,verifyWorkshopMapPair}));
+          const extended=withCabinetDrawerMap(runtimeMap);if(!isCabinetDrawerMap(extended))throw Error("Exact cabinet map marker");const copy={...extended};delete copy.cabinetDrawerMotion;if(JSON.stringify(copy)!==JSON.stringify(runtimeMap))throw Error("Unrelated map changed");
+          console.log("Canonical/rack, triple coffee source and prior beam, disjoint cabinet marker reversal verified");
+          JS
+          )
+          for arm in base patch; do
+            (
+              cd "$arm"
+              COMMIT=$(git rev-parse HEAD);TREE=$(git rev-parse HEAD^{tree})
+              python ../harness/tools/stage-g8-cabinet-native-proof.py
+              node_modules/.bin/esbuild labs/world/.g8-cabinet-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__="\"$COMMIT\"" --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile="../_ab/$arm/test/g8-cabinet.js"
+            )
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-g8-cabinet-native-ab
+          path: _ab/
+          if-no-files-found: error
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-g8-cabinet-native-ab
+          path: _ab/
+      - name: Controlled final state/pixel equivalence then real input and CPU measurement
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g8-cabinet-native.py _ab _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-cabinet-native-evidence-${{ runner.os }}
+          path: _evidence/
+          if-no-files-found: warn
