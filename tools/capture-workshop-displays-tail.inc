@@ -42,9 +42,9 @@
         assert native["tag"]=="CANVAS" and native["order"]==s["order"] and native["z"]==s["z"] and native["split"],native
         assert max(abs(a-b) for a,b in zip(native["box"],s["box"]))<=1/64 and native["canvas"]==s["box"][2:],native
         assert native["opacity"]=="1" and native["transform"] in ("none","matrix(1, 0, 0, 1, 0, 0)")
-        x,y,w,h=s["box"];sx,sy,sw,sh=s["source"];l,t,r,b=s["support"]
+        x,y,w,h=s["box"];sx,sy,sw,sh=s["source"];l,t,r,bb=s["support"]
         # Padded complete source support, including bilinear and subpixel borders.
-        q=(math.floor((28+x+(l-sx)*w/sw-2)*1.5)-1,math.floor((53+y+(t-sy)*h/sh-2)*1.5)-1,math.ceil((28+x+(r-sx)*w/sw+2)*1.5)+1,math.ceil((53+y+(b-sy)*h/sh+2)*1.5)+1)
+        q=(math.floor((28+x+(l-sx)*w/sw-2)*1.5)-1,math.floor((53+y+(t-sy)*h/sh-2)*1.5)-1,math.ceil((28+x+(r-sx)*w/sw+2)*1.5)+1,math.ceil((53+y+(bb-sy)*h/sh+2)*1.5)+1)
         guard=(q[0]-3,q[1]-3,q[2]+3,q[3]+3);roi=tuple(v-(ox if i%2==0 else oy) for i,v in enumerate(q))
         mask=Image.new("L",historic.size);ImageDraw.Draw(mask).rectangle((q[0],q[1],q[2]-1,q[3]-1),fill=255);ad.rectangle((q[0],q[1],q[2]-1,q[3]-1),fill=255)
         ring=Image.new("L",historic.size);ImageDraw.Draw(ring).rectangle((guard[0],guard[1],guard[2]-1,guard[3]-1),fill=255);ring=ImageChops.subtract(ring,mask)
@@ -65,6 +65,9 @@
             candidate=[premul[k]+o[k]/255*oa*(1-ea) for k in range(3)]+[ea+oa*(1-ea)]
             expected=[n[k]/255*na for k in range(3)]+[na]
             err.extend(abs(a-b)*255 for a,b in zip(candidate,expected));overlay.append(tuple(round(v/ea*255) if ea else 0 for v in premul)+(e[3],))
+        postRaw=bytes(v for px in P.getdata() for v in tuple(round(px[k]*px[3]/255) for k in range(3))+(px[3],))
+        (out/(s["id"]+"-post.rgba")).write_bytes(postRaw)
+        row["postRGBA"]={"sha256":SHA(postRaw),"bytes":len(postRaw),"size":P.size,"worldBox":[q[0]/1.5-28,q[1]/1.5-53,(q[2]-q[0])/1.5,(q[3]-q[1])/1.5]}
         row["postCorrectedPremulMean"]=sum(err)/len(err);row["postCorrectedPremulPeak"]=max(err);row["postCorrectedPremulP95"]=sorted(err)[int(.95*(len(err)-1))]
         print("POST-CORRECTED",json.dumps(row),flush=True)
         im=Image.new("RGBA",E.size);im.putdata(overlay);emit(s["id"]+"-corrected",im)
@@ -75,6 +78,62 @@
         # original full compositing in premultiplied values, not the rejected naive direct overlay.
         assert row["perimeterFrozenPeak"]<=1 and row["onVsRecreatedPeak"]<=1 and row["postCorrectedPremulPeak"]<=2.5 and row["postCorrectedPremulP95"]<=1.5,row
         modified.paste(off.crop(q),roi[:2])
+    # Source-defined hit support (native hit radius 3, alpha >20). Target effect
+    # lies inside its own immutable body hit support, and later static tools/bench
+    # must remain frontmost. Live puppy/printer are independently routed earlier.
+    depthRaw=(canonical/"world-depth-alpha.bin").read_bytes()
+    assert SHA(depthRaw)=="86c5357a47123dcaf132b53c50d663650f62072191b44ccd94bed19064578e25"
+    planes={r["id"]:r for g in old["depthOcclusion"]["groups"] for r in g["planes"]}
+    def depth(id):
+        r=planes[id];w,h=r["size"];alpha=depthRaw[r["offset"]:r["offset"]+w*h];assert SHA(alpha)==r["alphaSha256"];return (r["box"],w,h,alpha)
+    own={}
+    for s in spec:
+        native=next(r["native"] for r in proof["rows"] if r["id"]==s["id"])
+        file=NATIVE_SOURCE/"assets/layered/workshop-static-effects"/("body-"+s["id"]+".webp")
+        raw=file.read_bytes();im=Image.open(io.BytesIO(raw)).convert("RGBA");w,h=im.size;assert [w,h]==native["canvas"]
+        own[s["id"]]=(native["box"],w,h,im.getchannel("A").tobytes())
+        # Prove every potentially animated source pixel's hit falls within
+        # the body hit window, even when anti-alias coverage changes.
+        src=s["source"];support=s["support"];upper=bytearray(own[s["id"]][3])
+        for yy in range(h):
+            for xx in range(w):
+                sx0=src[0]+xx*src[2]/w;sy0=src[1]+yy*src[3]/h
+                if s["id"]=="lab-displays":
+                    # Conservative author glass quadrilateral, incl one texel edge pad.
+                    xl,xr=sx0-src[2]/w,sx0+2*src[2]/w
+                    yt,yb=sy0-src[3]/h,sy0+2*src[3]/h
+                    valid=xr>=216 and xl<=304 and yb>=33+(xl-216)*18/88 and yt<=98+(xr-216)*19/88
+                else:
+                    valid=support[0]<=sx0<=support[2] and support[1]<=sy0<=support[3]
+                if valid:upper[yy*w+xx]=255
+        def ownHit(x,y,alpha):
+            return any(alpha[yy*w+xx]>20 for yy in range(max(0,y-3),min(h,y+4)) for xx in range(max(0,x-3),min(w,x+4)))
+        extra=sum(ownHit(x,y,upper)!=ownHit(x,y,own[s["id"]][3]) for x in range(-1,w+1) for y in range(-1,h+1))
+        # Restrict to provably stable body hits; no false positive can be added
+        # by an arbitrary phase, and current actual trusted center validates.
+        row=next(r for r in proof["rows"] if r["id"]==s["id"]);row["bodyAlphaSHA256"]=SHA(raw);row["unstableUpperHitCells"]=extra
+    def hit(row,x,y):
+        (l,t,w,h),cw,ch,A=row
+        if not l<=x<=l+w or not t<=y<=t+h:return False
+        ix=math.floor((x-l)*cw/w);iy=math.floor((y-t)*ch/h)
+        return any(A[yy*cw+xx]>20 for yy in range(max(0,iy-3),min(ch,iy+4)) for xx in range(max(0,ix-3),min(cw,ix+4)))
+    blockers={"lab-tools":depth("lab-tools"),"lab-bench":depth("lab-bench"),"lab-core":depth("lab-core")}
+    for s in spec:
+        box,w,h,A=own[s["id"]];x0,y0=math.floor(box[0]),math.floor(box[1]);width=math.ceil(box[0]+box[2])-x0+1;height=math.ceil(box[1]+box[3])-y0+1
+        other={**blockers}
+        if s["id"]=="lab-displays":other["lab-scope"]=own["lab-scope"]
+        rows=[]
+        # Native hit radius 3, supplied integer world-cell representative;
+        # preserve later source precedence. Native input runtime first routes moving puppy/printer.
+        for yy in range(height):
+            for xx in range(width):
+                x,y=x0+xx,y0+yy
+                # Require all interior positions of each quantized cell to own the target.
+                pts=[(x+dx,y+dy) for dx in (.02,.5,.98) for dy in (.02,.5,.98)]
+                rows.append(int(all(hit(own[s["id"]],px,py) and not any(hit(r,px,py) for r in other.values()) for px,py in pts)))
+        raw=bytes(rows);assert len(raw)==width*height and sum(raw)>0
+        dest=out/(s["id"]+"-hit.bin");dest.write_bytes(raw);print("ASSET",dest.name,SHA(raw),base64.b64encode(raw).decode(),flush=True)
+        row=next(r for r in proof["rows"] if r["id"]==s["id"]);row["hit"]={"origin":[x0,y0],"size":[width,height],"allowed":sum(raw),"sha256":SHA(raw),"bytes":len(raw)}
     outside=ImageChops.invert(allMask.crop((ox,oy,ex,ey)));assert masked_peak(baked,modified,outside)==0
     # Native source trusted-click receipt at both authored centers, no artificial click event.
     p.evaluate("window.stopFrames=false")
