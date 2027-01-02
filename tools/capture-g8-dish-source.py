@@ -68,6 +68,20 @@ with sync_playwright() as pw:
  extrema=comparison.getextrema()
  report={"members":members,"deviceDiffBox":box,"plateRegion":region,"canonicalVsNativeExtrema":extrema,"canonicalBytesSHA256":hashlib.sha256((frozen/"base-consolidated-0.webp").read_bytes()).hexdigest()}
  native_crop.save(out/"dish-native-reference.png");canonical_crop.save(out/"dish-canonical-reference.png");after.crop(box).save(out/"dish-native-clean.png")
+ # Use native original DOM layering to obtain the transparent two-part idle
+ # source, aligned with the original device-grid crop. No static background.
+ p.evaluate("""()=>{const root=document.querySelector('#kitchen-sprites');
+ for(const el of root.querySelectorAll('[data-kitchen-part],[data-motion]'))el.style.setProperty('opacity', ['satellite-dish','dish-receiver'].includes(el.dataset.kitchenPart)?'1':'0','important');
+ }""")
+ p.add_style_tag(content='#layered-stage > :not(#kitchen-sprites){opacity:0!important}')
+ p.wait_for_timeout(120)
+ sprite=Image.open(io.BytesIO(p.screenshot(omit_background=True))).convert("RGBA").crop(box)
+ sprite.save(out/"dish-idle-native.png")
+ check=after.crop(box).copy();check.alpha_composite(sprite)
+ ex=ImageChops.difference(check,native_crop).getextrema()
+ report["idleCompositeExtrema"]=ex
+ assert all(x[1]<=1 for x in ex),ex
+ assert all(x[1]==0 for x in extrema),extrema
  (out/"capture-summary.json").write_text(json.dumps(report,indent=2));print(json.dumps(report))
  b.close()
  server.shutdown();server.server_close()
