@@ -1,0 +1,36 @@
+name: Compare exact published G8 and private G9 minified module weight
+on:
+  push:
+    branches: [performance/g8-g9-exact-bundle-cost-audit-jan2]
+    paths: [.github/workflows/g8-g9-bundle-cost-audit.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pinned normal package graph and actual compression budget
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18450472024/zip" -o g8.zip
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18451669375/zip" -o g9.zip
+          python - <<'PY'
+          import pathlib,hashlib,zipfile,json,gzip,collections
+          for name,pin in (("g8","7f6935e2dd3b3e9e0f849902cb51f20a3da8a6200b1addeff202edc639be824b"),("g9","8cd2251ba9090e5fd04583c8d90fb49efcd1eb1325dee1c0b2493074d90fb73c")):
+              p=pathlib.Path(name+".zip");assert hashlib.sha256(p.read_bytes()).hexdigest()==pin
+              with zipfile.ZipFile(p) as z:
+                  meta=json.loads(z.read("bundle-meta.json"));raw=z.read("stage/test/native-packed-sky-regression-normal-entry.js")
+              totals=collections.defaultdict(int);rows=[]
+              for n,o in meta["outputs"].items():
+                  if not n.endswith(".js"):continue
+                  for f,x in o["inputs"].items():
+                      size=x["bytesInOutput"];rows.append([f,size]);d=f.split("/")
+                      totals["/".join(d[:3]) if d[0]=="src" else "/".join(d[:2])]+=size
+              rows.sort(key=lambda x:x[1],reverse=True)
+              dyn=[(f,x["path"]) for f,a in meta["inputs"].items() for x in a.get("imports",[]) if x.get("kind")=="dynamic-import"]
+              print("BUNDLE",json.dumps({"arm":name,"rawBytes":len(raw),"gzipBytes":len(gzip.compress(raw,compresslevel=9)),"modules":len(meta["inputs"]),"dynamicImports":len(dyn),"top":rows[:25],"groups":sorted(totals.items(),key=lambda p:p[1],reverse=True)[:20]},separators=(",",":")))
+          PY
