@@ -1,0 +1,107 @@
+name: Independent Codex hover deadline qualification
+on:
+  push:
+    branches: [performance/g6-codex-hover-dwell-jan1]
+    paths:
+      - tools/qualify-codex-hover-dwell.py
+      - .github/workflows/g6-codex-hover-actual.yml
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    container: debian:13
+    timeout-minutes: 12
+    steps:
+      - run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates python3 libwebp7
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          ref: d67e1ab8dbdb9caea6e7d6eca0a03c00286b266d
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact recovered Codex blobs and independent source regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          test "$(git rev-parse HEAD)" = d67e1ab8dbdb9caea6e7d6eca0a03c00286b266d
+          test "$(git rev-parse HEAD^{tree})" = 5925ba4f05daa3bc5014b19095564adb99d2901c
+          test "$(git rev-parse HEAD^)" = 607ee5a03b0454346e5adce69d3cf59b968f63d5
+          test "$(git rev-parse HEAD:src/ui/daily-deep-dive.js)" = f38aa67b5ee01626c78264f8a374c66f43c4a21b
+          test "$(git rev-parse HEAD:tests/daily-dive-view-suspension-source.mjs)" = 82735492821671107d9a14bd0e116cf56467c1c6
+          test "$(git rev-parse HEAD:tests/native-mounted-responsive-runtime-source.mjs)" = 445758005b0c2d3cdf0545bd1ee45ba60bf967a3
+          node tests/daily-dive-view-suspension-source.mjs
+          node tests/native-mounted-responsive-runtime-source.mjs
+          git worktree add --detach /tmp/hover-parent 607ee5a03b0454346e5adce69d3cf59b968f63d5
+          cp tests/native-mounted-responsive-runtime-source.mjs /tmp/hover-parent/tests/
+          set +e
+          (cd /tmp/hover-parent && node tests/native-mounted-responsive-runtime-source.mjs) >/tmp/hover-parent-result.txt 2>&1
+          code=$?
+          set -e
+          cat /tmp/hover-parent-result.txt
+          test "$code" != 0
+          grep -q 'expired hover blocked behind the timer queue' /tmp/hover-parent-result.txt
+          npm ci --ignore-scripts
+          python3 -u - <<'PY'
+          import json,pathlib,subprocess,sys
+          root=pathlib.Path.cwd();sys.path.insert(0,str(root/'tools'))
+          ns={'__name__':'pinned_stage_helper'}
+          code=subprocess.check_output(['git','show','d8073315f7fe4d0250125d76098578c3aa042ea2:tools/world_native_g6_seat_successor_actual.py'])
+          exec(compile(code,'pinned-stage-helper','exec'),ns)
+          ns['BASE']='d67e1ab8dbdb9caea6e7d6eca0a03c00286b266d'
+          ns['BASE_TREE']='5925ba4f05daa3bc5014b19095564adb99d2901c'
+          out=root/'_hover-stage';out.mkdir()
+          esbuild=root/'node_modules/.bin/esbuild'
+          assert ns['call'](root,str(esbuild),'--version')=='0.28.2'
+          meta=ns['stage_arm'](root,out/'world',esbuild,True)
+          (out/'provenance.json').write_text(json.dumps({'world':meta,'normalBuildCommit':ns['BASE'],'normalBuildTree':ns['BASE_TREE'],'physicalVerified':False},indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-codex-hover-actual-stage
+          path: _hover-stage/
+          if-no-files-found: error
+  actual:
+    needs: stage
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-codex-hover-actual-stage
+          path: _hover-ab/patch
+      - name: Existing exact history-corrected baseline stage
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/Nate27624/Site/actions/artifacts/18429914711/zip -o _hover-base.zip
+          python -c "import hashlib,pathlib,zipfile; p=pathlib.Path('_hover-base.zip'); assert hashlib.sha256(p.read_bytes()).hexdigest()=='d84871644c285cc50efb77fb3f2e38d70f7592eb1a653102b3bfcffc78df156c'; zipfile.ZipFile(p).extractall('_hover-ab/base')"
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+      - name: Actual hover/keyboard event and guide, independent qualification
+        shell: bash
+        run: python -u tools/qualify-codex-hover-dwell.py _hover-ab _hover-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-codex-hover-${{ runner.os }}-evidence
+          path: _hover-evidence/
+          if-no-files-found: warn
