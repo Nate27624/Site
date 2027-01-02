@@ -1,0 +1,36 @@
+name: Full76 exact binary transport shaped HTTP cold boot
+on:
+  push:
+    branches: [performance/g8-full76-binary-transport-shaped-network-jan2]
+    paths: [.github/workflows/g8-binary-shaped-proof.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  actual:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18451362962/zip" -o exact.zip
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g8-binary-shaped.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: binary-shaped-evidence-${{ runner.os }}
+          path: _evidence/
+          if-no-files-found: warn
