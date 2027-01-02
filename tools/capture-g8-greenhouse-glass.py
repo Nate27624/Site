@@ -156,10 +156,10 @@ with sync_playwright() as pw:
  q.add_style_tag(content='#layered-stage > :not([data-garden-capture="table-1"]){opacity:0!important}')
  q.wait_for_timeout(50)
  fixed=[]
- for a in [0,.18,.24,.30,.36,.42,.48,.54,.60,.66,.72,.78,.84,.90,.96,1.02,1.08,1.14,1.2]:
+ for a in [i/80 for i in range(97)]:
   result=q.evaluate("""a=>{const e=document.querySelector('#layered-garden-glass'),g=e.getContext('2d');g.resetTransform();g.clearRect(0,0,e.width,e.height);g.save();g.scale(e.width/340,e.height/238);g.translate(-1215,-110);const f=Math.min(a/1.2,1);if(f<1){g.clip(new Path2D('M1221 296L1221 209Q1226 170 1290 151L1292 137 1300 147 1311 130 1316 141 1331 132 1334 145 1356 141 1363 127 1371 132 1373 119 1383 124 1390 114 1396 122 1408 117 1409 132 1423 128 1425 143 1469 152 1473 135 1483 146 1493 132 1494 144 1513 150 1505 157 1521 168 1517 175Q1549 196 1549 217L1549 308 1454 340Z'));g.globalAlpha=.2*Math.sin(f*Math.PI);g.strokeStyle='#fff8cd';g.lineWidth=16;g.lineCap='round';g.lineJoin='round';g.beginPath();g.moveTo(1190+460*f,114);g.lineTo(1100+460*f,306);g.stroke();}g.restore();const crop=document.createElement('canvas');crop.width=426;crop.height=299;const c=crop.getContext('2d');c.drawImage(e,2.5,2.5,421.5,294);return {raw:e.toDataURL(),projected:crop.toDataURL()}}""",a)
   q.wait_for_timeout(20);full=screenshot(q).crop(box)
-  for n,im in [("actual",full),("source",png(result["raw"])),("projected",png(result["projected"]))]:assets.append(emit(f"fixed-{a:.2f}-{n}.png",im))
+  for n,im in [("actual",full),("source",png(result["raw"])),("projected",png(result["projected"]))]:assets.append(emit(f"fixed-{a:.4f}-{n}.png",im))
   fixed.append({"age":a,"sourceAlphaMax":png(result["raw"]).getchannel("A").getextrema()[1]})
  print("FIXED",json.dumps(fixed),flush=True);q.close()
  report={"fixed":fixed,"contextual":contextual,"registration":meta,"originalRow":row,"hit":good,"candidates":witnesses,"deviceBox":box,"actualPhases":times,"artifacts":assets}
