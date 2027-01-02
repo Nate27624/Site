@@ -1,0 +1,48 @@
+name: Materialize exact original threshold cels on isolated branch
+on:
+  push:
+    branches: [performance/g8-threshold-active-cels-jan2]
+    paths: [.github/workflows/g8-threshold-cels-materialize.yml]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  materialize:
+    if: github.ref == 'refs/heads/performance/g8-threshold-active-cels-jan2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Verify native authoring artifact and materialize only three exact source assets
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18443289231/zip" -o /tmp/portal-threshold-cels.zip
+          python - <<'PY'
+          import hashlib,json,pathlib,zipfile
+          P=pathlib.Path;sha=lambda b:hashlib.sha256(b).hexdigest()
+          blob=P("/tmp/portal-threshold-cels.zip").read_bytes()
+          assert sha(blob)=="38d022a56286bff7d867cce7ffe50374cb7d0898f42114dd5d27dda2f18ef1d5"
+          z=zipfile.ZipFile("/tmp/portal-threshold-cels.zip")
+          cert=json.loads(z.read("threshold/threshold-cels.json"))
+          assert cert["pass"] and cert["source"]=="465a3e0416a4e32a55339a77a1b290f27d6ffcc1" and cert["frames"]==37 and cert["sourceRestPeak"]==cert["outsidePulsePeak"]==cert["afterEndPeak"]==0
+          expected={"threshold-pulse-0.webp":("f5bbfb1242a9f82a4f80d39c3aeb2095991edd6dd4af8c209060baac335b7b12",31298),"threshold-pulse-1.webp":("ae2e95e9b203f4a32581ac8c59ee997b484cbf27703737e5fd5291e39023fae1",521832)}
+          assert {q["name"]:(q["sha256"],q["bytes"]) for q in cert["assets"]}==expected
+          out=P("labs/world/art/optional-portal-threshold-cels");out.mkdir(parents=True,exist_ok=False)
+          for n,(digest,size) in expected.items():
+              b=z.read("threshold/"+n);assert sha(b)==digest and len(b)==size;(out/n).write_bytes(b)
+          cert.update({"nativeAuthoringCommit":"e62761b4dc88395c32d78bc2887174590d5f588d","nativeAuthoringRun":53245553837,"nativeArtifactId":18443289231,"nativeArtifactSHA256":sha(blob),"scopedSourceCommit":"ed5fb576f82b70a66997c2e4dfb201a7643eed53","scopedActualRun":53246797630,"scopedEvidence":{"Windows":{"artifact":18445121472,"sha256":"ff53b0d3f10cac6155b6e9b6896cf3cc40467b6a442184554d794189d2f1b5b5"},"Linux":{"artifact":18444761670,"sha256":"5b2118cba404cfc8dcd0e018ba7989ff9f4acb232865e826242c26218253e576"}}})
+          (out/"threshold-cels.json").write_text(json.dumps(cert,indent=2)+"\n")
+          PY
+          git add labs/world/art/optional-portal-threshold-cels/{threshold-pulse-0.webp,threshold-pulse-1.webp,threshold-cels.json}
+          diff -u <(printf '%s\n' labs/world/art/optional-portal-threshold-cels/{threshold-cels.json,threshold-pulse-0.webp,threshold-pulse-1.webp}) <(git diff --cached --name-only | sort)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Materialize exact verified original portal threshold cels"
+          git push origin HEAD:refs/heads/performance/g8-threshold-active-cels-jan2
+          git rev-parse HEAD
