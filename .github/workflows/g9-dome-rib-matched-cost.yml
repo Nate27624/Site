@@ -1,0 +1,39 @@
+name: G9 exact dome active matched successful-frame ordinary workload
+on:
+  push:
+    branches: [performance/g9-dome-rib-matched-active-cost-jan2]
+    paths: [.github/workflows/g9-dome-rib-matched-cost.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  actual:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18452714766/zip" -o exact.zip
+          python -c "import hashlib,pathlib,zipfile; p=pathlib.Path('exact.zip'); assert hashlib.sha256(p.read_bytes()).hexdigest()=='5b521e75ee545558a12c259216aeca729490cc89465fe686f4c05a4647849e09'; zipfile.ZipFile(p).extractall('_ab')"
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/measure-g9-dome-rib-matched-cost.py _ab _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g9-dome-rib-matched-cost-${{ runner.os }}
+          path: _evidence/
+          if-no-files-found: warn
