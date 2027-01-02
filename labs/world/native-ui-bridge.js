@@ -119,7 +119,7 @@ export function createNativeUiArbiter({clock,reduce,releaseWorldInput,resumeWorl
 // asks bridge for immutable ownership/actor snapshot each frame. Native entry
 // must call frameQueue.flush once inside its shared visible frame, after world
 // state update and before presentation. No extra timers/RAF in the bridge.
-export function mountNativeWorldUi({map,masks,heading,clock,reduce,location,move,resume,geometry,resolveAsset,releaseWorldInput,onOpenRequest=()=>{},report=()=>{},wake=()=>{},observeInput=null,eventProfile=null,privateViewHost=null,continuousPointerPresentation=false}){
+export function mountNativeWorldUi({map,masks,heading,clock,reduce,location,move,resume,geometry,resolveAsset,releaseWorldInput,onOpenRequest=()=>{},report=()=>{},wake=()=>{},observeInput=null,eventProfile=null,privateViewHost=null,continuousPointerPresentation=false,privateEarlyHoverDeadline=false}){
  const frames=createWorldFrameQueue(error=>report({type:"uiFrameError",error:String(error)}));
  let daily=null,disposed=false,mailOpenToken=null;const closeTokens=eventProfile?new Map():null;
  const arbiterOptions={clock,reduce,releaseWorldInput:kind=>{daily?.setAvatarPresented(false);releaseWorldInput(kind);},resumeWorldPointer:resume,report:e=>{if(!disposed){if(closeTokens&&e.type==="closed"){const token=closeTokens.get(e.kind);closeTokens.delete(e.kind);eventProfile.accept(token);}report(e);wake();}}};
@@ -140,7 +140,7 @@ export function mountNativeWorldUi({map,masks,heading,clock,reduce,location,move
  }
  button.addEventListener("click",e=>{if(!coordinator||coordinator.mailboxEvent(e))beginMail(e.timeStamp,e.detail?"mouse":"keyboard",eventProfile?.stamp(),e.isTrusted===true);});document.body.append(button);
  daily=mountWorldDailyDive({
-  heading,continuousPointerPresentation,frameQueue:{request(fn){if(disposed)return 0;const id=frames.request(fn);wake();return id;},cancel:frames.cancel},location,move:e=>{if(!arbiter.blocked())move(e);},resume:(x,y)=>arbiter.resume(x,y,authority()),
+  heading,continuousPointerPresentation,frameQueue:{request(fn){if(disposed)return 0;const id=frames.request(fn);wake();return id;},cancel:frames.cancel,...(privateEarlyHoverDeadline?{requestDeadline(fn,at){if(disposed)return 0;const id=frames.requestDeadline(fn,at);wake();return id;}}:{})},location,move:e=>{if(!arbiter.blocked())move(e);},resume:(x,y)=>arbiter.resume(x,y,authority()),
   geometry,reduce,resolveAsset,observeInput,eventProfile,...ownerOptions,...(coordinator?{privateGeometryAuthority:true,admitStageMove:coordinator.stage,admitWorldMove:coordinator.committedMotion}:{}),canOpen:()=>!disposed&&(!coordinator||coordinator.canOpenFresh())&&arbiter.canOpen("dailyDive"),
   onOpenRequest:(kind,timestamp,mode)=>{if(!arbiter.request("dailyDive",authority()))throw Error("Daily Dive open ownership race");onOpenRequest(kind,timestamp,mode);},
   onOpen:token=>{const accepted=arbiter.opened("dailyDive",authority());if(eventProfile&&accepted!==false)eventProfile.accept(token);},onClose:token=>{if(closeTokens&&eventProfile.active(token))closeTokens.set("dailyDive",token);arbiter.scheduleReconcile(authority());},onOpenError:()=>arbiter.failed("dailyDive",authority())
@@ -164,6 +164,7 @@ export function mountNativeWorldUi({map,masks,heading,clock,reduce,location,move
   hitMailbox:hit,
   action(point,unit,timestamp,receipt){if(arbiter.blocked()||!hit(point,unit))return false;return beginMail(timestamp,"scene",receipt);},
   snapshot:arbiter.snapshot,flush:ms=>{if(!disposed&&!document.hidden)frames.flush(ms);},
+  ...(privateEarlyHoverDeadline?{flushDeadlines:ms=>{if(!disposed&&!document.hidden)frames.flushDeadlines(ms);}}:{}),
   closeMailbox:()=>{if(!coordinator||coordinator.canOpenFresh())mail.close();},mailboxButton:button,dailyMenu:daily.menu,
   ...(coordinator?{privateViewHost:Object.freeze({canSuspend:coordinator.canSuspend,quiesce:coordinator.quiesce,suspend:coordinator.suspend,layout(key){const {left,top,unit}=geometry(),[x,y,w,h]=map.boxes.mailbox;const ok=coordinator.layout(key,{left:left+x*unit,top:top+y*unit,width:w*unit,height:h*unit});if(ok&&!buttonLaidOut){button.style.visibility="";buttonLaidOut=true;}return ok;},resume:coordinator.resume,hold:coordinator.hold,noteCommittedMotion:coordinator.noteCommittedMotion,ownerRecoveryAllowed:coordinator.ownerRecoveryAllowed,finalPublicationFloor:coordinator.finalPublicationFloor,snapshot:coordinator.snapshot})}:{}),
   dispose(){if(disposed)return;disposed=true;coordinator?.dispose();document.removeEventListener('visibilitychange',visibility);daily.dispose();mail.dispose();button.remove();}

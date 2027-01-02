@@ -23,10 +23,10 @@ export function createVisibleGate(doc) {
 }
 
 export function createNativeFrameScheduler({
-  hidden, request, cancel, advance, draw, canAdvance, finishAdvance=null, service=()=>{},hasWork=()=>false, onStop = () => {},
+  hidden, request, cancel, advance, draw, canAdvance, finishAdvance=null, preService=null, service=()=>{},hasWork=()=>false, onStop = () => {},
   onError = () => {}, profile = null, onCallback=null, now = () => performance.now(), stepMs = 1000 / 60, maxDelta = 50
 }) {
-  if (!(stepMs > 0 && maxDelta >= stepMs) || finishAdvance!==null&&typeof finishAdvance!=="function") throw Error("Invalid native frame clock or final-step capture");
+  if (!(stepMs > 0 && maxDelta >= stepMs) || finishAdvance!==null&&typeof finishAdvance!=="function" || preService!==null&&typeof preService!=="function") throw Error("Invalid native frame clock or final-step capture");
   let raf = null, last = null, lastCallback = null, acc = 0, dirty = false, blocked = false;
   let generation = 0, requested = 0, callbacks = 0, simulated = 0,
     submitted = 0, parks = 0, maxStepsPerCallback = 0, rejectedCallbacks = 0, hiddenCallbacks = 0;
@@ -54,6 +54,11 @@ export function createNativeFrameScheduler({
     const gap = profile && lastCallback !== null ? ts - lastCallback : null;
     if(profile)lastCallback=ts;
     try {
+      // Due UI acceptance before fixed-step capture; ordinary UI service
+      // remains after world state. This lets accepted hover ownership reach
+      // this callback's authoritative draw instead of dirtying a captured frame.
+      if(preService)preService(now());
+      const simulationStart=profile&&preService?now():start;
       if (last !== null) acc += Math.max(0, Math.min(maxDelta, ts - last));
       last = ts;
       let steps = 0;
@@ -67,12 +72,12 @@ export function createNativeFrameScheduler({
       // Optional presentation-owned capture, after every physics step has
       // run and before UI or draw consumes the final frame. Defaults unchanged.
       if(steps>0)finishAdvance?.();
-      const simulationWork=profile?now()-start:0;
+      const simulationWork=profile?now()-simulationStart:0;
       // Original DOM guide shares this exact visible callback, even if the
       // reduced/static scene has no simulation work. No extra GPU draw needed.
       const uiDemand=profile?!!hasWork():false,serviceStart=profile?now():0;
       service(ts);
-      const uiServiceWork=profile?now()-serviceStart:0;
+      const uiServiceWork=profile?now()-serviceStart+(simulationStart-start):0;
       // One submission, regardless of the number of fixed simulation steps.
       let drew = false,attempted=false,renderAttemptWork=0;
       if (dirty) {

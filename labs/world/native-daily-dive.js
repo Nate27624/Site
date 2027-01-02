@@ -28,7 +28,7 @@ export function mountWorldDailyDive({heading,continuousPointerPresentation=false
  ui=initializeDailyDive({
   sceneStage:stage,resolveAsset,
   createAvatar:()=>createCursorView().querySelector(".pointer-pal"),
-  queueFrame:fn=>frameQueue.request(fn),cancelFrame:id=>frameQueue.cancel(id),
+  queueFrame:fn=>frameQueue.request(fn),cancelFrame:id=>frameQueue.cancel(id),...(frameQueue.requestDeadline?{queueDeadline:frameQueue.requestDeadline}:{}),
   onOpenRequest,onOpenError,canOpen,cacheGuideGeometry:true,observeInput,eventProfile,viewSuspension,privateGeometryAuthority,authorizeCommittedMotion:admitWorldMove,authorizeViewRelease,hostInputAllowed,hostEventAllowed,hostFreshInputAllowed,hostInputFloor,onViewReadinessChange,onViewTerminalHold,onViewResume(){previousTime=null;},
   onOpen(token){previousTime=null;if(eventProfile)onOpen(token);else onOpen();},
   onClose(token){previousTime=null;if(eventProfile)onClose(token);else onClose();},

@@ -7,7 +7,7 @@ const events=["pointerenter","pointerleave","pointermove","pointerdown","pointer
 const stop=e=>{e.preventDefault?.();e.stopImmediatePropagation?.();e.stopPropagation?.();};
 const actionKeys=new Set(["Enter"," ","Spacebar","Escape"]);
 const target=e=>{const a=e.composedPath?.()[0]??e.target;return a?.closest?.("a,button,.tail")??a;};
-export function createDailyDiveViewSuspension({host,shadow,menu,trigger,tail,queueFrame,cancelFrame,ports,authorizeRelease=null,hostInputAllowed=null,hostEventAllowed=null,hostFreshInputAllowed=null,hostInputFloor=null,onReadinessChange=null,onTerminalHold=null}){
+export function createDailyDiveViewSuspension({host,shadow,menu,trigger,tail,queueFrame,cancelFrame,queueDeadline=null,ports,authorizeRelease=null,hostInputAllowed=null,hostEventAllowed=null,hostFreshInputAllowed=null,hostInputFloor=null,onReadinessChange=null,onTerminalHold=null}){
  let epoch=-1,ticket=null,ticketOpen=false,locked=false,failed=false,disposed=false,laidOut=false,openAtLock=false,
   inertSaved=null,focusSaved=null,fresh=false,strict=false,guardAt=-Infinity,pointer=null,key=null,blocked=0,staleCallbacks=0;
  let holdNotified=false;
@@ -41,6 +41,7 @@ export function createDailyDiveViewSuspension({host,shadow,menu,trigger,tail,que
  function cancelAll(){for(const token of [...tasks.keys()])cancel(token);}
  function timer(fn,delay){return schedule(cb=>setTimeout(cb,delay),id=>clearTimeout(id),fn,true);}
  function frame(fn){return schedule(queueFrame,cancelFrame,fn);}
+ function deadline(fn,at){return schedule(cb=>queueDeadline(cb,at),cancelFrame,fn);}
  function idle(fn,options){if(typeof requestIdleCallback!=="function"||typeof cancelIdleCallback!=="function")return 0;return schedule(cb=>requestIdleCallback(cb,options),id=>cancelIdleCallback(id),fn,true);}
  function clearActivation(){pointer=key=null;}
  function clearPrepared(){prepared=preparedFocus=null;preparedReady=preparedCommitted=preparedReleased=guideStarted=false;preparedAt=-Infinity;}
@@ -178,6 +179,6 @@ export function createDailyDiveViewSuspension({host,shadow,menu,trigger,tail,que
  }
  function unexpectedClose(){if(locked&&(!incarnation.clean()||!!menu.open!==openAtLock)){retainLocked();return true;}return false;}
  function dispose(){disposed=true;incarnation.stop();cancelAll();for(const el of targets)for(const t of events)el.removeEventListener(t,capture,listen);clearActivation();clearPrepared();}
- return Object.freeze({timer,frame,idle,cancel,allows,allowsInput,freshWorldMotion,freshMotion:()=>!strict||fresh,readyForQuiesce,notifyReadiness,quiesceCommitted,canSuspend,suspendView,layoutLocked,prepareResumeAfterGuard,readyToCommit,commitPrepared,readyToRelease,releasePrepared,startCommittedGuide,sealPrepared,resumeAfterGuard,failLocked,holdFailed,unexpectedClose,dispose,
+ return Object.freeze({timer,frame,...(queueDeadline?{deadline}:{}),idle,cancel,allows,allowsInput,freshWorldMotion,freshMotion:()=>!strict||fresh,readyForQuiesce,notifyReadiness,quiesceCommitted,canSuspend,suspendView,layoutLocked,prepareResumeAfterGuard,readyToCommit,commitPrepared,readyToRelease,releasePrepared,startCommittedGuide,sealPrepared,resumeAfterGuard,failLocked,holdFailed,unexpectedClose,dispose,
   snapshot:()=>Object.freeze({epoch,locked,failed,laidOut,strict,fresh,openAtLock,prepared:!!prepared,preparedReady,preparedCommitted,preparedReleased,guideStarted,pending:tasks.size,blocked,staleCallbacks})});
 }
