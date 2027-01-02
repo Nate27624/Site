@@ -1,0 +1,54 @@
+name: G7 actual lounge hit area and TV interaction audit
+on:
+  push:
+    branches: [performance/g7-actual-lounge-hit-audit-jan1]
+    paths: [.github/workflows/audit-g7-lounge-hit.yml, tools/audit-g7-lounge-hit.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  actual:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact G7 package and loopback-only qualified fixture
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18437160132/zip" -o g7.zip
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18435659331/zip" -o fixture.zip
+          python - <<'PY'
+          import hashlib,json,pathlib,zipfile,shutil
+          P=pathlib.Path
+          assert hashlib.sha256(P("g7.zip").read_bytes()).hexdigest()=="8072f3c49065c1eab3f5d4808436de6c772288dc0ec345a310040b6e8b7adcdb"
+          assert hashlib.sha256(P("fixture.zip").read_bytes()).hexdigest()=="03795631c7376703c8d83df49291a2e153dce62e856d6a2f78affaf92e8ff59a"
+          zipfile.ZipFile("g7.zip").extractall("_normal")
+          n=P("_normal");raw=(n/"stage.sha256").read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=="3d7a6012e15ee121dcc7b004bb7d44e72325258285cf7f1c3e265f276ea60fa6"
+          manifest={r.split("  ",1)[1]:r.split("  ",1)[0] for r in raw.decode().splitlines()}
+          actual={f.relative_to(n).as_posix():hashlib.sha256(f.read_bytes()).hexdigest() for f in (n/"stage").rglob("*") if f.is_file()}
+          assert actual==manifest and len(actual)==100
+          zipfile.ZipFile("fixture.zip").extractall("_fixture")
+          for p in P("_fixture").iterdir():shutil.copyfile(p,n/"stage/test"/p.name)
+          PY
+      - name: Audit actual trusted clicks and screenshot at two display scales
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/audit-g7-lounge-hit.py _normal/stage _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g7-lounge-real-click-audit
+          path: _evidence/
+          if-no-files-found: warn
