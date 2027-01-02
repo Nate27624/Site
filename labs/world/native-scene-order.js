@@ -6,6 +6,7 @@ import {ownsHeldPuppyEffect,PUPPY_SOURCE_CAP} from "./native-puppy-source.js";
 import {ownsPrinterRaster,PRINTER_RASTER_CAP} from "./native-printer-raster.js";
 import {ownsShoreRaster,SHORE_CAP,SHORE_KEYS} from "./native-shore-raster.js";
 import {ownsCatDreamRaster,CAT_DREAM_RASTER_CAP} from "./native-cat-dream-raster.js";
+import {ownsStarBeam,BEAM_CAP} from "./native-star-beam-room.js";
 import {ownsStudyBooks,STUDY_CAP} from "./native-study-books-room.js";
 import {ownsWorkshopDisplayScope} from "./native-workshop-display-scope-room.js";
 import {WORKSHOP_CAP} from "./native-workshop-display-scope-gpu.js";
@@ -125,6 +126,7 @@ function compilePlan(map,plan,{textureSizes,effects={},hooks={},capabilities=["s
      if(s.kind!=="effect"||!caps.has("projected-authored-target")||!s.requires?.includes("projected-authored-target")||!c.state||!Object.isFrozen(c.state)||typeof c.key!=="string")throw Error("Undeclared or mutable projected authored target at "+s.key);
     }
     if(c.kind===PRINTER_RASTER_CAP&&!(s.kind==="effect"&&s.id==="printer"&&s.band==="table"&&sourceIndex===0&&emitted.length===1&&caps.has(PRINTER_RASTER_CAP)&&s.requires?.includes(PRINTER_RASTER_CAP)&&ownsPrinterRaster(c,state.revision,state.t,state.reduced)))throw Error("Original current printer painter witness");
+    if(c.kind===BEAM_CAP&&!(s.kind==="effect"&&s.id==="star-beam"&&s.band==="house"&&sourceIndex===0&&emitted.length===1&&caps.has(BEAM_CAP)&&s.requires?.includes(BEAM_CAP)&&ownsStarBeam(c,state.revision,state.t,state.reduced)))throw Error("Original current star beam painter witness");
     if(c.kind===SHORE_CAP&&!(s.kind==="effect"&&SHORE_KEYS.includes(s.id)&&s.band===(s.id==="frog-splash"?"house":"table")&&sourceIndex===0&&emitted.length===1&&caps.has(SHORE_CAP)&&s.requires?.includes(SHORE_CAP)&&ownsShoreRaster(c,s.id,state.revision,state.t,state.reduced)))throw Error("Original current shoreline painter witness");
     if(c.kind===CAT_DREAM_RASTER_CAP&&!(s.kind==="effect"&&s.id==="cat-dreams"&&s.band==="sofa"&&sourceIndex===0&&emitted.length===1&&caps.has(CAT_DREAM_RASTER_CAP)&&s.requires?.includes(CAT_DREAM_RASTER_CAP)&&ownsCatDreamRaster(c,state.revision,state.t,state.reduced)))throw Error("Original current cat dream painter witness");
     if(c.kind===STUDY_CAP&&!(s.kind==="effect"&&s.id==="study-books"&&s.band==="table"&&sourceIndex===0&&emitted.length===1&&caps.has(STUDY_CAP)&&s.requires?.includes(STUDY_CAP)&&ownsStudyBooks(c,state.revision,state.t,state.reduced)))throw Error("Original current study bookshelf painter witness");
