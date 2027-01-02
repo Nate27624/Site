@@ -1,0 +1,34 @@
+name: Exact original stew and selected Sakura disjoint backing composition
+on:
+  push:
+    branches: [performance/g8-kitchen-stew-original-jan2]
+    paths: [.github/workflows/g8-kitchen-stew-compose.yml, tools/stage-g8-kitchen-stew-compose.py, labs/world/art/optional-kitchen-stew/clean.png]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compose exact source crop and parent selected plate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install pillow
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18450467355/zip" -o exact.zip
+          python -c "import hashlib,pathlib,zipfile; p=pathlib.Path('exact.zip'); assert hashlib.sha256(p.read_bytes()).hexdigest()=='87a3f17d04d4c3c1ccc1fa26f00cca8e44a356b1359bae3ed54ff336da3a6abf'; zipfile.ZipFile(p).extractall('_ab')"
+          python -u tools/stage-g8-kitchen-stew-compose.py . _ab _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-kitchen-stew-composed-plate
+          path: _evidence/
