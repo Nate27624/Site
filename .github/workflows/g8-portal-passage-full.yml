@@ -22,7 +22,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 130d6f1b7707095370f7c6eda61093fe6294093f
+          ref: 4a5e566daca9ca97586ce85f4c3f3934d0e4e9f3
           path: patch
           fetch-depth: 0
           persist-credentials: false
@@ -36,7 +36,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C base rev-parse HEAD)" = 834460ab854ff4cb91627a2579e9885f214a9b30
-          test "$(git -C patch rev-parse HEAD)" = 130d6f1b7707095370f7c6eda61093fe6294093f
+          test "$(git -C patch rev-parse HEAD)" = 4a5e566daca9ca97586ce85f4c3f3934d0e4e9f3
           git -C patch merge-base --is-ancestor 834460ab854ff4cb91627a2579e9885f214a9b30 HEAD
           diff -u <(printf '%s\n' labs/world/gpu-packed-backend.js labs/world/gpu-portal-passage-proof.js labs/world/gpu-portal-passage.js labs/world/native-packed-sky-regression-normal-entry.js labs/world/native-portal-opening-owner.js labs/world/native-portal-passage-art.js labs/world/native-scene-order.js labs/world/native-shared-player-room.js labs/world/native-world-runtime.js) <(git -C patch diff --name-only 834460ab854ff4cb91627a2579e9885f214a9b30 HEAD -- labs/world src/rooms | sort)
           (cd patch && npm ci --ignore-scripts && node tests/native-mounted-responsive-runtime-source.mjs && node tests/native-world-runtime.mjs)
