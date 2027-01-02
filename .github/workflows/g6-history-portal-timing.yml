@@ -1,0 +1,93 @@
+name: Exact history portal transaction matched timing
+on:
+  push:
+    branches: [performance/g6-history-portal-matched-ab-jan1]
+    paths:
+      - tools/benchmark-g6-portal-fold-timing.py
+      - .github/workflows/g6-history-portal-timing.yml
+permissions:
+  contents: read
+  actions: read
+jobs:
+  actual:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact source blobs, exact asset stage, minimal explicit loopback timing arm
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse 1c5398cf8f41a9954c94c8a5f61bad75830c9d5a^{tree})" = a11e6ff15f23bab6bc95a9c0336e0fb49f479631
+          test "$(git rev-parse 1c5398cf8f41a9954c94c8a5f61bad75830c9d5a^)" = 607ee5a03b0454346e5adce69d3cf59b968f63d5
+          for f in gpu-packed-backend.js native-portal-opening-owner.js native-shared-actor-transaction.js; do
+            test "$(git rev-parse HEAD:labs/world/$f)" = "$(git rev-parse 1c5398cf8f41a9954c94c8a5f61bad75830c9d5a:labs/world/$f)"
+            test "$(git rev-parse HEAD:labs/world/$f)" = "$(git rev-parse 52df57fd96f9c7bdc1e8cd96a47f2fe14726d107:labs/world/$f)"
+          done
+          test "$(git rev-parse HEAD:labs/world/native-packed-sky-regression-normal-entry.js)" = "$(git rev-parse 607ee5a03b0454346e5adce69d3cf59b968f63d5:labs/world/native-packed-sky-regression-normal-entry.js)"
+          diff -u <(printf '%s\n' .github/workflows/g6-history-portal-timing.yml tools/benchmark-g6-portal-fold-timing.py) <(git diff --name-only 1c5398cf8f41a9954c94c8a5f61bad75830c9d5a HEAD | sort)
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/Nate27624/Site/actions/artifacts/18432595595/zip -o _timing-input.zip
+          python -c "import hashlib,pathlib,zipfile; p=pathlib.Path('_timing-input.zip'); assert hashlib.sha256(p.read_bytes()).hexdigest()=='77b854001b4d1048b5ca8e2d275597b07e1936ea8e632ce154a5c5ac89ff9b3b'; zipfile.ZipFile(p).extractall('_timing-input')"
+          python - <<'PY'
+          import hashlib,pathlib
+          p=pathlib.Path('_timing-input');b=(p/'stage.sha256').read_bytes()
+          assert hashlib.sha256(b).hexdigest()=='e98a84058533a1e46498b3e9feddead318b4e1defe6b40936c4ce77cd595857d'
+          rows={line.split('  ',1)[1]:line.split('  ',1)[0] for line in b.decode().splitlines()}
+          assert len(rows)==100 and rows=={f.relative_to(p).as_posix():hashlib.sha256(f.read_bytes()).hexdigest() for f in (p/'stage').rglob('*') if f.is_file()}
+          p=pathlib.Path('labs/world/native-packed-sky-regression-normal-entry.js');o=p.read_text()
+          start=o.index('function identity(){');end=o.index('function terminal(e)',start)
+          old=o[start:end]
+          new='''function identity(){
+            if(!["127.0.0.1","localhost"].includes(location.hostname)||qp.get("softwareCorrectness")!=="1")throw Error("Loopback software timing only");
+            const gl=canvas.getContext("webgl2",{alpha:false,antialias:false,depth:false,stencil:true,preserveDrawingBuffer:false,failIfMajorPerformanceCaveat:false});
+            if(!gl||gl.isContextLost())throw Error("Actual software context unavailable");
+            const ext=gl.getExtension("WEBGL_debug_renderer_info"),renderer=ext&&String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)),vendor=ext&&String(gl.getParameter(ext.UNMASKED_VENDOR_WEBGL));
+            if(!renderer||!/swiftshader/i.test(renderer))throw Error("Exact software proxy required");
+            const precision=gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER,gl.HIGH_FLOAT)?.precision;
+            if(gl.getParameter(gl.MAX_VERTEX_ATTRIBS)<13||gl.getParameter(gl.MAX_VARYING_VECTORS)<12||gl.getParameter(gl.MAX_TEXTURE_SIZE)<3695||!Number.isFinite(precision)||precision<23||!gl.getContextAttributes()?.stencil)throw Error("Original capability hold");
+            witness={physicalCandidate:false,correctnessOnly:true,renderer,vendor,reason:null};
+            return {ok:true,gl,renderer};
+          }
+          '''
+          changes=[(old,new),('const canvas=document.querySelector("canvas")','if(!["127.0.0.1","localhost"].includes(location.hostname)||qp.get("softwareCorrectness")!=="1")throw Error("Loopback timing entry only");\nconst fold=qp.get("fold")==="1";Object.defineProperty(window,"__FOLD_TIMING_ARM",{value:fold});\nconst canvas=document.querySelector("canvas")'),('puppyRasterProvider,privatePortalOpeningPort,maxCommands:assembly.maxCommands','puppyRasterProvider,privatePortalOpeningPort,privatePortalSharedActorBatch:fold,maxCommands:assembly.maxCommands')]
+          s=o
+          for a,b in changes:
+            assert s.count(a)==1
+            s=s.replace(a,b)
+          r=s
+          for a,b in reversed(changes):
+            assert r.count(b)==1
+            r=r.replace(b,a)
+          assert r==o
+          pathlib.Path('labs/world/.portal-fold-timing.js').write_text(s)
+          h=pathlib.Path('_timing-input/stage/test/native-packed-sky-regression-normal.html').read_text();assert h.count('native-packed-sky-regression-normal-entry.js')==1
+          pathlib.Path('_timing-input/stage/test/portal-fold-timing.html').write_text(h.replace('native-packed-sky-regression-normal-entry.js','portal-fold-timing.js'))
+          PY
+          npm ci --ignore-scripts
+          node_modules/.bin/esbuild labs/world/.portal-fold-timing.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__='"1c5398cf8f41a9954c94c8a5f61bad75830c9d5a"' --define:__G6_BUILD_TREE__='"a11e6ff15f23bab6bc95a9c0336e0fb49f479631"' --outfile=_timing-input/stage/test/portal-fold-timing.js
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+      - name: Four matched arms per viewport with native CPU timing only
+        shell: bash
+        run: python -u tools/benchmark-g6-portal-fold-timing.py _timing-input/stage _timing-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-native-portal-timing-${{ runner.os }}
+          path: _timing-evidence/
+          if-no-files-found: warn
