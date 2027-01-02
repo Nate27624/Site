@@ -1,0 +1,44 @@
+name: G8 held Daily Dive and next portal genuine input diagnostic
+on:
+  push:
+    branches: [performance/g8-portal-tangent-math-qualification-jan1]
+    paths: [.github/workflows/g8-daily-held-next-portal.yml, tools/qualify-g8-daily-held-next-portal.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  actual:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pinned original exact G8 actual browser bundle
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18441380084/zip" -o source.zip
+          python - <<'PY'
+          import pathlib,hashlib,zipfile
+          p=pathlib.Path("source.zip");assert hashlib.sha256(p.read_bytes()).hexdigest()=="10ced12da07d5ec50049694fe7896c68cc6fd6f153c5857e8aa6adec3f173746"
+          z=zipfile.ZipFile(p);assert 'patch/test/g7-coalesce.html' in z.namelist() and 'patch/test/g7-coalesce.js' in z.namelist();z.extractall("_ab")
+          PY
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g8-daily-held-next-portal.py _ab _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-daily-held-next-portal-evidence-${{ runner.os }}
+          path: _evidence/
+          if-no-files-found: warn
