@@ -3,6 +3,7 @@
 // Missing actors or renderer capabilities are hard failures, never an empty art substitute.
 import {validateNativeShadowGroup,NATIVE_SHADOW_CAP} from "./gpu-native-sprite-shadow.js";
 import {ownsHeldPuppyEffect,PUPPY_SOURCE_CAP} from "./native-puppy-source.js";
+import {ownsCatDreamRaster,CAT_DREAM_RASTER_CAP} from "./native-cat-dream-raster.js";
 import {painterSlots} from "./painter-slots.js";
 const freeze=Object.freeze;
 const packedSkyRoots=new WeakMap();
@@ -118,6 +119,7 @@ function compilePlan(map,plan,{textureSizes,effects={},hooks={},capabilities=["s
      if(caps.has("native-owned-typed-lounge-gesture-source")&&c.key!=="wii-crt")throw Error("Legacy projected gesture catalog not admitted in typed source");
      if(s.kind!=="effect"||!caps.has("projected-authored-target")||!s.requires?.includes("projected-authored-target")||!c.state||!Object.isFrozen(c.state)||typeof c.key!=="string")throw Error("Undeclared or mutable projected authored target at "+s.key);
     }
+    if(c.kind===CAT_DREAM_RASTER_CAP&&!(s.kind==="effect"&&s.id==="cat-dreams"&&s.band==="sofa"&&sourceIndex===0&&emitted.length===1&&caps.has(CAT_DREAM_RASTER_CAP)&&s.requires?.includes(CAT_DREAM_RASTER_CAP)&&ownsCatDreamRaster(c,state.revision,state.t,state.reduced)))throw Error("Original current cat dream painter witness");
     if(c.kind==="native-owned-puppy-raster"){if(s.kind!=="effect"||s.id!=="lab-puppy"||s.band!=="table"||sourceIndex!==0||emitted.length!==1||!caps.has(PUPPY_SOURCE_CAP)||!s.requires?.includes(PUPPY_SOURCE_CAP)||!ownsHeldPuppyEffect(c,state.revision,state.t,state.reduced))throw Error("Original current puppy painter witness");}
     if(c.kind==="avatar-depth"){
      if(c.flags?.labPuppy&&(!caps.has(PUPPY_SOURCE_CAP)||!["front","rails"].includes(s.band)||c.flags.frameRevision!==state.revision))throw Error("Original current puppy depth group witness");
