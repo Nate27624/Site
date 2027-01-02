@@ -73,10 +73,11 @@ export function createSakuraGpu(gl,{hidden=()=>false}={}){
    if(a.signature!==r.signature){
     const first=!r.tex;if(first){r.tex=gl.createTexture();need(r.tex,"original tile texture");}
     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,r.tex);
-    if(first){for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);}
+    if(first){gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,c.key==="sakura-body"?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);}
     const keys=[gl.UNPACK_FLIP_Y_WEBGL,gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,gl.UNPACK_ROW_LENGTH,gl.UNPACK_SKIP_PIXELS,gl.UNPACK_SKIP_ROWS],saved=keys.map(k=>gl.getParameter(k));
     try{gl.pixelStorei(keys[0],false);gl.pixelStorei(keys[1],true);for(const k of keys.slice(2))gl.pixelStorei(k,0);if(first)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,a.source);else gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,a.source);}
     finally{keys.forEach((k,i)=>gl.pixelStorei(k,saved[i]));}
+    if(first&&c.key==="sakura-body")gl.generateMipmap(gl.TEXTURE_2D);
     need(!gl.isContextLost()&&gl.getError()===gl.NO_ERROR,"exact bounded source transfer");r.signature=a.signature;r.uploads++;
    }
    // Parent crop matches original native visual source; preserve UV across
@@ -86,6 +87,6 @@ export function createSakuraGpu(gl,{hidden=()=>false}={}){
   }return true;
  }
  function sample(c,w,h){const r=rows.get(c.key);need(!closed&&!hidden()&&r?.prepared===c&&r.tex&&r.rect,"current ordered source sample");gl.useProgram(program);gl.bindVertexArray(vao);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,r.tex);gl.uniform1i(loc.uTexture,0);gl.uniform2f(loc.uSize,w,h);gl.uniform4f(loc.uRect,...r.rect);gl.uniform4f(loc.uUV,...r.uv);gl.drawArrays(gl.TRIANGLES,0,6);need(!gl.isContextLost(),"original source sample");r.samples++;}
- return F({prepare,sample,park,dispose,snapshot:()=>F(Object.fromEntries([...rows].map(([k,r])=>{const n=sizes[k][0]*sizes[k][1];return [k,F({uploads:r.uploads,samples:r.samples,bytes:r.uploads*n*4,allocatedPixels:r.tex?n:0,preparedRevision:r.prepared?.revision??null})]})))});
+ return F({prepare,sample,park,dispose,snapshot:()=>F(Object.fromEntries([...rows].map(([k,r])=>{const n=sizes[k][0]*sizes[k][1];return [k,F({uploads:r.uploads,samples:r.samples,bytes:r.uploads*n*4,allocatedPixels:r.tex?n+(k==="sakura-body"?18323:0):0,mipPixels:r.tex&&k==="sakura-body"?18323:0,preparedRevision:r.prepared?.revision??null})]})))});
  }catch(e){dispose();throw e;}
 }
