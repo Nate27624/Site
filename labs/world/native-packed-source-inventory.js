@@ -49,7 +49,7 @@ export function packedSourceInventory(caps,{selected=null}={}){
  for(const k of features)need(PACKED_FEATURES[k].requires.every(has),"missing predecessor for "+k);
  // The registry has always admitted the combined study/workshop and vault/dish sources.
  need(has("study")===has("workshop")&&has("vault")===has("dish"),"paired source extensions");
- need(!features.some(k=>!["shore","puppy","table"].includes(k))||has("puppy"),"extended painter requires puppy source");
+ need(!features.some(k=>!["puppy","table"].includes(k))||has("puppy"),"extended painter requires puppy source");
  const id=BASE_ID+(has("shore")?PACKED_FEATURES.shore.suffix:"")+"-original-ambient"+features.filter(k=>k!=="shore").map(k=>PACKED_FEATURES[k].suffix).join("");
  const full=[...BASE_SLOTS],insert=(before,ids)=>{const n=full.indexOf(before);need(n>=0&&!ids.some(x=>full.includes(x)),"unique source anchor");full.splice(n,0,...ids);};
  const effect=id=>"effect:"+id;
