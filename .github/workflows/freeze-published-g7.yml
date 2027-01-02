@@ -1,0 +1,95 @@
+name: Freeze exact already-public G7 without touching live
+on:
+  push:
+    branches: [performance/freeze-published-g7-jan1]
+    paths: [.github/workflows/freeze-published-g7.yml]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  freeze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: pages/frozen-20270102-2344
+          path: snapshot
+          fetch-depth: 1
+          persist-credentials: true
+      - name: Verify public Pages artifact, exact prior 2243, and only 101 G7 additions
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 022
+          test "$(git -C snapshot rev-parse HEAD)" = d1319e0a6e5fd8c9b0a05de3921f2b356fa0a1b7
+          test "$(git -C snapshot rev-parse HEAD^{tree})" = 3bcdd4e092237ddb83e25c70c7d8e0259996e431
+          test "$(git -C snapshot ls-remote origin refs/heads/main | cut -f1)" = 20574e4c38d2235a23eef6349f9a5524e5b3b13f
+          test "$(git -C snapshot ls-remote origin refs/heads/pages/frozen-20270102-2243 | cut -f1)" = d1319e0a6e5fd8c9b0a05de3921f2b356fa0a1b7
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18436443977/zip" -o "$RUNNER_TEMP/g7-deployed.zip"
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18437160132/zip" -o "$RUNNER_TEMP/g7-tested.zip"
+          python - <<'PY'
+          import hashlib,os,pathlib,tarfile,zipfile,shutil,json
+          P=pathlib.Path;r=P("snapshot");tmp=P(os.environ["RUNNER_TEMP"])
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          def file_sha(p):
+              h=hashlib.sha256()
+              with p.open("rb") as f:
+                  for chunk in iter(lambda:f.read(1<<20),b""):h.update(chunk)
+              return h.hexdigest()
+          assert file_sha(tmp/"g7-deployed.zip")=="8e9619d0d532755ddb179760056309c5bbd1e8d738b71fcbc309048b636bfb21"
+          assert file_sha(tmp/"g7-tested.zip")=="8072f3c49065c1eab3f5d4808436de6c772288dc0ec345a310040b6e8b7adcdb"
+          before=(r/"PUBLIC.sha256").read_bytes();assert sha(before)=="84dfd77acc2af3ea2bb6bb316d7ade31a3fbf52bf191a584b56324e2b707a7ce"
+          old={s[73:]:s[:64] for s in before.decode().splitlines() if s[64:73]=="  public/"}
+          assert len(old)==2243
+          disk={f.relative_to(r/"public").as_posix():file_sha(f) for f in (r/"public").rglob("*") if f.is_file()}
+          assert disk==old
+          with zipfile.ZipFile(tmp/"g7-tested.zip") as z:
+              raw=z.read("stage.sha256");assert sha(raw)=="3d7a6012e15ee121dcc7b004bb7d44e72325258285cf7f1c3e265f276ea60fa6"
+              added={"g7/"+s[72:]:s[:64] for s in raw.decode().splitlines() if s[64:72]=="  stage/"}
+              assert len(added)==100
+          added["g7/index.html"]="b7398b5a4628855a8a49132690010339962b6ebcbb1766aa91644391461eed2d"
+          assert not set(old)&set(added)
+          with zipfile.ZipFile(tmp/"g7-deployed.zip") as z:
+              assert z.namelist()==["artifact.tar"],z.namelist()
+              with z.open("artifact.tar") as source,(tmp/"artifact.tar").open("wb") as dest:shutil.copyfileobj(source,dest)
+          newbytes=0;allbytes=0;found={};folded=set()
+          with tarfile.open(tmp/"artifact.tar","r:*") as t:
+              for member in t:
+                  raw=member.name;name=raw[2:] if raw.startswith("./") else raw
+                  if name in (".",""):assert member.isdir();continue
+                  p=pathlib.PurePosixPath(name)
+                  assert not p.is_absolute() and not any(x in ("..",".","") for x in p.parts) and p.as_posix()==name.rstrip("/")
+                  if member.isdir():continue
+                  assert member.isfile() and not member.issym() and not member.islnk() and name.casefold() not in folded
+                  folded.add(name.casefold());assert name in old or name in added
+                  with t.extractfile(member) as f:data=f.read()
+                  h=sha(data);found[name]=h;allbytes+=len(data)
+                  if name in old:assert h==old[name],name
+                  else:
+                      assert h==added[name],name
+                      dest=r/"public"/p;assert not dest.exists();dest.parent.mkdir(parents=True,exist_ok=True);dest.write_bytes(data);dest.chmod(0o644);newbytes+=len(data)
+          assert found=={**old,**added} and len(found)==2344 and allbytes==159050028 and newbytes==11873008
+          manifest="".join(f"{h}  public/{name}\n" for name,h in sorted(found.items())).encode()
+          (r/"PUBLIC.sha256").write_bytes(manifest)
+          (r/"SNAPSHOT.md").write_text("# Frozen public Site snapshot\n\nAlready-published GitHub Pages build from run 53227690261, main metadata 20574e4c38d2235a23eef6349f9a5524e5b3b13f. Exact G7 source 9ce96dcdcde5836d88d95d021e5dc19822e32a3a; Pages artifact 18436443977, SHA256 8e9619d0d532755ddb179760056309c5bbd1e8d738b71fcbc309048b636bfb21. Prior 2243 public paths are preserved byte for byte, and 101 G7 paths added. Total 2344 files / 159050028 bytes. This snapshot is not a deployment or a physical-device qualification.\n")
+          disk={f.relative_to(r/"public").as_posix():file_sha(f) for f in (r/"public").rglob("*") if f.is_file()};assert disk==found
+          print(json.dumps({"old":len(old),"new":len(added),"total":len(found),"bytes":allbytes,"publicManifestSHA256":sha(manifest),"allPriorUnchanged":True}))
+          PY
+      - name: Fast-forward only exact new frozen branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd snapshot
+          test "$(git ls-remote origin refs/heads/pages/frozen-20270102-2344 | cut -f1)" = d1319e0a6e5fd8c9b0a05de3921f2b356fa0a1b7
+          git config user.name "Site snapshot automation"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -- PUBLIC.sha256 SNAPSHOT.md public/g7
+          test "$(git diff --cached --name-only | wc -l | tr -d ' ')" = 103
+          git diff --cached --name-only | grep -vE '^(PUBLIC.sha256|SNAPSHOT.md|public/g7/)' && exit 1 || true
+          git commit -m "Freeze exact already-published G7 preview and previous 2,243 public files"
+          git push origin HEAD:refs/heads/pages/frozen-20270102-2344
+          test "$(git ls-remote origin refs/heads/pages/frozen-20270102-2344 | cut -f1)" = "$(git rev-parse HEAD)"
+          git rev-parse HEAD HEAD^{tree} HEAD:public HEAD:PUBLIC.sha256
