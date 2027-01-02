@@ -1,0 +1,55 @@
+name: G8 actual hosted macOS browser and native desktop qualification
+on:
+  push:
+    branches: [performance/g8-macos-actual-qualification-jan2]
+    paths: [.github/workflows/g8-macos-actual-qualification.yml, tools/qualify-g8-macos-webgl.py, tools/qualify-g8-macos-no-cdp-ten-tab.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  actual:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pin exact geometry artifact and real macOS browser
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18442981722/zip" -o integrated.zip
+          python -c "import hashlib,pathlib,zipfile; p=pathlib.Path('integrated.zip'); assert hashlib.sha256(p.read_bytes()).hexdigest()=='d2c3cf14ae06e7c2e2e41206c4d9fb133e8f5f7700c9bd139bfa135e43ffec70'; zipfile.ZipFile(p).extractall('_ab')"
+          python -m pip install -r requirements-dev.txt pyautogui==0.9.54 pyperclip==1.9.0 pyobjc-framework-Quartz pyobjc-framework-Cocoa
+          python -m playwright install chromium
+      - name: Actual WebGL2 probe and exact stage trusted interactions, no lifecycle claim
+        id: browser
+        continue-on-error: true
+        run: python -u tools/qualify-g8-macos-webgl.py _ab _browser
+      - name: Actual native macOS desktop bare visibility and ten-tab lifecycle, no CDP
+        id: desktop
+        continue-on-error: true
+        run: python -u tools/qualify-g8-macos-no-cdp-ten-tab.py _ab _desktop
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-macos-actual-qualification-evidence
+          path: |
+            _browser/
+            _desktop/
+          if-no-files-found: warn
+      - name: Require both actual independent qualifications
+        if: always()
+        shell: bash
+        env:
+          BROWSER: ${{ steps.browser.outcome }}
+          DESKTOP: ${{ steps.desktop.outcome }}
+        run: |
+          echo "browser=$BROWSER desktop=$DESKTOP"
+          test "$BROWSER" = success
+          test "$DESKTOP" = success
