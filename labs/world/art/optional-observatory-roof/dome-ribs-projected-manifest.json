@@ -1,0 +1,212 @@
+{
+  "format": "DOMERIB2",
+  "rawBytes": 1222168,
+  "bytes": 198999,
+  "sha256": "5a0f546f6ef5527b0526f2ccdb56447a4106b6c4e4be26fe9b210cf9704fd110",
+  "pixels": 39853,
+  "nativeProjectionMask": 39853,
+  "geometricMask": 53980,
+  "actualUnion": 23190,
+  "actualOutsideNative": 0,
+  "oldStencilEscape": 0,
+  "sourceProof": 53267620054,
+  "samples": [
+    {
+      "time": 0,
+      "age": 0,
+      "continuous": {
+        "mean": 0.756385968433995,
+        "p95": 2,
+        "peak": 3
+      },
+      "quantized": {
+        "mean": 0.7878327854866635,
+        "p95": 2,
+        "peak": 4
+      },
+      "projectedDirect": {
+        "mean": 0.46297016535768953,
+        "p95": 1,
+        "peak": 3
+      },
+      "projectedDirectQuantized": {
+        "mean": 0.46254987077509846,
+        "p95": 1,
+        "peak": 3
+      }
+    },
+    {
+      "time": 0.135,
+      "age": 0.135,
+      "continuous": {
+        "mean": 0.7140052191804883,
+        "p95": 2,
+        "peak": 3
+      },
+      "quantized": {
+        "mean": 0.7434383860688029,
+        "p95": 2,
+        "peak": 3
+      },
+      "projectedDirect": {
+        "mean": 0.35911349208340654,
+        "p95": 1,
+        "peak": 3
+      },
+      "projectedDirectQuantized": {
+        "mean": 0.3586241939126289,
+        "p95": 1,
+        "peak": 3
+      }
+    },
+    {
+      "time": 2.63,
+      "age": 0.63,
+      "continuous": {
+        "mean": 0.7970165357689509,
+        "p95": 2,
+        "peak": 3
+      },
+      "quantized": {
+        "mean": 0.8340150051439038,
+        "p95": 2,
+        "peak": 4
+      },
+      "projectedDirect": {
+        "mean": 0.4652974681956189,
+        "p95": 1,
+        "peak": 3
+      },
+      "projectedDirectQuantized": {
+        "mean": 0.4666273555315785,
+        "p95": 1,
+        "peak": 3
+      }
+    },
+    {
+      "time": 5.75,
+      "age": 1.75,
+      "continuous": {
+        "mean": 0.7799224650590921,
+        "p95": 2,
+        "peak": 3
+      },
+      "quantized": {
+        "mean": 0.8162371716056508,
+        "p95": 2,
+        "peak": 4
+      },
+      "projectedDirect": {
+        "mean": 0.4466790454921838,
+        "p95": 1,
+        "peak": 3
+      },
+      "projectedDirectQuantized": {
+        "mean": 0.4473565352671066,
+        "p95": 1,
+        "peak": 3
+      }
+    },
+    {
+      "time": 16.71,
+      "age": 0.31,
+      "continuous": {
+        "mean": 0.9120266981155747,
+        "p95": 2,
+        "peak": 3
+      },
+      "quantized": {
+        "mean": 0.989574185130354,
+        "p95": 2,
+        "peak": 4
+      },
+      "projectedDirect": {
+        "mean": 0.4253883020098863,
+        "p95": 1,
+        "peak": 3
+      },
+      "projectedDirectQuantized": {
+        "mean": 0.4256517702556897,
+        "p95": 1,
+        "peak": 3
+      }
+    },
+    {
+      "time": 23.7,
+      "age": 1.99,
+      "continuous": {
+        "mean": 0.3525330589917948,
+        "p95": 1,
+        "peak": 3
+      },
+      "quantized": {
+        "mean": 0.35302863021604397,
+        "p95": 1,
+        "peak": 3
+      },
+      "projectedDirect": {
+        "mean": 0.3525330589917948,
+        "p95": 1,
+        "peak": 3
+      },
+      "projectedDirectQuantized": {
+        "mean": 0.35302863021604397,
+        "p95": 1,
+        "peak": 3
+      }
+    },
+    {
+      "time": 77.77,
+      "age": 0.777,
+      "continuous": {
+        "mean": 0.7819047499560886,
+        "p95": 2,
+        "peak": 3
+      },
+      "quantized": {
+        "mean": 0.8068213183449175,
+        "p95": 2,
+        "peak": 4
+      },
+      "projectedDirect": {
+        "mean": 0.4669159159912679,
+        "p95": 1,
+        "peak": 3
+      },
+      "projectedDirectQuantized": {
+        "mean": 0.46814543447168344,
+        "p95": 1,
+        "peak": 3
+      }
+    },
+    {
+      "time": 123.4,
+      "age": 1.44,
+      "continuous": {
+        "mean": 0.7562416882041503,
+        "p95": 2,
+        "peak": 3
+      },
+      "quantized": {
+        "mean": 0.7873183951019999,
+        "p95": 2,
+        "peak": 3
+      },
+      "projectedDirect": {
+        "mean": 0.4631709030687778,
+        "p95": 1,
+        "peak": 3
+      },
+      "projectedDirectQuantized": {
+        "mean": 0.4627255162723007,
+        "p95": 1,
+        "peak": 3
+      }
+    }
+  ],
+  "sourceArtifact": 18452588491,
+  "sourceArtifactSHA256": "34ad00c224bcc08dd2e22d5c7bdd6848cbf6067959c1f22838ddb0b033e8d49d",
+  "packArtifact": 18453142948,
+  "packArtifactSHA256": "976806de121fc0898f1967cc32951508a080029b573040152be4af3129c6ecc2",
+  "oldMaskArtifact": 18448777535
+}
