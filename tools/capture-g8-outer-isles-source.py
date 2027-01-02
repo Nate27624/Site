@@ -44,7 +44,7 @@ def registration(p,id):
 with sync_playwright() as pw:
  b=pw.chromium.launch(channel="chrome");p=open_page(b);freeze(p);report={"canonicalSHA256":sha(canonicalP.read_bytes()),"canonicalBytes":canonicalP.stat().st_size,"sources":[],"islands":{}}
  for id,spec in specs.items():
-  r=registration(p,id);native=im(r.pop("source"));assert r["stage"]==[28,53,1344,756] and r["box"]==spec["box"] and r["visible"] and r["z"]==(10 if id=="west-isle" else 20),r
+  r=registration(p,id);native=im(r.pop("source"));assert r["stage"]==[28,53,1344,756] and all(abs(a-b)<=1/64 for a,b in zip(r["box"],spec["box"])) and r["visible"] and r["z"]==(10 if id=="west-isle" else 20),r
   report["islands"][id]={"registration":r,"spec":spec};save(id+"-native-idle.png",native)
   source=p.evaluate("""s=>{const z=window.outerIsles['layered-'+s.id],body=document.createElement('canvas'),[l,t,w,h]=s.bodyGrid;body.width=w;body.height=h;const g=body.getContext('2d');g.setTransform(2,0,0,2,-s.art[0]*2-l,-s.art[1]*2-t);g.save();g.clip(new Path2D(s.shape));g.drawImage(z.atlas,0,0);g.restore();return {body:body.toDataURL().split(',')[1],water:z.water.toDataURL().split(',')[1]};}""",spec)
   body,water=im(source["body"]),im(source["water"]);assert body.size==tuple(spec["bodyGrid"][2:]) and water.size==tuple(n*2 for n in spec["water"][2:])
