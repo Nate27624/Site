@@ -1,0 +1,61 @@
+name: Exact full77 combined binary/greenhouse serial versus bounded parallel decode
+on:
+  push:
+    branches: [performance/g9-full77-binary-parallel-decode-combined-proof-jan2]
+    paths: [.github/workflows/g9-combined-parallel-decode-proof.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 6ab35c1b5a16360bf10db0d383f7ea37a16dcc02, path: serial, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 27640ac3cdb54f716be814176faacb468944d128, path: parallel, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18451669375/zip" -o normal.zip
+          (cd serial && npm ci --ignore-scripts)
+          (cd parallel && npm ci --ignore-scripts && node tests/native-mounted-responsive-runtime-source.mjs && node tests/native-world-runtime.mjs)
+          python -u harness/tools/stage-g9-combined-parallel.py
+      - uses: actions/upload-artifact@v4
+        with: {name: combined-parallel-exact-arms, path: _ab/, if-no-files-found: error}
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/download-artifact@v4
+        with: {name: combined-parallel-exact-arms, path: _ab/}
+      - shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g9-combined-parallel.py _ab _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: combined-parallel-evidence-${{ runner.os }}
+          path: _evidence/
+          if-no-files-found: warn
