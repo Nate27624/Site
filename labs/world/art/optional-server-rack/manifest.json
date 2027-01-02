@@ -1,0 +1,148 @@
+{
+  "schema": "native-optional-server-rack-source-precursor-v1",
+  "sourceOnly": true,
+  "enabledByDefault": false,
+  "normalRegistryIntegrated": false,
+  "baseSource": "b83d149948a6a8bf8e3c676172063eb4d95ff070",
+  "baseTree": "f94d6b68b7cb30a64da6795c9cc28070a70e6a3c",
+  "originalNative": "465a3e0416a4e32a55339a77a1b290f27d6ffcc1",
+  "originalWorkshopBlob": "8129c5ca7bff6a0fc8750844b2cd2205aa58efff",
+  "originalSchedulerBlob": "8134c414eb8caae40b6eb29a5f1296e55a3ad292",
+  "originalManifestSHA256": "2662c414a513a902d4f039a6708715f03e03b0d529cc1c98e5c50bca37e64630",
+  "priorCapture": {
+    "artifactId": 18297887301,
+    "archiveSHA256": "66f1221cf207fd197156af0e1c238084ca4426d738e5a04d4ad72df05170e2f1",
+    "source": "c75cf3221d10c9365889d8c5d1638bd71c513ec4"
+  },
+  "priorStage": {
+    "artifactId": 18299185894,
+    "archiveSHA256": "f2d302be2d2eecdf2a7aba5ec3224e3bcf2f946ce4d9939f1c1b4bd98cde8512",
+    "source": "55f22da80e81d5b9316fcd79ddda47cd6a101e25",
+    "stageManifestSHA256": "905c69fa3400dcbc169b841c506e009680e25d3ea69f13f24d99c1d1db95974f"
+  },
+  "priorActualQualified": false,
+  "priorActualEvidence": {
+    "run": 52890752206,
+    "artifactId": 18299918815,
+    "archiveSHA256": "81466ed23fbbebe58a872502f86bf958c379e64dceba5b604b43422e96c1d48f",
+    "conclusion": "failure"
+  },
+  "artifactInputs": false,
+  "assets": [
+    {
+      "name": "table-consolidated-2.webp",
+      "destination": "test/table-consolidated-2.webp",
+      "oldSHA256": "7ce457cd2820383513842c34cdf34fd3faf6e18e0c05f60f4d81394563efd425",
+      "sha256": "2249e092ca03b3de40c211508702c6f277846f5b69393fd2e7d59d6d130fa46c",
+      "bytes": 594260,
+      "gitBlob": "b7d11a2baba412ffaa32db69fdd9c0da681e0ee0",
+      "dimensions": [
+        1793,
+        957
+      ]
+    },
+    {
+      "name": "server-rack-hit.bin",
+      "destination": "test/server-rack-hit.bin",
+      "sha256": "0ccc8b6fba771a7adb901e7aa16b816aaf575a51580c03861337674a8541f140",
+      "bytes": 12573,
+      "gitBlob": "8a9ea5b2922c70d32ccf28669f6e3effefff7512",
+      "dimensions": [
+        99,
+        127
+      ]
+    },
+    {
+      "name": "world.json",
+      "destination": "test/world.json",
+      "oldSHA256": "2e0d8ef969e028270e086a205462d98bf7541941ad2d9bb51c793958a4786aa0",
+      "sha256": "47f0def69892a18a932815cbc95a3f87143fb358b96663e7fad74ce8a80bb879",
+      "bytes": 131934,
+      "gitBlob": "0e924413b9ad672d7f28c986890f017b06ae245e"
+    }
+  ],
+  "support": [
+    [
+      1214,
+      927,
+      1231,
+      945
+    ],
+    [
+      1169,
+      957,
+      1186,
+      975
+    ],
+    [
+      1227,
+      936,
+      1245,
+      954
+    ],
+    [
+      1163,
+      975,
+      1180,
+      991
+    ],
+    [
+      1221,
+      954,
+      1239,
+      970
+    ],
+    [
+      1175,
+      986,
+      1192,
+      1002
+    ],
+    [
+      1214,
+      971,
+      1231,
+      988
+    ],
+    [
+      1169,
+      1002,
+      1186,
+      1018
+    ],
+    [
+      1227,
+      981,
+      1245,
+      997
+    ],
+    [
+      1163,
+      1019,
+      1180,
+      1036
+    ],
+    [
+      1221,
+      998,
+      1239,
+      1015
+    ],
+    [
+      1175,
+      1029,
+      1192,
+      1047
+    ]
+  ],
+  "plateOrigin": [
+    159,
+    219
+  ],
+  "nativeRegistryPhaseQualified": false,
+  "mailTransientOverlapQualified": false,
+  "strictRasterQualified": false,
+  "physicalDeviceVerified": false,
+  "releaseGatePass": false,
+  "historicalArtifactUse": "authoring provenance only: exact verified bytes committed; no download or decode dependency for future source checkout"
+}
