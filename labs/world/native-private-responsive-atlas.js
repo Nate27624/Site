@@ -1,3 +1,4 @@
+import {isIvyMap} from "./native-workshop-ivy.js";
 import {isCabinetDrawerMap} from "./native-cabinet-drawers.js";
 import {reverseRuntimeGearMap} from "./native-original-lab-gear.js";
 import {reverseSakuraMap} from "./native-sakura-isle-room.js";
@@ -23,11 +24,12 @@ function exactMeasurement(m){
 // The backend supplies the exact preflight-verified dense atlas, original
 // frozen map and synchronous borrowed boot plan. Internal callbacks are
 // owner-scoped; write cannot be called from the returned publicPort.
-export function createPrivateResponsiveAtlasOwner({map,atlas,initialMeasurement,initialPlan,manifestBytes,fetchBytes,hidden,write,guard,maxCommands,privateRackVariant=false,privateStudyBooksVariant=false,privateWorkshopVariant=false,privateStarBeam=false,privateTableLightVariant=false,privateStudyVaultVariant=false,privateStarProjector=false,privateCabinetDrawers=false,privateGearVariant=false,privateStarDial=false,privateSakura=false}){
+export function createPrivateResponsiveAtlasOwner({map,atlas,initialMeasurement,initialPlan,manifestBytes,fetchBytes,hidden,write,guard,maxCommands,privateRackVariant=false,privateStudyBooksVariant=false,privateWorkshopVariant=false,privateStarBeam=false,privateTableLightVariant=false,privateStudyVaultVariant=false,privateStarProjector=false,privateCabinetDrawers=false,privateIvy=false,privateGearVariant=false,privateStarDial=false,privateSakura=false}){
  need(Object.isFrozen(map)&&atlas.locations.size===55&&atlas.pages.length===2&&atlas.pixels===17777160&&atlas.sourcePixels===16697299&&typeof fetchBytes==="function"&&typeof hidden==="function"&&typeof write==="function"&&typeof guard==="function","exact combined53 source/atlas");
  need(manifestBytes instanceof Uint8Array&&manifestBytes.length>0,"pinned manifest bytes missing");
  const sakuraPredecessor=privateSakura?reverseSakuraMap(map):map;const dialPredecessor=privateStarDial?reverseStarDialMap(sakuraPredecessor):sakuraPredecessor;need(!privateStarDial||privateStudyVaultVariant,"exact original dial predecessor");
  need(!privateStarProjector||privateStarBeam&&privateStudyVaultVariant&&map.starProjectorMotion?.cleanPlateSha256==="ca844363f5dfe1be20cffaa954d8cc2b76eec086cd3857675b16f020048c6873","exact final overlapping projector composition");
+ need(!privateIvy||privateCabinetDrawers&&privateGearVariant&&isIvyMap(map),"exact original ivy source");
  need(!privateCabinetDrawers||privateStarProjector&&privateStudyVaultVariant&&privateStarBeam&&privateTableLightVariant&&isCabinetDrawerMap(map),"exact original cabinet source");
  need(!privateSakura||privateStarProjector&&privateStudyVaultVariant&&map.sakuraMotion?.cleanPlateSha256==="aef1f7d3c17f9ee72d7b25748dde2f808e661f6b25db85d38a9d4c7109dcef05"&&map.sakuraMotion.vaultOverlap===0&&map.sakuraMotion.dishOverlap===0,"exact selected island source");
  need(!privateStarBeam||privateRackVariant&&map.starBeamMotion?.cleanPlateSha256==="e1afd64cb00001709b7a9ff307a1b4fb0b26aa63bc3197a7d6896dfc9fad4aed","exact beam source");

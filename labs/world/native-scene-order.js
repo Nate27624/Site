@@ -1,3 +1,4 @@
+import {ownsIvyCel,IVY_CAP,isIvyMap} from "./native-workshop-ivy.js";
 import {ownsCabinetCel,CABINET_CAP,isCabinetDrawerMap} from "./native-cabinet-drawers.js";
 import {GEAR_CAP,ownsGearCel} from "./native-original-lab-gear.js";
 // Shared native world paint ordering. This is a compiler, not an actor simulator.
@@ -34,7 +35,7 @@ export function createNativeScenePlan(map){
  const hook=(id,band=null)=>push("hook",id,band);
  const avatar=band=>hook("avatar",band),locator=band=>hook("avatar-locator",band);
  const effect=(id,band)=>{if(used.has(id))throw Error("Duplicate native effect "+id);used.add(id);push("effect",id,band);};
- const layer=(name,band)=>{push("plate",name,band);if(name==="base-consolidated-0"&&isOriginalDishMap(map))effect("satellite-dish",band);if(name==="base-consolidated-0"&&map.monitorMotion)effect("desk-monitors",band);if(name==="table-consolidated-2"&&isCabinetDrawerMap(map))effect("cabinet-drawers",band);};
+ const layer=(name,band)=>{push("plate",name,band);if(name==="base-consolidated-0"&&isOriginalDishMap(map))effect("satellite-dish",band);if(name==="base-consolidated-0"&&map.monitorMotion)effect("desk-monitors",band);if(name==="table-consolidated-2"&&isCabinetDrawerMap(map))effect("cabinet-drawers",band);if(name==="table-consolidated-2"&&isIvyMap(map))effect("lab-ivy",band);};
  const band=name=>{if(!orderNames.includes(name))throw Error("Unknown painter band "+name);for(const s of bands[name]){
   if(s.plate)layer(s.plate,name);else effect(s.effect,name);
  }};
@@ -139,6 +140,7 @@ function compilePlan(map,plan,{textureSizes,effects={},hooks={},capabilities=["s
     if(c.kind===SAKURA_CAP&&!(s.kind==="effect"&&s.id==="sakura-isle"&&s.band==="base"&&emitted.length===2&&SAKURA_KEYS[sourceIndex]===c.key&&caps.has(SAKURA_CAP)&&s.requires?.includes(SAKURA_CAP)&&ownsSakura(c,state.revision,state.t,state.reduced)))throw Error("Original current sakura island painter witness");
     if(c.kind===BEAM_CAP&&!(s.kind==="effect"&&s.id==="star-beam"&&s.band==="house"&&sourceIndex===0&&emitted.length===1&&caps.has(BEAM_CAP)&&s.requires?.includes(BEAM_CAP)&&ownsStarBeam(c,state.revision,state.t,state.reduced)))throw Error("Original current star beam painter witness");
     if(c.kind===CABINET_CAP&&!(s.kind==="effect"&&s.id==="cabinet-drawers"&&s.band==="table"&&sourceIndex===0&&emitted.length===1&&caps.has(CABINET_CAP)&&s.requires?.includes(CABINET_CAP)&&ownsCabinetCel(c,state.revision,state.t,state.reduced)))throw Error("Original current cabinet painter witness");
+    if(c.kind===IVY_CAP&&!(s.kind==="effect"&&s.id==="lab-ivy"&&s.band==="table"&&sourceIndex===0&&emitted.length===1&&caps.has(IVY_CAP)&&s.requires?.includes(IVY_CAP)&&ownsIvyCel(c,state.revision,state.t,state.reduced)))throw Error("Original current ivy painter witness");
     if(c.kind===TABLE_CONSTELLATION_CAP&&!(s.kind==="effect"&&s.id==="coffee-table"&&s.band==="table"&&sourceIndex>0&&["coffee-table","table-clean-left","table-clean-right"].includes(emitted[sourceIndex-1]?.key)&&caps.has(TABLE_CONSTELLATION_CAP)&&s.requires?.includes(TABLE_CONSTELLATION_CAP)&&ownsTableConstellation(c,state.revision,state.reduced)))throw Error("Original current table constellation painter witness");
     if(c.kind===SHORE_CAP&&!(s.kind==="effect"&&SHORE_KEYS.includes(s.id)&&s.band===(s.id==="frog-splash"?"house":"table")&&sourceIndex===0&&emitted.length===1&&caps.has(SHORE_CAP)&&s.requires?.includes(SHORE_CAP)&&ownsShoreRaster(c,s.id,state.revision,state.t,state.reduced)))throw Error("Original current shoreline painter witness");
     if(c.kind===CAT_DREAM_RASTER_CAP&&!(s.kind==="effect"&&s.id==="cat-dreams"&&s.band==="sofa"&&sourceIndex===0&&emitted.length===1&&caps.has(CAT_DREAM_RASTER_CAP)&&s.requires?.includes(CAT_DREAM_RASTER_CAP)&&ownsCatDreamRaster(c,state.revision,state.t,state.reduced)))throw Error("Original current cat dream painter witness");
