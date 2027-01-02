@@ -1,0 +1,106 @@
+name: Final76 exact roof/west keyboard and profile quality, portal and Daily independent qualification
+on:
+  push:
+    branches: [performance/g8-final76-independent-quality-jan2]
+    paths: [.github/workflows/g8-final76-independent-proof.yml, tools/stage-g8-final76-independent-proof.py, tools/qualify-g8-final76-independent-quality.py, tools/qualify-g8-final76-independent-portal.py, tools/qualify-g8-final76-independent-daily.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {path: base, ref: 79bb40f99ae398ecef44d3d13371a2df817c7c40, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {path: patch, ref: cb32a668030b67c8d506b1e27d89f0acac59473d, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Same exact sealed assets, exact integrated source, test-only instrumentation
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C base rev-parse HEAD)" = 79bb40f99ae398ecef44d3d13371a2df817c7c40
+          test "$(git -C base rev-parse HEAD^{tree})" = 6f4e38c8525f8d779d0dfcc3e197aa184c666451
+          test "$(git -C patch rev-parse HEAD)" = cb32a668030b67c8d506b1e27d89f0acac59473d
+          test "$(git -C patch rev-parse HEAD^{tree})" = c9bae76c4427ff45a4cc9dad65eaf794335890d1
+          git -C patch fetch --no-tags origin 79bb40f99ae398ecef44d3d13371a2df817c7c40
+          diff -u <(printf '%s\n' labs/world/gpu-packed-backend.js labs/world/native-compact-profile.js labs/world/native-gpu-elapsed-profile.js labs/world/native-media-keyboard-focus.js labs/world/native-packed-sky-regression-normal-entry.js labs/world/native-persistent-tv-room.js labs/world/native-ui-bridge.js labs/world/native-ui-host-coordinator.js labs/world/native-ui-runtime-port.js labs/world/native-world-runtime.js | sort) <(git -C patch diff --name-only 79bb40f99ae398ecef44d3d13371a2df817c7c40 HEAD | sort)
+          (cd base && npm ci --ignore-scripts)
+          (cd patch && npm ci --ignore-scripts && node tests/native-mounted-responsive-runtime-source.mjs)
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18450467355/zip" -o final76.zip
+          python - <<'PY'
+          import hashlib,pathlib,shutil,zipfile
+          P=pathlib.Path;sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          assert sha(P("final76.zip"))=="87a3f17d04d4c3c1ccc1fa26f00cca8e44a356b1359bae3ed54ff336da3a6abf"
+          with zipfile.ZipFile("final76.zip") as z:
+              assert all(not P(n).is_absolute() and ".." not in P(n).parts for n in z.namelist());z.extractall("_exact")
+          src=P("_exact/patch")
+          assert sha(src/"test/study-workshop-variant/world.json")=="6fa2cac56ecfff138d78080450cffbe350a1656b089e08f49d810cf72edb766e"
+          assert sha(src/"test/gear-variant/table-consolidated-2.webp")=="09afbf3a6dc43fba88d803d65e6de5e3efa4a0df9e99196bae5de0cd710e6430"
+          assert sha(src/"test/gear-variant/world.json")=="3ef88259cdd55f641e26a4552e2da99da017f1236301aa6125273835feac2183"
+          assert sha(src/"test/dial-variant/house-consolidated-1.webp")=="5abdae5ac8570e5ee4f9219ef39e3796545012c30c02fb564a852f6f6e8ed8db"
+          assert sha(src/"test/sakura-variant/base-consolidated-0.webp")=="aef1f7d3c17f9ee72d7b25748dde2f808e661f6b25db85d38a9d4c7109dcef05"
+          assert sha(src/"test/west-isle-variant/base-0.webp")=="4a9e24d7e288032d15fedd862ce4dba73942bb1423e04a39fbedb8748f824129"
+          assert sha(src/"test/roof-variant/dome-rail-endpoints.webp")=="5c6b26cb08ceb2d69184d1fcb28e117d352eb8907d74ec30d93692d0426a8537"
+          assert sha(src/"test/workshop-ivy/ivy-cels.webp")=="59f7a06c44fac8cb6128a290eba5d8e597732210c9afe017177284fc8f939c47"
+          assert not (src/"test/base-0.webp").exists()
+          assert not (src/"test/study-workshop-variant/table-consolidated-2.webp").exists()
+          assert sha(src/"test/projector-variant/house-3.webp")=="ca844363f5dfe1be20cffaa954d8cc2b76eec086cd3857675b16f020048c6873"
+          assert sha(src/"test/projector-variant/projector-chart-source.png")=="9c9cb64eba22754782876a6304658e666bd66bd963bf8e3c421957f41ca9851b"
+          assert not (src/"test/beam-variant/house-3.webp").exists() and not (src/"test/house-3.webp").exists()
+          expected={p.relative_to(src).as_posix():sha(p) for p in src.rglob("*") if p.is_file() and p.name not in ("g7-coalesce.html","g7-coalesce.js")}
+          assert len(expected)>=110
+          P("_assets.sha256").write_text("\n".join(f"{h}  {k}" for k,h in sorted(expected.items()))+"\n")
+          for a in ("base","patch"):
+              d=P("_ab")/a;shutil.copytree(src,d);(d/"test/g7-coalesce.js").unlink(missing_ok=True)
+              (d/"test/g7-coalesce.html").write_text(P(a,"labs/world/native-packed-sky-regression-normal.html").read_text().replace("native-packed-sky-regression-normal-entry.js","g7-coalesce.js"))
+              assert expected=={p.relative_to(d).as_posix():sha(p) for p in d.rglob("*") if p.is_file() and p.name not in ("g7-coalesce.html","g7-coalesce.js")}
+          print("Identical exact final76 asset stage",len(expected),sha(P("_assets.sha256")))
+          PY
+          for arm in base patch; do
+            (
+              cd "$arm"
+              COMMIT=$(git rev-parse HEAD);TREE=$(git rev-parse HEAD^{tree})
+              python ../harness/tools/stage-g8-final76-independent-proof.py
+              node_modules/.bin/esbuild labs/world/.g7-coalesce-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__="\"$COMMIT\"" --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile="../_ab/$arm/test/g7-coalesce.js"
+            )
+          done
+      - uses: actions/upload-artifact@v4
+        with: {name: exact-final76-independent-ab, path: _ab/, if-no-files-found: error}
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+        lane: [quality, portal, daily]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/download-artifact@v4
+        with: {name: exact-final76-independent-ab, path: _ab/}
+      - shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          if [ "${{ matrix.lane }}" = quality ]; then
+            python -u tools/qualify-g8-final76-independent-quality.py _ab _evidence quality
+          else
+            python -u tools/qualify-g8-final76-independent-${{ matrix.lane }}.py _ab _evidence
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "final76-${{ runner.os }}-${{ matrix.lane }}", path: _evidence/, if-no-files-found: warn}
