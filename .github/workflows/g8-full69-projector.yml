@@ -1,0 +1,117 @@
+name: Original projector two-plane source and full69 contextual qualification
+on:
+  push:
+    branches: [performance/g8-full67-projector-composed-jan2]
+    paths: [.github/workflows/g8-full69-projector.yml, tools/qualify-g8-full69-projector.py, tools/stage-g8-full69-projector-proof.py, tools/g8-projector-source-proof.mjs, tools/g8-projector-source-proof.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 466dbca5fa75712e19d58f926530d4d497404332
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 156c6113093a60473402f69c06787eed14ac5e2d
+          path: patch
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          path: native
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Pin full67 threshold source and exact projector composition
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C base rev-parse HEAD)" = 466dbca5fa75712e19d58f926530d4d497404332
+          test "$(git -C patch rev-parse HEAD)" = 156c6113093a60473402f69c06787eed14ac5e2d
+          git -C patch merge-base --is-ancestor 466dbca5fa75712e19d58f926530d4d497404332 HEAD
+          (cd patch && npm ci --ignore-scripts && node tests/native-mounted-responsive-runtime-source.mjs && node tests/native-world-runtime.mjs)
+          (cd base && npm ci --ignore-scripts)
+          python -m pip install -r patch/requirements-dev.txt
+          python -m playwright install chromium
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18445507813/zip" -o threshold.zip
+          python - <<'PY'
+          import hashlib,pathlib,shutil,zipfile
+          P=pathlib.Path;sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          assert sha(P("threshold.zip"))=="b121b23adb1acc0e2b192c531f87d4f59cd279b61d85f6d0049cc6af33b2b620"
+          z=zipfile.ZipFile("threshold.zip");names=z.namelist();assert "patch/test/study-workshop-variant/world.json" in names and "patch/test/beam-variant/house-3.webp" in names,names[:40]
+          z.extractall("_threshold")
+          n=P("_threshold/patch");m=P("_threshold/base")
+          for a in ("base","patch"):
+              d=P("_ab")/a;shutil.copytree(m,d);shutil.copytree(n,d,dirs_exist_ok=True)
+              assert sha(d/"frozen-art-manifest.json")=="2662c414a513a902d4f039a6708715f03e03b0d529cc1c98e5c50bca37e64630"
+              assert sha(d/"test/study-workshop-variant/world.json")=="6fa2cac56ecfff138d78080450cffbe350a1656b089e08f49d810cf72edb766e"
+              assert sha(d/"test/study-workshop-variant/table-consolidated-2.webp")=="ec6f9428859762dbae427d9f25b25750de8d1fdaadd802b47acb527d92116cce"
+              assert sha(d/"test/beam-variant/house-3.webp")=="e1afd64cb00001709b7a9ff307a1b4fb0b26aa63bc3197a7d6896dfc9fad4aed"
+              assert (d/"test/threshold-cels/threshold-pulse-0.webp").is_file() and (d/"test/threshold-cels/threshold-pulse-1.webp").is_file()
+              for p in (d/"test/house-3.webp",d/"test/table-consolidated-2.webp",d/"test/rack-variant/table-consolidated-2.webp"):p.unlink(missing_ok=True)
+              html=P(a,"labs/world/native-packed-sky-regression-normal.html").read_text()
+              (d/"test/g7-coalesce.html").write_text(html.replace("native-packed-sky-regression-normal-entry.js","g7-coalesce.js"))
+          PY
+          python patch/tools/build-star-projector-variant.py patch _ab/patch/test/projector-variant
+          rm _ab/patch/test/beam-variant/house-3.webp
+          test "$(find _ab/patch -name house-3.webp | wc -l)" = 1
+          python -u harness/tools/g8-projector-source-proof.py
+          for arm in base patch; do
+            (
+              cd "$arm"
+              COMMIT=$(git rev-parse HEAD);TREE=$(git rev-parse HEAD^{tree})
+              python ../harness/tools/stage-g8-full69-projector-proof.py
+              node_modules/.bin/esbuild labs/world/.g7-coalesce-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__="\"$COMMIT\"" --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile="../_ab/$arm/test/g7-coalesce.js"
+            )
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-g8-full69-projector-ab
+          path: _ab/
+          if-no-files-found: error
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-g8-full69-projector-ab
+          path: _ab/
+      - name: Actual four viewport projector source and trusted original route
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g8-full69-projector.py _ab _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-full69-projector-evidence-${{ runner.os }}
+          path: _evidence/
+          if-no-files-found: warn
