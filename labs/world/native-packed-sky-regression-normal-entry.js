@@ -29,7 +29,7 @@ import {createOrderedGpuBackend} from "./gpu-packed-backend.js";
 import {prepareDepthOcclusion} from "./depth-occlusion.js";
 import {createPrivateResponsiveViewAuthority} from "./native-private-responsive-view-adapter.js";
 import {MONITOR_TARGET} from "./native-monitor-provider.js";
-const SOURCE="4912ce6da2e8f4c931facf7c3e6b469d33fa7a5e",SEAT_SOURCE="98c9ec90f6bf28e844e3f964dfa006e5f1da17c2",BUILD_COMMIT=__G6_BUILD_COMMIT__,BUILD_TREE=__G6_BUILD_TREE__,ENTRY_REVISION="private-normal-full69-g8-cross-platform-budget-profile-beam-projector-coffee-vault-dish-passage-threshold-recovery-2027-01-02";
+const SOURCE="4912ce6da2e8f4c931facf7c3e6b469d33fa7a5e",SEAT_SOURCE="98c9ec90f6bf28e844e3f964dfa006e5f1da17c2",BUILD_COMMIT=__G6_BUILD_COMMIT__,BUILD_TREE=__G6_BUILD_TREE__,ENTRY_REVISION="private-normal-full70-g8-cross-platform-budget-profile-beam-projector-coffee-vault-dish-gear-passage-threshold-recovery-2027-01-02";
 const MAP="2e0d8ef969e028270e086a205462d98bf7541941ad2d9bb51c793958a4786aa0",MANIFEST="2662c414a513a902d4f039a6708715f03e03b0d529cc1c98e5c50bca37e64630";
 const SIDECAR="4aa0955c27a62cfa57c84e757817df393da9989c73270ac3c7003ac070d2dc7a",RAW="f93164eb5ae3aafa61bd492afa0527fb92bf7f4fe57f895de54d64567a203ac2";
 const qp=new URLSearchParams(location.search),profileEnabled=qp.get("profile")==="1",entryBoot=profileEnabled?createNativeEntryBootClock(document):null;
