@@ -9,8 +9,7 @@ from native_device_gate import QUERY,READY
 root=P("native/dial-proof-site").resolve();original=P("native/candidate-site").resolve()
 out=P("_dial_parts");out.mkdir()
 sha=lambda b:hashlib.sha256(b).hexdigest()
-assert artifact(original)["main_sha256"]=="0401ca1f30390f5bb2726618bea477d0721f99324eb4c9ee97f50a15864c4d"
-assert artifact(root)["main_sha256"]!=artifact(original)["main_sha256"]
+seal=json.loads(P("dial-proof-seal.json").read_text());assert artifact(original)["revision"]==seal["originalRevision"]=="66848c480d9c" and artifact(original)["main_sha256"]==seal["originalBundle"] and artifact(root)["main_sha256"]==seal["proofBundle"]!=seal["originalBundle"]
 assert sha(P("dial-capture.zip").read_bytes())=="b8eecd926fe01daaff41dd9463ec0bcac70cec206ad65e16101923dcecdb699e"
 zipfile.ZipFile("dial-capture.zip").extractall("_dial_capture")
 cap=P("_dial_capture");report=json.loads((cap/"report.json").read_text());assert report["earlierOverlapPixels"]==report["foregroundOverlapPixels"]==0
