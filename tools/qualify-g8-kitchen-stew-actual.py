@@ -37,12 +37,29 @@ def capture(p,label):
  const actor=make(q.w,q.h),ag=actor.getContext('2d',{willReadFrequently:true}),filtered=make(q.w,q.h),fg=filtered.getContext('2d',{willReadFrequently:true}),fpost=make(q.w,q.h),pg=fpost.getContext('2d',{willReadFrequently:true});
  const pb=[290.953125,237.46875,37.9375,24.984375],sb=[280.53125,196.78125,57.28125,70.671875],box=[277+1/3,193+2/3,63+1/3,76+2/3],pivot=[pb[0]+pb[2]*26/51,pb[1]+pb[3]*30/35],[sx,sy,ox,oy]=q.projection;
  ag.setTransform(sx,0,0,sy,ox-q.l,oy-q.t);ag.save();ag.translate(...pivot);ag.rotate(q.state.angle*Math.PI/180);ag.translate(-pivot[0],-pivot[1]);ag.drawImage(pot,...pb);ag.restore();ag.drawImage(sim,...sb);
- fg.filter='saturate(.76) brightness(.97) contrast(.91)';fg.drawImage(actor,0,0);pg.setTransform(sx,0,0,sy,ox-q.l,oy-q.t);pg.drawImage(post,...box);pot.close();post.close();
+ fg.filter='saturate(.76) brightness(.97) contrast(.91)';fg.drawImage(actor,0,0);pg.setTransform(sx,0,0,sy,ox-q.l,oy-q.t);pg.drawImage(post,...box);
+ const rawSource=(im,w,h)=>{const c=make(w,h),g=c.getContext("2d",{willReadFrequently:true});g.drawImage(im,0,0);return g.getImageData(0,0,w,h).data;};
+ const rawPot=rawSource(pot,51,35),rawPost=rawSource(post,95,115),rawSteam=sg.getImageData(0,0,77,99).data;pot.close();post.close();
  const E=fg.getImageData(0,0,q.w,q.h).data,P=pg.getImageData(0,0,q.w,q.h).data,before=Uint8Array.from(atob(q.before),x=>x.charCodeAt(0)),after=Uint8Array.from(atob(q.after),x=>x.charCodeAt(0)),err=[];const expected=new Uint8Array(before.length);let changed=0,peak=0,worst=null;
  for(let i=0;i<before.length;i+=4){const ea=E[i+3]/255,pa=P[i+3]/255;for(let k=0;k<4;k++){const value=k===3?255:Math.round(P[i+k]*pa*ea+E[i+k]*ea*(1-pa)+before[i+k]*(1-ea));expected[i+k]=value;const d=Math.abs(value-after[i+k]);err.push(d);if(d>peak){peak=d;worst={x:(i/4)%q.w,y:Math.floor(i/4/q.w),channel:k,expected:value,actual:after[i+k]};}}
  if(before.slice(i,i+4).some((v,k)=>v!==after[i+k]))changed++;
  }
- err.sort((a,b)=>a-b);let packed="";for(let i=0;i<expected.length;i+=8192)packed+=String.fromCharCode(...expected.subarray(i,i+8192));return {peak,p95:err[Math.floor(err.length*.95)],changed,worst,expected:btoa(packed)};
+ const errorsLinear=[],projected=new Uint8Array(before.length);
+ function linear(raw,w,h,u,v){
+   if(u<0||v<0||u>1||v>1)return [0,0,0,0];
+   const x=u*w-.5,y=v*h-.5,l=Math.floor(x),t=Math.floor(y),fx=x-l,fy=y-t,a=[0,0,0,0];
+   for(let j=0;j<2;j++)for(let i=0;i<2;i++){const ix=Math.max(0,Math.min(w-1,l+i)),iy=Math.max(0,Math.min(h-1,t+j)),k=(iy*w+ix)*4,f=(i?fx:1-fx)*(j?fy:1-fy);for(let c=0;c<4;c++)a[c]+=f*(c===3?raw[k+3]:Math.round(raw[k+c]*raw[k+3]/255))/255;}
+   return a;
+ }
+ const rad=q.state.angle*Math.PI/180,cs=Math.cos(rad),sn=Math.sin(rad);
+ for(let yy=0;yy<q.h;yy++)for(let xx=0;xx<q.w;xx++){
+   const world=[(q.l+xx+.5-ox)/sx,(q.t+yy+.5-oy)/sy],dx=world[0]-pivot[0],dy=world[1]-pivot[1],px=pivot[0]+cs*dx+sn*dy,py=pivot[1]-sn*dx+cs*dy;
+   const a=linear(rawPot,51,35,(px-pb[0])/pb[2],(py-pb[1])/pb[3]),b=linear(rawSteam,77,99,(world[0]-sb[0])/sb[2],(world[1]-sb[1])/sb[3]),post=linear(rawPost,95,115,(world[0]-box[0])/box[2],(world[1]-box[1])/box[3]);
+   const e=b.map((v,i)=>v+a[i]*(1-b[3])),ea=e[3],straight=ea?e.slice(0,3).map(x=>x/ea):[0,0,0],luma=.213*straight[0]+.715*straight[1]+.072*straight[2];
+   const filtered=straight.map(x=>Math.max(0,Math.min(1,(Math.max(0,Math.min(1,.76*x+.24*luma))*.97-.5)*.91+.5))*ea);
+   const idx=(yy*q.w+xx)*4;for(let k=0;k<4;k++){const v=k===3?255:Math.round((post[k]*ea+filtered[k]*(1-post[3]))*255+before[idx+k]*(1-ea));projected[idx+k]=v;errorsLinear.push(Math.abs(v-after[idx+k]));}
+ }
+ errorsLinear.sort((a,b)=>a-b);err.sort((a,b)=>a-b);let packed="";for(let i=0;i<expected.length;i+=8192)packed+=String.fromCharCode(...expected.subarray(i,i+8192));return {peak,p95:err[Math.floor(err.length*.95)],linearPeak:errorsLinear.at(-1),linearP95:errorsLinear[Math.floor(errorsLinear.length*.95)],changed,worst,expected:btoa(packed)};
  }""",q)
  for k in ("before","after"):Image.frombytes("RGBA",(q["w"],q["h"]),base64.b64decode(q.pop(k))).save(out/f"{label}-{k}.png")
  Image.frombytes("RGBA",(q["w"],q["h"]),base64.b64decode(v.pop("expected"))).save(out/f"{label}-expected.png")
