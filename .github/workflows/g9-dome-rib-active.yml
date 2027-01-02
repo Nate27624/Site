@@ -1,0 +1,109 @@
+name: G9 exact original active dome source and unchanged ambient roof
+on:
+  push:
+    branches: [performance/g9-dome-rib-sparse-active-jan2]
+    paths: [.github/workflows/g9-dome-rib-active.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 27640ac3cdb54f716be814176faacb468944d128
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 20f4a00ee0ee727ba4dc073c92d5f80260c074ce
+          path: patch
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact pinned G9 normal stage and source packs, no publication
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C base rev-parse HEAD^{tree})" = 1980850a4d04fdab654d94080635dab3a8955728
+          test "$(git -C patch rev-parse HEAD^{tree})" = da2fd6008c1e46f931ae99fdd677a45e27fb17bf
+          (cd patch && npm ci --ignore-scripts && node tests/native-mounted-responsive-runtime-source.mjs && node tests/native-world-runtime.mjs)
+          (cd base && npm ci --ignore-scripts)
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18452972335/zip" -o g9.zip
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18450467355/zip" -o earlier.zip
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18452588491/zip" -o dome.zip
+          python - <<'PY'
+          import hashlib,pathlib,zipfile,shutil
+          P=pathlib.Path;sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          for f,pin,folder in (("g9.zip","ddfc6e6bc27938d4775e5bbec616c16b071d8e64f6b68876832aeba7f417131f","_g9"),("earlier.zip","87a3f17d04d4c3c1ccc1fa26f00cca8e44a356b1359bae3ed54ff336da3a6abf","_earlier"),("dome.zip","34ad00c224bcc08dd2e22d5c7bdd6848cbf6067959c1f22838ddb0b033e8d49d","_dome")):
+              assert sha(P(f))==pin,f;zipfile.ZipFile(f).extractall(folder)
+          for arm in ("base","patch"):
+              d=P("_ab")/arm;shutil.copytree("_g9/stage",d)
+              shutil.copytree("_earlier/patch/test/roof-proof",d/"test/roof-proof")
+              shutil.copyfile("_earlier/patch/test/dial-proof-accent.webp",d/"test/dial-proof-accent.webp")
+              (d/"test/rib-proof").mkdir()
+              for n in ("lower.png","upper-0.52.png","upper-0.6.png"):shutil.copyfile(P("_dome")/n,d/"test/rib-proof"/n)
+              html=P(arm,"labs/world/native-packed-sky-regression-normal.html").read_text()
+              for name,js in (("g8-dial.html","g8-dial.js"),("g7-coalesce.html","g7-coalesce.js")):(d/"test"/name).write_text(html.replace("native-packed-sky-regression-normal-entry.js",js))
+              assert sha(d/"test/roof-variant/dome-rail-endpoints.webp")=="5c6b26cb08ceb2d69184d1fcb28e117d352eb8907d74ec30d93692d0426a8537"
+          a=P("patch/labs/world/art/optional-observatory-roof/dome-ribs-projected.bin.gz");assert sha(a)=="5a0f546f6ef5527b0526f2ccdb56447a4106b6c4e4be26fe9b210cf9704fd110";shutil.copyfile(a,P("_ab/patch/test/roof-variant/dome-ribs-projected.bin.gz"))
+          PY
+          for arm in base patch; do
+            (
+              cd "$arm"
+              COMMIT=$(git rev-parse HEAD);TREE=$(git rev-parse HEAD^{tree})
+              python ../harness/tools/stage-g8-full75-normal.py .
+              node_modules/.bin/esbuild labs/world/.g8-enhanced67-warm-entry.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__="\"$COMMIT\"" --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile="../_ab/$arm/test/g7-coalesce.js"
+              python ../harness/tools/stage-g9-dome-rib-actual.py
+              node_modules/.bin/esbuild labs/world/.g8-dial-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__="\"$COMMIT\"" --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile="../_ab/$arm/test/g8-dial.js"
+            )
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-g9-dome-rib-context-stage
+          path: _ab/
+          if-no-files-found: error
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+        kind: [active, ambient, cost]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-g9-dome-rib-context-stage
+          path: _ab/
+      - shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          if [ "${{ matrix.kind }}" = active ]; then python -u tools/qualify-g9-dome-rib-actual.py _ab _evidence
+          elif [ "${{ matrix.kind }}" = ambient ]; then python -u tools/qualify-g8-full75-roof.py _ab _evidence
+          else python -u tools/measure-g9-dome-rib-active-cost.py _ab _evidence; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g9-dome-rib-${{ matrix.kind }}-${{ runner.os }}
+          path: _evidence/
+          if-no-files-found: warn
