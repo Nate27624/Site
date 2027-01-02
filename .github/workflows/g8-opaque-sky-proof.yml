@@ -1,0 +1,66 @@
+name: G8 opaque sky exact source and actual full-frame gate
+on:
+  push:
+    branches: ['performance/g8-opaque-sky-instanced-rects-jan2']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+      - uses: actions/checkout@v4
+        with:
+          ref: '8998c4faebee294c9ad7ee3d779b902ce3afc69c'
+          path: product
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GITHUB_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18455316770/zip" -o normal.zip
+          python -m pip install numpy Pillow
+          (cd product && npm ci --ignore-scripts && node tests/native-world-runtime.mjs)
+          python -u harness/tools/stage-g8-opaque-sky.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: opaque-test-stage
+          path: _test/
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: opaque-test-stage
+          path: _test
+      - shell: bash
+        run: |
+          set -euo pipefail
+          pip install playwright Pillow
+          python -m playwright install chromium
+          python -u tools/qualify-g8-opaque-sky-quality.py _test _quality
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: opaque-quality-${{ runner.os }}
+          path: _quality/
