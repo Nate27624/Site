@@ -1,0 +1,133 @@
+name: G8 full66 composed clean table and original effects contextual proof
+on:
+  push:
+    branches: [performance/g8-full66-vault-active-only-jan2]
+    paths: [.github/workflows/g8-full66-composed.yml, tools/qualify-g8-full66-composed.py, tools/stage-g8-full66-composed-proof.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: cfcb112286ee8435ff3f0f6d91c8cd9a873601cb
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ddcbc34a0bcf63568cc167825b29739f24437b37
+          path: patch
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pin exact full61 source and composed full66 candidate
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C base rev-parse HEAD)" = cfcb112286ee8435ff3f0f6d91c8cd9a873601cb
+          test "$(git -C patch rev-parse HEAD)" = ddcbc34a0bcf63568cc167825b29739f24437b37
+          git -C patch merge-base --is-ancestor cfcb112286ee8435ff3f0f6d91c8cd9a873601cb HEAD
+          diff -u <(printf '%s\n' labs/world/art/optional-dish-cels/dish-cels.json labs/world/art/optional-dish-cels/dish-cels.webp labs/world/art/optional-study-vault/manifest.json labs/world/art/optional-study-vault/vault-clean-mask.png labs/world/art/optional-study-vault/vault-clean-patch.png labs/world/art/optional-study-vault/vault-native-clean.png labs/world/art/optional-study-vault/vault-native-reference.png labs/world/gpu-packed-backend.js labs/world/gpu-scoped-command-pass.js labs/world/native-asset-contract.js labs/world/native-asset-registry.js labs/world/native-original-dish-cels.js labs/world/native-packed-sky-regression-normal-entry.js labs/world/native-private-responsive-atlas.js labs/world/native-scene-order.js labs/world/native-static-projected-plates.js labs/world/native-study-raster-gpu.js labs/world/native-study-vault-room.js labs/world/native-vault-clean-gpu.js labs/world/native-vault-dish-map.js labs/world/native-world-contract.js labs/world/native-world-runtime.js labs/world/painter-slots.js src/rooms/study/study-vault-paint.js src/rooms/study/study.js tools/build-study-vault-variant.py) <(git -C patch diff --name-only cfcb112286ee8435ff3f0f6d91c8cd9a873601cb HEAD | sort)
+          (cd patch && npm ci --ignore-scripts && node tests/native-mounted-responsive-runtime-source.mjs)
+          (cd base && npm ci --ignore-scripts)
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18437160132/zip" -o g7.zip
+          python - <<'PY'
+          import hashlib,pathlib,shutil,zipfile
+          P=pathlib.Path;sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          assert sha(P("g7.zip"))=="8072f3c49065c1eab3f5d4808436de6c772288dc0ec345a310040b6e8b7adcdb"
+          zipfile.ZipFile("g7.zip").extractall("_normal")
+          n=P("_normal");raw=(n/"stage.sha256").read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=="3d7a6012e15ee121dcc7b004bb7d44e72325258285cf7f1c3e265f276ea60fa6"
+          expected={r.split("  ",1)[1]:r.split("  ",1)[0] for r in raw.decode().splitlines()}
+          assert expected=={p.relative_to(n).as_posix():sha(p) for p in (n/"stage").rglob("*") if p.is_file()}
+          for a in ("base","patch"):
+              d=P("_ab")/a;shutil.copytree(n/"stage",d)
+              html=P(a,"labs/world/native-packed-sky-regression-normal.html").read_text()
+              (d/"test/g8-dish.html").write_text(html.replace("native-packed-sky-regression-normal-entry.js","g8-dish.js"))
+          PY
+          for arm in base patch; do
+            mkdir -p _ab/$arm/test/rack-variant
+            cp $arm/labs/world/art/optional-server-rack/{world.json,server-rack-hit.bin,table-consolidated-2.webp} _ab/$arm/test/rack-variant/
+            cp $arm/labs/world/art/frozen-c75/{frog-perched.png,frog-rock.png,turtle-bank.png,turtle-posed.png} _ab/$arm/test/
+            sha256sum _ab/$arm/test/{frog-perched.png,frog-rock.png,turtle-bank.png,turtle-posed.png}
+          done
+          python -m pip install -r patch/requirements-dev.txt
+          for arm in base patch; do python $arm/tools/stage-g8-study-workshop-table.py $arm _ab/$arm; done
+          python patch/tools/build-study-vault-variant.py patch _ab/patch/test/vault-variant
+          cp patch/labs/world/art/optional-study-vault/vault-clean-patch.png _ab/patch/test/vault-variant/
+          mkdir -p _ab/patch/test/dish-cels
+          cp patch/labs/world/art/optional-dish-cels/{dish-cels.json,dish-cels.webp} _ab/patch/test/dish-cels/
+          (cd patch && node --input-type=module <<'JS'
+          import {readFileSync} from "node:fs";
+          import {makeVaultDishMap,assertVaultDishMap} from "./labs/world/native-vault-dish-map.js";
+          import {verifyRackMapPair} from "./labs/world/native-server-rack-source.js";
+          import {verifyComposedTableMapPair} from "./labs/world/native-study-workshop-table.js";
+          import {makeStudyBooksMap} from "./labs/world/native-study-books-room.js";
+          import {verifyWorkshopMapPair} from "./labs/world/native-workshop-display-scope-room.js";
+          const parse=p=>JSON.parse(readFileSync("../_ab/patch/test/"+p,"utf8"));
+          const canonical=parse("world.json"),rack=parse("rack-variant/world.json"),composed=parse("study-workshop-variant/world.json");
+          verifyRackMapPair(canonical,rack);
+          if(!verifyComposedTableMapPair(rack,composed,{makeStudyBooksMap,verifyWorkshopMapPair}))throw Error("Exact composed map reversal");
+          assertVaultDishMap(makeVaultDishMap(composed));
+          console.log("Canonical/rack and composed source reversals verified");
+          JS
+          )
+          for arm in base patch; do
+            (
+              cd "$arm"
+              COMMIT=$(git rev-parse HEAD);TREE=$(git rev-parse HEAD^{tree})
+              python ../harness/tools/stage-g8-full66-composed-proof.py
+              node_modules/.bin/esbuild labs/world/.g8-dish-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__="\"$COMMIT\"" --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile="../_ab/$arm/test/g8-dish.js"
+            )
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-g8-full66-composed-ab
+          path: _ab/
+          if-no-files-found: error
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-g8-full66-composed-ab
+          path: _ab/
+      - name: Controlled final state/pixel equivalence then real input and CPU measurement
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g8-full66-composed.py _ab _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-full66-composed-evidence-${{ runner.os }}
+          path: _evidence/
+          if-no-files-found: warn
