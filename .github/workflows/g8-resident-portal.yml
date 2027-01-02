@@ -38,7 +38,7 @@ jobs:
           test "$(git -C base rev-parse HEAD)" = bf4403f370b237eb77d8baf7e0f2520a9bf731c6
           test "$(git -C patch rev-parse HEAD)" = ff9dfc99ede3ba8c82eb0ebe5eb1e3c33c76432a
           test "$(git -C patch rev-parse HEAD~5)" = bf4403f370b237eb77d8baf7e0f2520a9bf731c6
-          diff -u <(printf '%s\n' labs/world/gpu-packed-backend.js labs/world/gpu-portal-resident-prototype.js labs/world/native-packed-sky-regression-normal-entry.js labs/world/native-portal-opening-owner.js) <(git -C patch diff --name-only HEAD~2 HEAD | sort)
+          diff -u <(printf '%s\n' labs/world/gpu-packed-backend.js labs/world/gpu-portal-resident-prototype.js labs/world/native-packed-sky-regression-normal-entry.js labs/world/native-portal-opening-owner.js) <(git -C patch diff --name-only HEAD~5 HEAD | sort)
           (cd patch && npm ci --ignore-scripts && node tests/native-mounted-responsive-runtime-source.mjs)
           (cd base && npm ci --ignore-scripts)
           curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18437160132/zip" -o g7.zip
