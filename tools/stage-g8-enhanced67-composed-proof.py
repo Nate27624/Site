@@ -17,7 +17,7 @@ for before,after in [
 needle='require(backend.draw(out.commands,view.projection,view.rects,...(portalOpeningSource?[frame.portalOpening]:[]))===true,"Native GPU submission rejected");'
 assert s.count(needle)==1
 s=s.replace(needle,needle+'''
-  const dish=frame.rooms["satellite-dish"]?.state??null;window.__dishWitness=dish;window.__vaultWitness=frame.rooms['wall-vault']?.state??null;
+  const dish=frame.rooms["satellite-dish"]?.state??null;window.__dishWitness=dish;window.__passageWitness={active:!!frame.portalOpening?.passage,flight:frame.portalOpening?.flight??null};window.__vaultWitness=frame.rooms['wall-vault']?.state??null;
   if(globalThis.__dishProofMode===true&&frame.revision>=30){
    const canvas=document.querySelector("canvas"),g=canvas.getContext("webgl2"),rgba=new Uint8Array(canvas.width*canvas.height*4);
    g.readPixels(0,0,canvas.width,canvas.height,g.RGBA,g.UNSIGNED_BYTE,rgba);require(g.getError()===g.NO_ERROR&&!g.isContextLost(),"Dish actual proof readback");

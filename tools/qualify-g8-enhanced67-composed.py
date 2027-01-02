@@ -198,9 +198,14 @@ def main(root,out):
      p.wait_for_function("()=>window.__vaultWitness?.signature==='1.45'",timeout=40000)
     real_action(p,(761,595));real_action(p,(1013,625));p.wait_for_function("()=>!document.querySelector('#printer-status').hidden",timeout=25000)
     p.mouse.click(*world(p,(1013,625)));p.wait_for_function("()=>document.querySelector('#printer-status').hidden",timeout=25000)
-    real_action(p,(405.675,278.495),True);real_action(p,(266,411));real_action(p,(259,458));assert p.evaluate("localStorage.getItem('personalRealm.loungeTvPower')")=="off"
+    real_action(p,(405.675,278.495),True)
+    p.wait_for_function("()=>window.__passageWitness&&!window.__passageWitness.active&&!window.__passageWitness.flight",timeout=60000)
+    real_action(p,(266,411));real_action(p,(259,458));assert p.evaluate("localStorage.getItem('personalRealm.loungeTvPower')")=="off"
+    p.mouse.move(*world(p,(520,520)));frames(p,3)
     box=p.locator("#daily-deep-dive .trigger").bounding_box();assert box;p.mouse.move(box["x"]+box["width"]/2,box["y"]+box["height"]/2)
-    p.wait_for_function("()=>document.querySelector('#daily-deep-dive').shadowRoot.querySelector('dialog').open",timeout=30000)
+    try:p.wait_for_function("()=>document.querySelector('#daily-deep-dive').shadowRoot.querySelector('dialog').open",timeout=30000)
+    except BaseException:
+     report["dailyFailure"]={"authority":prof(p)["authority"],"actions":prof(p)["actions"],"eventProfile":prof(p)["eventProfile"],"passage":p.evaluate("__passageWitness"),"dom":p.evaluate("box=>({outerHit:document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)?.outerHTML?.slice(0,600),active:document.activeElement?.outerHTML?.slice(0,350),dialogs:[...document.querySelectorAll('dialog[open]')].map(e=>e.outerHTML.slice(0,300)),trigger:document.querySelector('#daily-deep-dive .trigger')?.outerHTML?.slice(0,500),error:window.__NATIVE_ERROR??null})",box)};print("DAILY_FAILURE",json.dumps(report["dailyFailure"]),flush=True);save();raise
     p.keyboard.press("Escape");p.wait_for_function("()=>!document.querySelector('#daily-deep-dive').shadowRoot.querySelector('dialog').open&&!__nativeWorldProfile().authority.inputLocked",timeout=30000)
     print("PRE_CONTEXT_PROOF",json.dumps(report["proof"]),flush=True)
     old=prof(p)["sourceCounters"]["recoveryCount"]
