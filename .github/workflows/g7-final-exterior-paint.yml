@@ -1,0 +1,123 @@
+name: G7 final exterior painter state and actual CPU witness
+on:
+  push:
+    branches: [performance/g7-final-exterior-paint-jan1]
+    paths: [.github/workflows/g7-final-exterior-paint.yml, tools/qualify-g7-final-exterior-paint.py, tools/stage-g7-visual-capture-proof.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 9b8782360ae9bf722e484df58bf0122ae654ee32
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 5c08120616eeeed9afa791d8ab961d847e4a6084
+          path: patch
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Pin exact G7 source and fixed-step selective capture candidate
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C base rev-parse HEAD)" = 9b8782360ae9bf722e484df58bf0122ae654ee32
+          test "$(git -C patch rev-parse HEAD)" = 5c08120616eeeed9afa791d8ab961d847e4a6084
+          test "$(git -C patch rev-parse HEAD~2)" = 9b8782360ae9bf722e484df58bf0122ae654ee32
+          diff -u <(printf '%s\n' labs/world/gpu-atlas-actors.js labs/world/native-original-atlas-room.js) <(git -C patch diff --name-only HEAD~2 HEAD | sort)
+          (cd patch && npm ci --ignore-scripts && node tests/native-mounted-responsive-runtime-source.mjs)
+          (cd base && npm ci --ignore-scripts)
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18437160132/zip" -o g7.zip
+          python - <<'PY'
+          import hashlib,pathlib,shutil,zipfile
+          P=pathlib.Path;sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          assert sha(P("g7.zip"))=="8072f3c49065c1eab3f5d4808436de6c772288dc0ec345a310040b6e8b7adcdb"
+          zipfile.ZipFile("g7.zip").extractall("_normal")
+          n=P("_normal");raw=(n/"stage.sha256").read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=="3d7a6012e15ee121dcc7b004bb7d44e72325258285cf7f1c3e265f276ea60fa6"
+          expected={r.split("  ",1)[1]:r.split("  ",1)[0] for r in raw.decode().splitlines()}
+          assert expected=={p.relative_to(n).as_posix():sha(p) for p in (n/"stage").rglob("*") if p.is_file()}
+          for a in ("base","patch"):
+              d=P("_ab")/a;shutil.copytree(n/"stage",d)
+              html=P(a,"labs/world/native-packed-sky-regression-normal.html").read_text()
+              (d/"test/g7-coalesce.html").write_text(html.replace("native-packed-sky-regression-normal-entry.js","g7-coalesce.js"))
+          PY
+          (
+            cd patch
+            node --input-type=module - <<'JS'
+            import assert from "node:assert/strict";
+            import fs from "node:fs";
+            import {createAtlasActorSystem as original} from "../base/labs/world/gpu-atlas-actors.js";
+            import {createAtlasActorSystem as deferred} from "./labs/world/gpu-atlas-actors.js";
+            import {SIMPLE_ATLAS_IDS,SIMPLE_ATLAS_CAPS} from "./labs/world/gpu-simple-atlas.js";
+            import {createNativeVectorRecorder,NativePath} from "./labs/world/gpu-native-vector-witness.js";
+            const map=JSON.parse(fs.readFileSync("../_normal/stage/test/world.json")),opts={actorIds:SIMPLE_ATLAS_IDS,onlySelectedControllers:true,capabilities:SIMPLE_ATLAS_CAPS,makeRecorder:createNativeVectorRecorder,Path:NativePath};
+            const a=original(map,opts),b=deferred(map,opts);
+            for(let i=0;i<180;i++){
+              const time=i/60,reduced=i>=150;
+              if(i===4||i===31||i===102){const id=i===4?"sky-city":i===31?"brass-scope":"orrery";assert.equal(a.action(id,time,reduced),b.action(id,time,reduced));}
+              const wall=1798850000000+Math.round(time*1000),old=a.advance(i,time,wall,reduced);b.advanceState(i,time,wall,reduced);
+              if(i%3===2){const current=b.recordCurrent();assert.deepEqual(current,old);assert.equal(b.recordCurrent(),current);}
+            }
+            console.log("180 original exterior controller steps, 60 exact final atlas batches including active city/scope/orrery and reduced motion");
+          JS
+          )
+          for arm in base patch; do
+            (
+              cd "$arm"
+              COMMIT=$(git rev-parse HEAD);TREE=$(git rev-parse HEAD^{tree})
+              python ../harness/tools/stage-g7-visual-capture-proof.py
+              node_modules/.bin/esbuild labs/world/.g7-coalesce-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__="\"$COMMIT\"" --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile="../_ab/$arm/test/g7-coalesce.js"
+            )
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-g7-exterior-final-actual-ab
+          path: _ab/
+          if-no-files-found: error
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-g7-exterior-final-actual-ab
+          path: _ab/
+      - name: Controlled final state/pixel equivalence then real input and CPU measurement
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g7-final-exterior-paint.py _ab _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g7-exterior-final-actual-evidence-${{ runner.os }}
+          path: _evidence/
+          if-no-files-found: warn
