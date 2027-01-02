@@ -8,7 +8,7 @@ export const FULL_NATIVE_PLATES=Object.freeze(["base-0","base-consolidated-0","h
 // Required immutable hit/map data per source route. Dynamic path geometry
 // adapters remain responsible for source hit correctness; this is not hit math.
 export const NATIVE_ROUTE_ASSETS=Object.freeze(Object.fromEntries(Object.entries({
- "server-rack":["serverRackHit"],puppy:["puppyAlpha"],desk:["deskHit"],media:["media-consoleHit","mountain-screenHit"],printer:["printerHit"],
+ "lab-displays":["lab-displaysHit"],"lab-scope":["lab-scopeHit"],"study-books":[],"server-rack":["serverRackHit"],puppy:["puppyAlpha"],desk:["deskHit"],media:["media-consoleHit","mountain-screenHit"],printer:["printerHit"],
  mailbox:["mailboxHit","mail-doorHit","mail-postHit","mail-gardenHit"],mugs:["coffee-tableHit"],cat:["catHit"],
  "lounge-seats":["sofaHit","lounge-beanbagHit","lounge-wii-consoleHit","lounge-booksHit","coffee-tableHit","reading-chairHit"],
  kitchen:["stool-0Hit","stool-1Hit","stool-2Hit"],"frog-turtle":[],pond:["pondMap","pondWaterHit"],scope:["scopeHit"],city:["cityHit"],orrery:["orreryHit"],journal:[],shelves:[],lamp:[],blossom:[],monitor:[]
