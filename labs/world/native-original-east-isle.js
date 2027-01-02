@@ -43,7 +43,10 @@ const V=`#version 300 es
   vec4 c=vec4(0.);if(bp.y>=.5&&bp.y<=67.5)c=texture(body,vec2(bp.x,bp.y+phase*68.)/vec2(79.,544.));
   vec2 wUV=(a-vec2(1613.,209.))/vec2(11.,125.);
   if(all(greaterThanEqual(wUV,vec2(0.)))&&all(lessThanEqual(wUV,vec2(1.))))c=over(texture(water,wUV),c);
-  for(int i=0;i<10;i++){float f=fract(float(i)*.618+time*(.39+float(i%3)*.07));float u=1613.+11.*(.21+.54*float(i*7%11)/10.),v=209.+125.*f;float len=min(4.+float(i%6),125.*.24)*(1.-f*.48);
+  // Original stroke centers x in [1615.31,1621.60] and y <=338.68;
+  // maximum antialias support <1.35 art pixels in either axis. The
+  // conservative exact support below excludes only zero-coverage fragments.
+  if(a.x>=1610.&&a.x<=1627.&&a.y>=206.&&a.y<=342.)for(int i=0;i<10;i++){float f=fract(float(i)*.618+time*(.39+float(i%3)*.07));float u=1613.+11.*(.21+.54*float(i*7%11)/10.),v=209.+125.*f;float len=min(4.+float(i%6),125.*.24)*(1.-f*.48);
    vec2 p0=(vec2(u,v)-vec2(1550.,160.-drift))*scale,p1=(vec2(u+.35*f,v+len)-vec2(1550.,160.-drift))*scale;
    float alpha=min(1.,f*15.)*pow(1.-f,1.55)*.64*capsule(p,p0,p1,(i%2==1?.68:1.1)*scale.x*.5);
    vec3 rgb=i%3==0?vec3(205.,251.,255.)/255.:vec3(153.,224.,255.)/255.;c=over(vec4(rgb*alpha,alpha),c);
