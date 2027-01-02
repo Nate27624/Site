@@ -1,0 +1,51 @@
+name: Original workshop ivy source and overlapping foreground capture
+on:
+  push:
+    branches: [performance/g8-workshop-ivy-source-jan2]
+    paths: [.github/workflows/g8-workshop-ivy-source.yml, tools/capture-g8-workshop-ivy.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          path: native
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact original source, actual browser and selected gear table
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C native rev-parse HEAD)" = 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          python -m pip install -r native/requirements-dev.txt
+          python -m playwright install --with-deps chrome
+          (cd native && npm ci --ignore-scripts && python tools/build_site.py --output candidate-site)
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18447437441/zip" -o selected.zip
+          python - <<'PY'
+          import hashlib,pathlib,zipfile
+          p=pathlib.Path("selected.zip");assert hashlib.sha256(p.read_bytes()).hexdigest()=="aade36684b4e34c8ff11a3e36edd1d762e7c8b3abd0ee740564c59efa4317ce3"
+          with zipfile.ZipFile(p) as z:z.extract("patch/test/gear-variant/table-consolidated-2.webp","_selected")
+          PY
+          python -u harness/tools/capture-g8-workshop-ivy.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-workshop-ivy-source-evidence
+          path: _ivy/
+          if-no-files-found: warn

@@ -1,0 +1,129 @@
+"""Pinned original workshop ivy painter/click, full table source and selected gear overlap witness."""
+import base64,hashlib,io,json,pathlib,subprocess,sys
+from PIL import Image,ImageChops
+from playwright.sync_api import sync_playwright
+P=pathlib.Path
+native=P("native").resolve();root=native/"candidate-site"
+sys.path.insert(0,str(native/"tools"))
+from renderer_acceptance import artifact,server_for
+from native_device_gate import QUERY,READY
+assert artifact(root)["revision"]=="66848c480d9c"
+sha=lambda b:hashlib.sha256(b).hexdigest()
+assert sha((root/"src/app/main.66848c480d9c.js").read_bytes())=="0401ca1f30390f5bb2726618bea477d0721f99324eb4b4c9ee97f50a15864c4d"
+source=root/"src/engine/render/layered-editor.js"
+assert source.read_bytes()==(native/"src/engine/render/layered-editor.js").read_bytes()
+needle="const paint=createRoomVisualPainter({setContext:context=>{g=context},revealVisual,overridePaints,profiling,costs});"
+assert source.read_text().count(needle)==1
+hook="""globalThis.__ivyOriginalCapture={
+ step(t,a){if(!Number.isFinite(t)||!Number.isFinite(a)||a<0||a>100)throw Error('Invalid source time/age');paint(visuals.get('lab-ivy'),t,a,true);},
+ state(){const o=visuals.get('lab-ivy'),r=o.c.getBoundingClientRect(),s=getComputedStyle(o.c);return {id:o.id,at:o.at,clock:clock.time,box:[r.x,r.y,r.width,r.height],size:[o.c.width,o.c.height],z:+s.zIndex,transform:s.transform,visible:s.visibility,canvas:o.c.toDataURL()};},
+ pick(x,y){const hit=pickRoomVisual(objects,{clientX:x,clientY:y},pond.canFeed);return hit?.id??null;}
+};"""
+source.write_text(source.read_text().replace(needle,needle+"\n"+hook))
+(root/"index.html").write_bytes((native/"index.html").read_bytes())
+subprocess.run(["node",str(native/"tools/build_runtime.mjs"),str(root),"66848c480d9c"],cwd=native,check=True)
+out=P("_ivy");out.mkdir()
+frozen=P("harness/labs/world/art/frozen-c75")
+canonical_path=frozen/"table-consolidated-2.webp";assert sha(canonical_path.read_bytes())=="7ce457cd2820383513842c34cdf34fd3faf6e18e0c05f60f4d81394563efd425"
+selected_path=P("_selected/patch/test/gear-variant/table-consolidated-2.webp");assert sha(selected_path.read_bytes())=="09afbf3a6dc43fba88d803d65e6de5e3efa4a0df9e99196bae5de0cd710e6430"
+canonical=Image.open(canonical_path).convert("RGBA");selected=Image.open(selected_path).convert("RGBA")
+assert canonical.size==selected.size==(1793,957)
+m=json.loads((frozen/"world.json").read_text());assert ["table-consolidated-2",159,219,1952,1176] in m["layers"]
+members=[x for x in m["captureMembers"] if x["capture"] in [f"table-{i}" for i in range(6)]]
+ivy={"id":"layered-lab-ivy","z":1040,"order":157,"originalBand":"table","capture":"table-4"}
+assert ivy in members
+group=lambda i:[x["id"] for x in members if x["capture"]==f"table-{i}"]
+under_ids=[x["id"] for x in members if x["capture"]=="table-4" and (x["z"],x["order"])<(1040,157)]
+post_ids=[x["id"] for x in members if x["capture"]=="table-4" and (x["z"],x["order"])>(1040,157)]
+assert set(under_ids+post_ids+[ivy["id"]])==set(group(4))
+rect=(1620,915,1725,1050);css={"x":1080,"y":610,"width":70,"height":90};reg=tuple(v-(159 if i%2==0 else 219) for i,v in enumerate(rect))
+def mix(*images):
+ im=Image.new("RGBA",(rect[2]-rect[0],rect[3]-rect[1]))
+ for x in images:im.alpha_composite(x)
+ return im
+def extent(im):
+ boxes=[x.getbbox() for x in im.split()];boxes=[x for x in boxes if x]
+ return None if not boxes else [min(x[0] for x in boxes),min(x[1] for x in boxes),max(x[2] for x in boxes),max(x[3] for x in boxes)]
+def diff_pixels(a,b,mask=None):
+ d=ImageChops.difference(a,b);v=list(d.getdata())
+ return sum(any(p) and (not mask or mask.getpixel((i%d.width,i//d.width))) for i,p in enumerate(v))
+import math
+server=server_for(root)
+with sync_playwright() as pw:
+ b=pw.chromium.launch(channel="chrome")
+ p=b.new_page(viewport={"width":1400,"height":862},device_scale_factor=1.5)
+ p.add_init_script("""const orig=requestAnimationFrame;window.requestAnimationFrame=f=>orig(t=>{if(!window.stopFrames)f(t)})""")
+ p.goto(f"http://127.0.0.1:{server.server_port}/?{QUERY}");p.wait_for_function(READY,timeout=120000);p.wait_for_function("!!window.__ivyOriginalCapture");p.wait_for_timeout(1500)
+ p.evaluate("window.stopFrames=true;document.getAnimations().forEach(a=>a.pause())")
+ state=p.evaluate("__ivyOriginalCapture.state()")
+ report={"registration":{k:v for k,v in state.items() if k!="canvas"}}
+ print("REGISTRATION",json.dumps(report["registration"]),flush=True)
+ assert state["z"]==1040 and state["visible"]=="visible"
+ p.evaluate("""()=>{const s=document.querySelector('#layered-stage');for(const e of document.querySelectorAll('body *'))if(!e.contains(s)&&!s.contains(e))e.style.setProperty('display','none','important');document.querySelector('#daily-deep-dive')?.remove();}""")
+ p.add_style_tag(content="html,body,body *:has(#layered-stage),#layered-stage{background:transparent!important}")
+ def capture(ids):
+  p.evaluate("""ids=>{const s=document.querySelector('#layered-stage'),set=new Set(ids);for(const e of s.children)e.dataset.ivyProof=set.has(e.id)?'1':'0';}""",ids)
+  style=p.add_style_tag(content='#layered-stage > :not([data-ivy-proof="1"]){opacity:0!important}')
+  p.wait_for_timeout(34)
+  im=Image.open(io.BytesIO(p.screenshot(omit_background=True,clip=css))).convert("RGBA")
+  style.evaluate("e=>e.remove()")
+  assert im.size==(105,135);return im
+ def step(t,a):
+  return p.evaluate("""args=>{const allowed=document.querySelector('#layered-lab-ivy'),methods=['clearRect','fillRect','fill','stroke','drawImage','strokeRect','putImageData'],saved=new Map(),writes=[];
+   for(const m of methods){const o=CanvasRenderingContext2D.prototype[m];saved.set(m,o);CanvasRenderingContext2D.prototype[m]=function(...a){writes.push({m,mine:allowed===this.canvas});return o.apply(this,a)}}
+   try{__ivyOriginalCapture.step(...args)}finally{for(const [m,o] of saved)CanvasRenderingContext2D.prototype[m]=o}
+   return writes;}""",[t,a])
+ step(0,100);under=mix(*(capture(group(i)) for i in range(4)),capture(under_ids))
+ gear=capture(["layered-lab-gear"]);planter=capture(["layered-lab-planter"]);post=mix(capture([x for x in post_ids if x!="layered-lab-gear"]),capture(group(5)))
+ allpost=mix(capture(post_ids),capture(group(5)))
+ reference=mix(*(capture(group(i)) for i in range(6)))
+ cases=[(0,100),(math.pi/.8/2,100),(3*math.pi/.8/2,100)]
+ for t in [math.pi/.8/2,3*math.pi/.8/2]:
+  cases.extend((t,j/12) for j in range(0,25))
+ frames=[];records=[];union=Image.new("L",under.size)
+ for i,(t,a) in enumerate(cases):
+  writes=step(t,a);assert writes and all(w["mine"] for w in writes),writes
+  image=capture([ivy["id"]]);frames.append(image);union=ImageChops.lighter(union,image.getchannel("A"))
+  records.append({"t":t,"age":a,"angle":.017*math.sin(.8*t)+.09*math.sin(5*a)*math.exp(-a),"sha":sha(image.tobytes())})
+ mask=union.point(lambda x:255 if x else 0);bounds=mask.getbbox();assert bounds and bounds[0]>2 and bounds[1]>2 and bounds[2]<103 and bounds[3]<133,bounds
+ tight=(bounds[0]-2,bounds[1]-2,bounds[2]+2,bounds[3]+2);support=[rect[0]+tight[0],rect[1]+tight[1],rect[0]+tight[2],rect[1]+tight[3]]
+ plateSupport=[x-(159 if i%2==0 else 219) for i,x in enumerate(support)]
+ for im,name in [(under,"under"),(post,"post-no-gear"),(allpost,"post-with-gear"),(gear,"gear"),(planter,"planter"),(reference,"original-full"),(selected.crop(reg),"selected"),(canonical.crop(reg),"canonical"),(frames[0],"ivy-rest"),(frames[6],"ivy-active")]:im.crop(tight).save(out/(name+".png"))
+ mask.crop(tight).save(out/"ivy-mask.png")
+ results=[]
+ for i in [0,1,2,6,17,30,45]:
+  step(*cases[i]);actual=mix(*(capture(group(k)) for k in range(6)));reconstructed=mix(under,frames[i],allpost)
+  err=[]
+  for j,(a,q) in enumerate(zip(actual.getdata(),reconstructed.getdata())):
+   if mask.getpixel((j%mask.width,j//mask.width)):
+    err.extend(abs(round(a[k]*a[3]/255)-round(q[k]*q[3]/255)) for k in range(3));err.append(abs(a[3]-q[3]))
+  err.sort();results.append({"frame":i,"meanPremul":sum(err)/len(err),"p95":err[int(.95*(len(err)-1))],"max":max(err)})
+ assert all(q["meanPremul"]<=1.5 and q["p95"]<=4 and q["max"]<=18 for q in results),results
+ overlap=lambda x:sum(v!=0 for v in ImageChops.multiply(mask,x.getchannel("A")).getdata())
+ report.update({"sourceCommit":"465a3e0416a4e32a55339a77a1b290f27d6ffcc1","deviceCrop":support,"plateCrop":plateSupport,"sourceSupportPixels":sum(v!=0 for v in mask.getdata()),"gearOverlap":overlap(gear),"planterOverlap":overlap(planter),"allPostOverlap":overlap(allpost),"selectedChangeSupport":diff_pixels(canonical.crop(reg),selected.crop(reg),mask),"selectedChangeWholeCrop":diff_pixels(canonical.crop(reg).crop(tight),selected.crop(reg).crop(tight)),"nativeCompositions":results,"records":records,"selectedTableSHA256":sha(selected_path.read_bytes())})
+ p.close()
+ p=b.new_page(viewport={"width":1400,"height":862},device_scale_factor=1.5)
+ p.goto(f"http://127.0.0.1:{server.server_port}/?{QUERY}");p.wait_for_function(READY,timeout=120000);p.wait_for_function("!!window.__ivyOriginalCapture");p.wait_for_timeout(500)
+ st=p.evaluate("__ivyOriginalCapture.state()");x,y,w,h=st["box"];hits=[]
+ # Source click pick is evaluated on the actual original dispatcher, not inferred at center.
+ for yy in range(2,int(h)-1,3):
+  for xx in range(2,int(w)-1,3):
+   q=p.evaluate("xy=>__ivyOriginalCapture.pick(...xy)",[x+xx+.5,y+yy+.5])
+   if q=="lab-ivy":hits.append([x+xx+.5,y+yy+.5])
+ assert hits
+ chosen=hits[len(hits)//2];p.mouse.click(*chosen)
+ p.wait_for_function("n=>__ivyOriginalCapture.state().at>n",arg=st["at"],timeout=10000)
+ first=p.evaluate("__ivyOriginalCapture.state()");p.wait_for_timeout(180);second=p.evaluate("__ivyOriginalCapture.state()")
+ assert second["canvas"]!=first["canvas"] or second["transform"]!=first["transform"]
+ p.mouse.click(*chosen);p.wait_for_function("n=>__ivyOriginalCapture.state().at>n",arg=first["at"],timeout=10000)
+ report["trusted"]={"count":len(hits),"click":chosen,"retrigger":True,"changedSource":True}
+ p.close()
+ p=b.new_page(viewport={"width":1400,"height":862},device_scale_factor=1.5,reduced_motion="reduce")
+ p.goto(f"http://127.0.0.1:{server.server_port}/?{QUERY}");p.wait_for_function(READY,timeout=120000);p.wait_for_function("!!window.__ivyOriginalCapture")
+ before=p.evaluate("__ivyOriginalCapture.state()");p.mouse.click(*chosen);p.wait_for_timeout(350);after=p.evaluate("__ivyOriginalCapture.state()")
+ assert before["at"]==after["at"] and before["canvas"]==after["canvas"] and before["transform"]==after["transform"]
+ report["reduced"]={"clickFrozen":True,"pixelsFrozen":True}
+ p.close();b.close()
+(out/"ivy-proof.json").write_text(json.dumps(report,separators=(",",":")))
+print("REPORT",json.dumps({k:v for k,v in report.items() if k!="records"}),flush=True)
+server.shutdown();server.server_close()
