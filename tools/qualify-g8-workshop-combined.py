@@ -1,7 +1,7 @@
 """Actual full-scene original workshop source visual and trusted click gate."""
 import pathlib,http.server,threading,functools,json,sys,traceback,base64
 from playwright.sync_api import sync_playwright
-P=pathlib.Path;BASE="e948d16eb96b1e65dc2a00a2a2e248c1eb6e2569";CAND="7f537f1c611e9b420a2c3b697fe3f6bb013ae38f"
+P=pathlib.Path;BASE="e948d16eb96b1e65dc2a00a2a2e248c1eb6e2569";CAND="2ec8f721c3b31094abdf5d9ec0855fe5263f3dff"
 root,out=P(sys.argv[1]),P(sys.argv[2]);out.mkdir();report={"scope":"actual browser software full scene, not hardware FPS","proofs":[],"behavior":[],"pass":False}
 def save():(out/"report.json").write_text(json.dumps(report,indent=2))
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -64,7 +64,7 @@ try:
   finally:c.close()
   c,p=open_arm(b,"patch",{"width":1280,"height":800},1,reduced=True)
   try:
-   frames(p,2);before=p.evaluate("__workshopWitness");forbidden=p.evaluate("__nativeWorldProfile().sourceCounters.workshopDisplayScope")
+   p.wait_for_function("()=>window.__workshopWitness",timeout=30000);before=p.evaluate("__workshopWitness");forbidden=p.evaluate("__nativeWorldProfile().sourceCounters.workshopDisplayScope")
    for pt in ([904.85,582.56],[962.95,597.16]):p.mouse.click(*world(p,pt))
    p.wait_for_timeout(800);after=p.evaluate("__workshopWitness")
    assert all(before[k]["serial"]==after[k]["serial"] and before[k]["time"]==after[k]["time"] for k in before),[before,after]
