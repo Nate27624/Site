@@ -22,7 +22,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 7f537f1c611e9b420a2c3b697fe3f6bb013ae38f
+          ref: 2ec8f721c3b31094abdf5d9ec0855fe5263f3dff
           path: patch
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -38,7 +38,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C base rev-parse HEAD)" = e948d16eb96b1e65dc2a00a2a2e248c1eb6e2569
-          test "$(git -C patch rev-parse HEAD)" = 7f537f1c611e9b420a2c3b697fe3f6bb013ae38f
+          test "$(git -C patch rev-parse HEAD)" = 2ec8f721c3b31094abdf5d9ec0855fe5263f3dff
           python -m pip install -r patch/requirements-dev.txt
           (cd patch && npm ci --ignore-scripts && node tests/native-mounted-responsive-runtime-source.mjs)
           (cd base && npm ci --ignore-scripts)
