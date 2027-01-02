@@ -42,9 +42,9 @@ def main(root,out):
   p.mouse.move(700,350);p.mouse.move(x-3,y);p.mouse.move(x+3,y)
   wait(p,"document.querySelector('#daily-deep-dive').shadowRoot.querySelector('dialog').open",30000)
  def snapshot(p,phase,before=None):
-  q=prof(p);g=q["gpuElapsed"];w=p.evaluate("__gpuWitness");assert g["supported"] and g["status"]=="ready" and g["schema"]=="realm-native-gpu-elapsed-v2" and g["passTiming"] is True
-  assert g["peakPending"]<=g["maxPending"]==8 and not g["active"] and w["active"]==0 and w["maxActive"]==1 and w["begin"]==w["end"] and w["finish"]==w["readback"]==0
-  assert sum(g["started"].values())==w["begin"] and sum(g["started"].values())<=g["sampleOpportunities"]
+  q,w=p.evaluate("()=>[__nativeWorldProfile(),{...__gpuWitness}]");g=q["gpuElapsed"];assert g["supported"] and g["status"]=="ready" and g["schema"]=="realm-native-gpu-elapsed-v2" and g["passTiming"] is True
+  assert g["peakPending"]<=g["maxPending"]==8 and not g["active"] and w["active"]==0 and w["maxActive"]==1 and w["begin"]==w["end"] and w["finish"]==w["readback"]==0,(g,w)
+  assert sum(g["started"].values())==w["begin"] and sum(g["started"].values())<=g["sampleOpportunities"],(g,w)
   assert g["wholeFrameGpuElapsedMs"]["count"]>0 and g["portalPreparationGpuElapsedMs"]["count"]>0
   for name,dist in g["passGpuElapsedMs"].items():
    assert dist["count"]==min(g["accepted"][name],g["historyPerLane"])
