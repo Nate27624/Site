@@ -20,7 +20,7 @@ const intersects=(a,b)=>a[0]<b[0]+b[2]&&b[0]<a[0]+a[2]&&a[1]<b[1]+b[3]&&b[1]<a[1
 const ids=new Set(NATIVE_PLATES);
 function exactMeasurement(m){
  need(m&&typeof m.key==="string"&&m.view&&Array.isArray(m.visual),"missing measured authority");
- const expected=measurePrivateBootView({w:m.view.w,h:m.view.h,dpr:m.dpr,visual:m.visual});
+ const expected=measurePrivateBootView({w:m.view.w,h:m.view.h,dpr:m.dpr,visual:m.visual,rasterPolicy:m.rasterPolicy??"balanced"});
  need(m.key===expected.key&&plateViewKey(m.view)===plateViewKey(expected.view),"foreign measured authority");
  return expected;
 }

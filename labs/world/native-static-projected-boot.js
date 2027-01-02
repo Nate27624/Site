@@ -97,16 +97,19 @@ export function preparePrivateBootProjection({map,atlas,view,images,sizes,borrow
 }
 // Pure boot view measurement. The pinned CSS/backing signature includes raw
 // DPR and visual viewport; a change never reprojects hit authority in place.
-export function measurePrivateBootView({w,h,dpr,visual=[w,h,1,0,0]}){
+export function measurePrivateBootView({w,h,dpr,visual=[w,h,1,0,0],rasterPolicy="balanced"}){
+ need(rasterPolicy==="balanced"||rasterPolicy==="css-native","unknown raster policy");
  need([w,h].every(x=>Number.isSafeInteger(x)&&x>0)&&Number.isFinite(dpr)&&dpr>0&&Array.isArray(visual)&&visual.length===5&&visual.every(Number.isFinite),"invalid layout measurement");
  // One viewport-size/detail budget on every platform. Tiny presented
  // details need more device samples when the CSS short side is narrow.
  // Smoothstep from 2.1M (<=600 CSS px, original ceiling) to the measured 1.6M desktop
- // preference (>=780 px); native CSS and original 2.1M cap stay intact.
- const short=Math.min(w,h),u=Math.max(0,Math.min(1,(short-600)/180)),preferred=2100000-500000*u*u*(3-2*u);
+ // preference (>=780 px); the explicit CSS-native diagnostic selects 1.2M.
+ // Both are platform-independent, retain native CSS as a floor and the
+ // original 2.1M cap; the default measurement identity is unchanged.
+ const short=Math.min(w,h),u=Math.max(0,Math.min(1,(short-600)/180)),preferred=2100000-(rasterPolicy==="css-native"?900000:500000)*u*u*(3-2*u);
  const area=Math.max(1,w*h),density=Math.min(dpr,Math.max(1,Math.sqrt(preferred/area)),Math.sqrt(2100000/area)),width=Math.max(1,Math.floor(w*density)),height=Math.max(1,Math.floor(h*density)),unit=Math.min((w-2*Math.min(26,Math.max(8,w*.012)))/1344,h/862),left=(w-1344*unit)/2,top=(h-756*unit)/2;
  const view=F({w,h,width,height,unit,left,top,skyScale:Math.max(w/1344,h/756)/unit,projection:F([width/w*unit,height/h*unit,width/w*left,height/h*top]),rects:F([F([0,0,width,height])])});
- return F({view,key:JSON.stringify([plateViewKey(view),dpr,visual]),dpr,visual:F([...visual])});
+ return F({view,key:JSON.stringify([plateViewKey(view),dpr,visual,...(rasterPolicy==="css-native"?[rasterPolicy]:[])]),dpr,visual:F([...visual]),...(rasterPolicy==="css-native"?{rasterPolicy}:{})});
 }
 export function createPrivateBootViewGuard({measure,stop}){
  need(typeof measure==="function"&&typeof stop==="function","missing private view guard ports");

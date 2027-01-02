@@ -4,7 +4,7 @@
 import {measurePrivateBootView} from "./native-static-projected-boot.js";
 const F=Object.freeze,need=(x,m)=>{if(!x)throw Error("Private responsive runtime HOLD: "+m);};
 function wrapped(m){return F({...m.view,authority:m});}
-function authority(v){const m=v?.authority;need(m&&typeof m.key==="string","missing pure measured authority");const expected=measurePrivateBootView({w:v.w,h:v.h,dpr:m.dpr,visual:m.visual});const {authority:ignored,...body}=v;need(expected.key===m.key&&JSON.stringify(expected.view)===JSON.stringify(m.view)&&JSON.stringify(expected.view)===JSON.stringify(body),"foreign measured view");return expected;}
+function authority(v){const m=v?.authority;need(m&&typeof m.key==="string","missing pure measured authority");const expected=measurePrivateBootView({w:v.w,h:v.h,dpr:m.dpr,visual:m.visual,rasterPolicy:m.rasterPolicy??"balanced"});const {authority:ignored,...body}=v;need(expected.key===m.key&&JSON.stringify(expected.view)===JSON.stringify(m.view)&&JSON.stringify(expected.view)===JSON.stringify(body),"foreign measured view");return expected;}
 export function createPrivateResponsiveViewAuthority({measure,applyBacking}){
  need(typeof measure==="function"&&typeof applyBacking==="function","missing measured view adapter");
  return F({explicitOwnerBarrier:true,
