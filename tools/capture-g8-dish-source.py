@@ -23,5 +23,43 @@ with sync_playwright() as pw:
   if row["tag"]!="CANVAS":continue
   raw=p.evaluate("""i=>{const root=document.querySelector('#kitchen-sprites');const rows=[...root.querySelectorAll('*')].filter(el=>[...el.attributes].some(a=>/dish|receiver|solar/i.test(a.value)));const c=rows[i];return c?.tagName==='CANVAS'?c.toDataURL('image/png').split(',')[1]:null;}""",i)
   if raw:(out/f"part-{i}.png").write_bytes(base64.b64decode(raw))
- p.screenshot(path=str(out/"whole.png"));b.close()
+ p.screenshot(path=str(out/"whole.png"))
+ # Extract the original decoded bitmaps, not a reconstruction of their art.
+ for part in ("satellite-dish","dish-receiver"):
+  raw=p.evaluate("""async part=>{const e=document.querySelector('#kitchen-sprites [data-kitchen-part="'+part+'"]');await e.decode();const c=document.createElement('canvas');c.width=e.naturalWidth;c.height=e.naturalHeight;c.getContext('2d').drawImage(e,0,0);return c.toDataURL('image/png').split(',')[1]}""",part)
+  (out/f"{part}.png").write_bytes(base64.b64decode(raw))
+ # Reproduce the native original capture set at its original device scale.
+ from PIL import Image,ImageChops
+ import hashlib
+ frozen=pathlib.Path("harness/labs/world/art/frozen-c75")
+ m=json.loads((frozen/"world.json").read_text())
+ members=[x["id"] for x in m["captureMembers"] if x["capture"] in ("base-1","base-2","base-3")]
+ p.evaluate("""members=>{const stage=document.querySelector('#layered-stage');const keep=new Set(members);
+ for(const e of stage.children)if(!keep.has(e.id))e.style.setProperty('opacity','0','important');
+ document.documentElement.style.setProperty('background','transparent','important');document.body.style.setProperty('background','transparent','important');stage.style.setProperty('background','transparent','important');
+ for(const el of document.querySelectorAll('#kitchen-sprites [data-kitchen-part]')){const id=el.dataset.kitchenPart;if(/^(pan-|stool-|fridge)/.test(id))el.style.setProperty('opacity','0','important');}
+ for(const e of document.querySelectorAll('#kitchen-sprites [data-motion]'))if(/clock|fridge|stool|pan-/.test(e.dataset.motion))e.style.setProperty('opacity','0','important');
+ }""",members)
+ p.screenshot(path=str(out/"base-native-before.png"),omit_background=True)
+ p.evaluate("""()=>{for(const id of ['satellite-dish','dish-receiver'])document.querySelector('#kitchen-sprites [data-kitchen-part="'+id+'"]').style.setProperty('opacity','0','important');document.querySelector('#kitchen-sprites [data-motion="satellite-dish"]').style.setProperty('opacity','0','important')}""")
+ p.screenshot(path=str(out/"base-native-without-dish.png"),omit_background=True)
+ before=Image.open(out/"base-native-before.png").convert("RGBA")
+ after=Image.open(out/"base-native-without-dish.png").convert("RGBA")
+ # PIL RGBA difference bbox can ignore RGB if alpha is unchanged.
+ masks=ImageChops.difference(before,after).split();box=masks[0].getbbox()
+ for channel in masks[1:]:
+  bb=channel.getbbox()
+  if bb:box=bb if not box else (min(box[0],bb[0]),min(box[1],bb[1]),max(box[2],bb[2]),max(box[3],bb[3]))
+ assert box is not None
+ plate=Image.open(frozen/"base-consolidated-0.webp").convert("RGBA")
+ x,y,w,h=61,22,plate.width,plate.height
+ region=(box[0]-x,box[1]-y,box[2]-x,box[3]-y)
+ assert 0<=region[0]<region[2]<=w and 0<=region[1]<region[3]<=h,(box,region)
+ native_crop=before.crop(box);canonical_crop=plate.crop(region)
+ comparison=ImageChops.difference(native_crop,canonical_crop)
+ extrema=comparison.getextrema()
+ report={"members":members,"deviceDiffBox":box,"plateRegion":region,"canonicalVsNativeExtrema":extrema,"canonicalBytesSHA256":hashlib.sha256((frozen/"base-consolidated-0.webp").read_bytes()).hexdigest()}
+ native_crop.save(out/"dish-native-reference.png");canonical_crop.save(out/"dish-canonical-reference.png");after.crop(box).save(out/"dish-native-clean.png")
+ (out/"capture-summary.json").write_text(json.dumps(report,indent=2));print(json.dumps(report))
+ b.close()
  server.shutdown();server.server_close()
