@@ -36,6 +36,6 @@ export function extendNativeStudyVaultAssembly(base,map){
  }});
  const routes=[...base.fixture.routes];routes.splice(routes.indexOf("scope"),0,VAULT_ID);
  const fixture=F({...base.fixture,id:base.fixture.id+"-study-vault",effects:F([...base.fixture.effects,VAULT_ID]),routes:F(routes),slotKeys:F(keys),excludedSlotKeys:F(base.fixture.excludedSlotKeys.filter(k=>k!==VAULT_SLOT))});
- return F({...base,fixture,effects:F({...base.effects,[VAULT_ID]:F({owner:VAULT_ID,requires:F([VAULT_CAP]),maxCommands:1,assetKeys:F(["worldMap"])})}),routes:F({...base.routes,[VAULT_ID]:F({owner:VAULT_ID,assetKeys:F(["worldMap"])})}),owners:F({...base.owners,[VAULT_ID]:owner}),capabilities:F([...base.capabilities,VAULT_CAP]),maxCommands:base.maxCommands+1});
+ return F({...base,fixture,effects:F({...base.effects,[VAULT_ID]:F({owner:VAULT_ID,requires:F([VAULT_CAP]),maxCommands:1,assetKeys:F(["worldMap","vaultCleanPatch"])})}),routes:F({...base.routes,[VAULT_ID]:F({owner:VAULT_ID,assetKeys:F(["worldMap","vaultCleanPatch"])})}),owners:F({...base.owners,[VAULT_ID]:owner}),capabilities:F([...base.capabilities,VAULT_CAP]),maxCommands:base.maxCommands+1});
 }
 export const createStudyVaultGpu=(gl,options={})=>createStudyRasterGpu(gl,{...options,box:VAULT_BOX,size:VAULT_SIZE,admitted});

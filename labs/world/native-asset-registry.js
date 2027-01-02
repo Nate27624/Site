@@ -1,6 +1,6 @@
 import {DISH_CAP,DISH_ASSET} from "./native-original-dish-cels.js";
 import {VAULT_CAP,VAULT_PARENT} from "./native-study-vault-room.js";
-import {VAULT_DISH_SUFFIX,VAULT_BASE_ROW,makeVaultDishMap} from "./native-vault-dish-map.js";
+import {VAULT_DISH_SUFFIX,VAULT_PATCH,makeVaultDishMap} from "./native-vault-dish-map.js";
 import {STUDY_CAP,makeStudyBooksMap} from "./native-study-books-room.js";
 import {WORKSHOP_ASSETS,verifyWorkshopMapPair} from "./native-workshop-display-scope-room.js";
 import {WORKSHOP_CAP} from "./native-workshop-display-scope-gpu.js";
@@ -116,7 +116,7 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
  const glyphRoot=mailboxRoot?rootURL(mailboxRoot,stage):null;
  if(glyphRoot)fail(glyphRoot.origin===stage.origin,"Supplemental root mismatch");
  let begun=false,closed=false,aborted=false,uploading=false,backend=null,controller=null,visibleListener=null;
- let dishBitmap=null,dishClaimed=false,images={},data={},sizes={},counts={verified:0,decoded:0,uploaded:false,manifestHashes:0};
+ let dishBitmap=null,dishClaimed=false,vaultBitmap=null,vaultClaimed=false,images={},data={},sizes={},counts={verified:0,decoded:0,uploaded:false,manifestHashes:0};
  let rawSkyManifest=null,rawSkyOwner=null,rawSkyPending=null,rawSkyLoad=null,rawSkyInspection=null,rawBootAtlas=null,rawShaderSizes=null;
  const decoded=new Map(),verified=new Map(),retained=new Map(),puppyRevoke=[];
  const fetchBatch={limit:4,maxInFlight:0,verified:0};
@@ -128,7 +128,7 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
   visibilityTarget?.addEventListener("visibilitychange",visibleListener);
  }
  function detach(){if(visibleListener)visibilityTarget?.removeEventListener("visibilitychange",visibleListener);visibleListener=null;controller=null;}
- function closeImages(){for(const im of decoded.values())im.close?.();decoded.clear();dishBitmap=null;images={};if(metrics)metrics.liveDecodedPixels=[...retained.values()].reduce((n,im)=>n+im.width*im.height,0);}
+ function closeImages(){for(const im of decoded.values())im.close?.();decoded.clear();dishBitmap=vaultBitmap=null;images={};if(metrics)metrics.liveDecodedPixels=[...retained.values()].reduce((n,im)=>n+im.width*im.height,0);}
  function accountDecoded(im){if(!metrics)return;metrics.liveDecodedPixels+=im.width*im.height;metrics.peakDecodedPixels=Math.max(metrics.peakDecodedPixels,metrics.liveDecodedPixels);}
  function dispose(){if(closed)return;closed=true;controller?.abort();rawSkyOwner?.retire();rawSkyManifest?.fill(0);rawSkyManifest=rawBootAtlas=rawShaderSizes=null;if(rawMode)verified.get(assetURL(stage,NATIVE_ASSET_ALIASES.sky.path).href)?.fill(0);detach();closeImages();verified.clear();data={};sizes={};try{backend?.dispose?.();}finally{backend=null;try{for(const revoke of puppyRevoke.splice(0))revoke();}finally{for(const im of retained.values())im.close?.();retained.clear();}if(metrics)metrics.liveDecodedPixels=0;}}
  async function get(url){
@@ -173,8 +173,8 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
    if(privatePuppyRuntime)fail(options.capabilities.includes(PUPPY_SOURCE_CAP)&&plan.inputKeys.includes("puppy")&&plan.inputKeys.includes("puppyAlpha")&&rows.get(NATIVE_ASSET_ALIASES.puppy.path)?.sha256===PUPPY_SOURCE_SHA&&rows.get(NATIVE_ASSET_ALIASES.puppyAlpha.path)?.sha256===PUPPY_ALPHA_SHA,"Exact original private puppy asset lease");
    if(privateRackVariant){fail(plan.id.endsWith("-rack-variant"+(privateStudyBooksVariant?COMPOSED_TABLE_SUFFIX:"")+(privateStudyVaultVariant?VAULT_DISH_SUFFIX:"")),"Explicit guarded rack fixture");rows.set("test/rack-variant/server-rack-hit.bin",freeze({destination:"test/rack-variant/server-rack-hit.bin",bytes:12573,sha256:"0ccc8b6fba771a7adb901e7aa16b816aaf575a51580c03861337674a8541f140"}));}
    if(privateWorkshopVariant)for(const row of Object.values(WORKSHOP_ASSETS))rows.set(row.destination,composedWorkshopRow(row));
-   if(privateDishCels){fail(!rows.has(DISH_ASSET.destination)&&!rows.has(VAULT_BASE_ROW.destination),"New unique final base source paths");rows.set(DISH_ASSET.destination,DISH_ASSET);}
-   if(privateStudyVaultVariant){const row=rows.get("test/base-consolidated-0.webp");fail(plan.inputKeys.includes("base-consolidated-0")&&row?.sha256===VAULT_PARENT&&row.dimensions?.[0]===1997&&row.dimensions?.[1]===1240&&Number.isSafeInteger(row.bytes),"Exact canonical vault source pin");selectedVaultSource=freeze({skippedPredecessorBytes:row.bytes,selectedBytes:VAULT_BASE_ROW.bytes,selectedSHA256:VAULT_BASE_ROW.sha256,selectedPath:VAULT_BASE_ROW.destination});}
+   if(privateDishCels){fail(!rows.has(DISH_ASSET.destination)&&!rows.has(VAULT_PATCH.destination),"New unique final base source paths");rows.set(DISH_ASSET.destination,DISH_ASSET);rows.set(VAULT_PATCH.destination,VAULT_PATCH);}
+   if(privateStudyVaultVariant){const row=rows.get("test/base-consolidated-0.webp");fail(plan.inputKeys.includes("base-consolidated-0")&&row?.sha256===VAULT_PARENT&&row.dimensions?.[0]===1997&&row.dimensions?.[1]===1240&&Number.isSafeInteger(row.bytes),"Exact canonical vault source pin");fail(plan.inputKeys.includes("vaultCleanPatch"),"Exact bounded vault clean patch input");selectedVaultSource=freeze({canonicalBytes:row.bytes,canonicalSHA256:row.sha256,selectedBytes:VAULT_PATCH.bytes,selectedSHA256:VAULT_PATCH.sha256,selectedPath:VAULT_PATCH.destination});}
    // The frozen manifest is byte-pinned, including the unused predecessor's
    // hash, length and dimensions. The selected clean plate has its own
    // exact pin and URL. Never fetch/decode the unrendered predecessor or
@@ -187,7 +187,7 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
     fail(mapRow?.sha256==="2e0d8ef969e028270e086a205462d98bf7541941ad2d9bb51c793958a4786aa0"&&tableRow?.sha256==="7ce457cd2820383513842c34cdf34fd3faf6e18e0c05f60f4d81394563efd425"&&tableRow.dimensions?.[0]===1793&&tableRow.dimensions?.[1]===957,"Exact canonical rack predecessors");
     if(privateSelectedRackPlate){fail(plan.inputKeys.includes("table-consolidated-2")&&plan.inputKeys.includes("worldMap")&&Number.isSafeInteger(tableRow.bytes),"Exact selected clean source inputs");selectedRackSource=freeze({skippedPredecessorBytes:tableRow.bytes,skippedIntermediateBytes:privateStudyBooksVariant?rackPlateRow.bytes:0,selectedBytes:finalPlateRow.bytes,selectedSHA256:finalPlateRow.sha256,selectedPath:finalPlateRow.destination});}
    }
-   const selectedRow=(key,a,glyph)=>a.supplemental?{...glyph.glyphs[key],dimensions:glyph.glyphs[key].size,destination:a.path}:privateSelectedRackPlate&&key==="table-consolidated-2"?finalPlateRow:privateStudyVaultVariant&&key==="base-consolidated-0"?VAULT_BASE_ROW:rows.get(a.path);
+   const selectedRow=(key,a,glyph)=>a.supplemental?{...glyph.glyphs[key],dimensions:glyph.glyphs[key].size,destination:a.path}:privateSelectedRackPlate&&key==="table-consolidated-2"?finalPlateRow:rows.get(a.path);
    let glyph=null;
    if(plan.inputKeys.some(k=>NATIVE_ASSET_ALIASES[k].supplemental)){
     fail(glyphRoot,"Missing mailbox supplemental root");
@@ -227,7 +227,7 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
     const b=await verifyRow(row,a.supplemental?glyphRoot:stage);gate();
     if(a.kind==="json")data[key]=deepFreeze(decodeJSON(b));
     else if(a.kind==="bytes")data[key]=b;
-    else {fail(Array.isArray(row.dimensions)&&row.dimensions.length===2,"Unpinned image size "+key);if(privateDishCels&&key==="dishCels")fail(row===DISH_ASSET,"Exact dish atlas row");else if(shoreKey(key)){const [,w,h]=SHORE_PINS[key];fail(row.dimensions[0]===w&&row.dimensions[1]===h,"Exact retained shore size");}else if(!(privatePuppyRuntime&&key==="puppy"))sizes[key]=freeze([...row.dimensions]);else fail(row.dimensions[0]===80&&row.dimensions[1]===65,"Exact retained puppy size");}
+    else {fail(Array.isArray(row.dimensions)&&row.dimensions.length===2,"Unpinned image size "+key);if(privateDishCels&&key==="dishCels")fail(row===DISH_ASSET,"Exact dish atlas row");else if(privateStudyVaultVariant&&key==="vaultCleanPatch")fail(row===VAULT_PATCH,"Exact bounded vault asset row");else if(shoreKey(key)){const [,w,h]=SHORE_PINS[key];fail(row.dimensions[0]===w&&row.dimensions[1]===h,"Exact retained shore size");}else if(!(privatePuppyRuntime&&key==="puppy"))sizes[key]=freeze([...row.dimensions]);else fail(row.dimensions[0]===80&&row.dimensions[1]===65,"Exact retained puppy size");}
    }
    if(privateRackVariant){
     const nextMap=deepFreeze(decodeJSON(await verifyRow(rackMapRow,stage)));
@@ -237,7 +237,6 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
     if(!privateSelectedRackPlate)verified.set(assetURL(stage,"test/table-consolidated-2.webp").href,clean);
     else fail(!verified.has(assetURL(stage,"test/table-consolidated-2.webp").href)&&verified.get(assetURL(stage,finalPlateRow.destination).href)===clean&&(!privateStudyBooksVariant||!verified.has(assetURL(stage,rackPlateRow.destination).href)),"Only selected clean plate verified and decoded");
    }
-   if(privateStudyVaultVariant){const clean=await verifyRow(VAULT_BASE_ROW,stage);gate();fail(!verified.has(assetURL(stage,"test/base-consolidated-0.webp").href)&&verified.get(assetURL(stage,VAULT_BASE_ROW.destination).href)===clean,"Only selected clean base plate verified and decoded");}
    if(privatePackedSkyBootInventory||privatePackedSkyRuntime){const {planDenseImmutableTexturePages}=await import("./gpu-dense-immutable-atlas.js");gate();rawBootAtlas=planDenseImmutableTexturePages(sizes,{includeBlossom:true,includeMonitor:true});}
    if(rawMode){
     const source=verified.get(assetURL(stage,NATIVE_ASSET_ALIASES.sky.path).href),url=assetURL(stage,PACKED_SKY_RAW.path),signal=controller.signal;
@@ -249,17 +248,17 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
    }
    if(!streaming&&!privatePackedSkySourceProbe&&!privatePackedSkyShaderQualification)for(const key of plan.inputKeys){
     const a=NATIVE_ASSET_ALIASES[key];if(a.kind!=="texture"||(privatePackedSkyBootInventory||privatePackedSkyRuntime)&&key==="sky")continue;
-    gate();const path=privateSelectedRackPlate&&key==="table-consolidated-2"?finalPlateRow.destination:privateStudyVaultVariant&&key==="base-consolidated-0"?VAULT_BASE_ROW.destination:a.path,url=assetURL(a.supplemental?glyphRoot:stage,path).href;
+    gate();const path=privateSelectedRackPlate&&key==="table-consolidated-2"?finalPlateRow.destination:a.path,url=assetURL(a.supplemental?glyphRoot:stage,path).href;
     let im=decoded.get(url);
     if(!im){
      const began=metrics?now():0;im=await decode(verified.get(url),path);if(metrics)metrics.decodeAwaitMs+=now()-began;
      // Decode may not be cancellable; discard bitmap if the tab hid while
      // outstanding. No next decode, allocation, or upload can begin.
-     try{gate();fail(im&&Number.isInteger(im.width)&&Number.isInteger(im.height)&&im.width===(privateDishCels&&key==="dishCels"?DISH_ASSET.dimensions[0]:shoreKey(key)?SHORE_PINS[key][1]:privatePuppyRuntime&&key==="puppy"?80:sizes[key][0])&&im.height===(privateDishCels&&key==="dishCels"?DISH_ASSET.dimensions[1]:shoreKey(key)?SHORE_PINS[key][2]:privatePuppyRuntime&&key==="puppy"?65:sizes[key][1]),"Decoded asset size mismatch "+key);}
+     try{gate();fail(im&&Number.isInteger(im.width)&&Number.isInteger(im.height)&&im.width===(privateDishCels&&key==="dishCels"?DISH_ASSET.dimensions[0]:privateStudyVaultVariant&&key==="vaultCleanPatch"?VAULT_PATCH.dimensions[0]:shoreKey(key)?SHORE_PINS[key][1]:privatePuppyRuntime&&key==="puppy"?80:sizes[key][0])&&im.height===(privateDishCels&&key==="dishCels"?DISH_ASSET.dimensions[1]:privateStudyVaultVariant&&key==="vaultCleanPatch"?VAULT_PATCH.dimensions[1]:shoreKey(key)?SHORE_PINS[key][2]:privatePuppyRuntime&&key==="puppy"?65:sizes[key][1]),"Decoded asset size mismatch "+key);}
      catch(e){im?.close?.();throw e;}
      decoded.set(url,im);counts.decoded++;accountDecoded(im);
     }
-    if(privateDishCels&&key==="dishCels"){fail(!dishBitmap,"Duplicate dish bitmap");dishBitmap=im;}else if(shoreKey(key)||privatePuppyRuntime&&key==="puppy"){fail(!retained.has(key),"Duplicate private puppy decode");decoded.delete(url);retained.set(key,im);}else images[key]=im;
+    if(privateDishCels&&key==="dishCels"){fail(!dishBitmap,"Duplicate dish bitmap");dishBitmap=im;}else if(privateStudyVaultVariant&&key==="vaultCleanPatch"){fail(!vaultBitmap,"Duplicate vault clean patch");vaultBitmap=im;}else if(shoreKey(key)||privatePuppyRuntime&&key==="puppy"){fail(!retained.has(key),"Duplicate private puppy decode");decoded.delete(url);retained.set(key,im);}else images[key]=im;
    }
    if(!streaming)verified.clear();gate();
    // Byte masks are read-only by provider contract, not defensive per-frame copies.
@@ -276,6 +275,7 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
    function retainPuppySource(generation){gate();fail(privatePuppyRuntime&&uploading&&Number.isSafeInteger(generation)&&generation>0&&puppyRevoke.length===0,"Invalid puppy source lease");const im=retained.get("puppy");fail(im,"Missing retained original puppy");let live=true,subscriber=null;const consumer=freeze({generation,live:()=>live&&!closed,paint(g,p){gate();fail(live,"Revoked puppy lease");drawNativePuppy(g,im,p);},subscribe(cb){fail(live&&typeof cb==="function"&&!subscriber,"Invalid puppy subscription");subscriber=cb;return ()=>{if(subscriber===cb)subscriber=null;};}});puppyConsumers.add(consumer);puppyRevoke.push(()=>{live=false;const cb=subscriber;subscriber=null;cb?.();});return consumer;}
    let shoreClaimed=false;
    function retainShoreSource(){gate();fail(privateShoreRaster&&uploading&&!shoreClaimed&&Object.keys(SHORE_PINS).every(k=>retained.has(k)),"Fresh original shoreline source lease");shoreClaimed=true;const lease=freeze({paint(g,k,box){gate();fail(shoreClaimed&&own(SHORE_PINS,k)&&retained.has(k),"Exact original shore lease");g.drawImage(retained.get(k),...box);}});shoreConsumers.add(lease);return lease;}
+   function takeVaultPatch(){gate();fail(privateStudyVaultVariant&&uploading&&vaultBitmap&&!vaultClaimed,"Exact unclaimed vault clean patch lease");vaultClaimed=true;return vaultBitmap;}
    function takeDishAtlas(){gate();fail(privateDishCels&&uploading&&dishBitmap&&!dishClaimed,"Exact unclaimed dish texture lease");dishClaimed=true;return dishBitmap;}
    function upload(factory){
     try{
@@ -345,7 +345,7 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
      finally{record.active=false;record.owner=record.map=record.sizes=record.gate=null;privateSkyShaderLeases.delete(token);}
     }finally{dispose();}
    }
-   return freeze({...(privatePackedSkyRuntime?{privatePackedSkyRuntime:true,rawSkySnapshot:rawSkyOwner.snapshot,...(privatePuppyRuntime?{privatePuppyRuntime:true}:{})}:{}),...(privatePackedSkyShaderQualification?{qualifyPackedSkyShader:softwareCorrectness=>{const p=qualifyPackedSkyShaderImpl(softwareCorrectness);rawSkyInspection??=p;return p;},rawSkySnapshot:rawSkyOwner.snapshot}:{}),...(privatePackedSkySourceProbe?{rawSkySource:rawSkyOwner.token,rawSkySnapshot:rawSkyOwner.snapshot}:{}),...(privatePackedSkyBootInventory?{inspectPackedSkyBootInventory:view=>{const p=inspectPackedSkyBootInventoryImpl(view);rawSkyInspection??=p;return p;},inspectPackedSkyBootTransfer:(view,gl,commands)=>{const p=inspectPackedSkyBootInventoryImpl(view,{gl,commands});rawSkyInspection??=p;return p;},rawSkySnapshot:rawSkyOwner.snapshot}:{}),...(privateDishCels?{takeDishAtlas}:{}),plan,textureSizes:freeze({...sizes}),json:key=>lookup(key,"json"),bytes:key=>lookup(key,"bytes"),glyphManifest:key=>lookup(key,"glyph-manifest"),upload,...(streaming?{uploadStreaming}:{}),dispose,snapshot:()=>freeze({...counts,closed,fullWorld:plan.fullWorld,releaseQualified:false,...(retainMonitor?{retainedBitmaps:retained.size,retainedBitmapPixels:[...retained.values()].reduce((n,im)=>n+im.width*im.height,0)}:{}),...(metrics?{bootMetrics:freeze({...metrics})}:{}),...(privateParallelVerifiedFetch?{startupFetchBatch:freeze({...fetchBatch,orderedDecode:true,...(selectedRackSource?{selectedRackSource}:{}),...(selectedVaultSource?{selectedVaultSource}:{})})}:{})})});
+   return freeze({...(privatePackedSkyRuntime?{privatePackedSkyRuntime:true,rawSkySnapshot:rawSkyOwner.snapshot,...(privatePuppyRuntime?{privatePuppyRuntime:true}:{})}:{}),...(privatePackedSkyShaderQualification?{qualifyPackedSkyShader:softwareCorrectness=>{const p=qualifyPackedSkyShaderImpl(softwareCorrectness);rawSkyInspection??=p;return p;},rawSkySnapshot:rawSkyOwner.snapshot}:{}),...(privatePackedSkySourceProbe?{rawSkySource:rawSkyOwner.token,rawSkySnapshot:rawSkyOwner.snapshot}:{}),...(privatePackedSkyBootInventory?{inspectPackedSkyBootInventory:view=>{const p=inspectPackedSkyBootInventoryImpl(view);rawSkyInspection??=p;return p;},inspectPackedSkyBootTransfer:(view,gl,commands)=>{const p=inspectPackedSkyBootInventoryImpl(view,{gl,commands});rawSkyInspection??=p;return p;},rawSkySnapshot:rawSkyOwner.snapshot}:{}),...(privateDishCels?{takeDishAtlas,takeVaultPatch}:{}),plan,textureSizes:freeze({...sizes}),json:key=>lookup(key,"json"),bytes:key=>lookup(key,"bytes"),glyphManifest:key=>lookup(key,"glyph-manifest"),upload,...(streaming?{uploadStreaming}:{}),dispose,snapshot:()=>freeze({...counts,closed,fullWorld:plan.fullWorld,releaseQualified:false,...(retainMonitor?{retainedBitmaps:retained.size,retainedBitmapPixels:[...retained.values()].reduce((n,im)=>n+im.width*im.height,0)}:{}),...(metrics?{bootMetrics:freeze({...metrics})}:{}),...(privateParallelVerifiedFetch?{startupFetchBatch:freeze({...fetchBatch,orderedDecode:true,...(selectedRackSource?{selectedRackSource}:{}),...(selectedVaultSource?{selectedVaultSource}:{})})}:{})})});
   }catch(e){dispose();throw e;}
  }
  // Explicit audit-only entry; all 83 destinations are byte verified, no image
