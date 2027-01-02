@@ -1,0 +1,62 @@
+name: Exact full77 source inventory contract and unchanged normal browser
+on:
+  push:
+    branches: [performance/g9-packed-source-inventory-final-jan2]
+    paths: [.github/workflows/g9-packed-source-inventory-proof.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 27640ac3cdb54f716be814176faacb468944d128, path: serial, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 59d53c57d445c5df32aa6afb039dab8a58b55865, path: parallel, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18452972335/zip" -o normal.zip
+          (cd serial && npm ci --ignore-scripts)
+          (cd parallel && npm ci --ignore-scripts && node tests/native-mounted-responsive-runtime-source.mjs && node tests/native-world-runtime.mjs)
+          python -u harness/tools/stage-g9-source-inventory.py
+          (cd parallel && node ../harness/tools/test-g9-source-inventory.mjs ../_ab/serial/test/world.json)
+      - uses: actions/upload-artifact@v4
+        with: {name: source-inventory-exact-arms, path: _ab/, if-no-files-found: error}
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/download-artifact@v4
+        with: {name: source-inventory-exact-arms, path: _ab/}
+      - shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g9-source-inventory.py _ab _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: source-inventory-evidence-${{ runner.os }}
+          path: _evidence/
+          if-no-files-found: warn
