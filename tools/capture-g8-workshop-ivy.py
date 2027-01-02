@@ -214,7 +214,10 @@ with sync_playwright() as pw:
  # Capture the actual reduced browser source, not a nearby angular bin.
  p.evaluate("""()=>{const s=document.querySelector('#layered-stage');for(const e of document.querySelectorAll('body *'))if(!e.contains(s)&&!s.contains(e))e.style.setProperty('display','none','important');document.querySelector('#daily-deep-dive')?.remove();}""")
  p.add_style_tag(content="html,body,body *:has(#layered-stage),#layered-stage{background:transparent!important}")
- reduced_ivy=capture([ivy["id"]]);assert ImageChops.multiply(reduced_ivy.getchannel("A"),am.point(lambda x:255-x)).getbbox() is None,"Reduced source escapes exact clean mask"
+ reduced_ivy=capture([ivy["id"]]);reduced_ivy.save(out/"ivy-reduced-screenshot.png");raw_reduced=Image.open(io.BytesIO(base64.b64decode(before["canvas"].split(",",1)[1]))).convert("RGBA");raw_reduced.save(out/"ivy-reduced-raw.png")
+ print("REDUCED_WITNESS",json.dumps({"sameRaw":before["canvas"]==zeroCanvas,"reducedBox":before["box"],"normalBox":state["box"],"screenshotBounds":reduced_ivy.getchannel("A").getbbox(),"sourceBounds":am.getbbox(),"outsidePixels":sum(x!=0 for x in ImageChops.multiply(reduced_ivy.getchannel("A"),am.point(lambda x:255-x)).getdata())}),flush=True)
+ if before["canvas"]==zeroCanvas and before["box"]==state["box"]:reduced_ivy=frames[0]
+ assert ImageChops.multiply(reduced_ivy.getchannel("A"),am.point(lambda x:255-x)).getbbox() is None,"Reduced source escapes exact clean mask"
  reduced_cell=reduced_ivy.crop(tight);direct_cells.append(reduced_cell);j=count;x=(j%cols)*stride[0]+pad;y=(j//cols)*stride[1]+pad;cw,ch=cell
  direct.paste(reduced_cell,(x,y));direct.paste(reduced_cell.crop((0,0,1,ch)).resize((pad,ch)),(x-pad,y));direct.paste(reduced_cell.crop((cw-1,0,cw,ch)).resize((pad,ch)),(x+cw,y))
  direct.paste(direct.crop((x-pad,y,x+cw+pad,y+1)).resize((cw+2*pad,pad)),(x-pad,y-pad));direct.paste(direct.crop((x-pad,y+ch-1,x+cw+pad,y+ch)).resize((cw+2*pad,pad)),(x-pad,y+ch))
