@@ -115,9 +115,19 @@
       }
     },
     "tenTabHeaded": {
-      "run": 53216744384,
-      "status": "pending",
-      "scope": "Actual headed hosted Windows/Linux, ten loaded opted-in native tabs; no physical GPU claim."
+      "runs": [
+        53216744384,
+        53216949747
+      ],
+      "status": "held",
+      "scope": "Both genuine headed automation experiments reported both documents visible at second tab. Correction used a trusted target-blank link and verified same native top-level Chrome window ID. No census, no ten-tab actual hidden evidence; not treated as proof of product suspension bug.",
+      "physicalDeviceVerified": false,
+      "artifacts": [
+        18431982969,
+        18432183377,
+        18430824926,
+        18432706161
+      ]
     }
   },
   "heldExperiments": [
@@ -171,11 +181,33 @@
         53206789597
       ],
       "correctness": "14 actual states each on compact and desktop showed five counted getError calls per submitted frame (baseline six), including context recovery. Real injected GL invalid-operation witness recovered from the failed diagnostics shows unchanged accepted actor/portal counters and stopped runtime. Independent seven-phase strict raw GPU and browser compositor pixels byte-identical, exact staged publication accounting and pixel-store/park/reduced checks. Original formal broad failures retained.",
-      "decision": "hold opt-in; physical matched timing not qualified; do not alter frozen G6",
+      "decision": "Hold opt-in. Three hosted p95 cohorts directional improvement, one compact Linux slightly worse, very slow software renderer and no physical paired GPU timing. Do not modify preferred G6.",
       "pixelEvidence": {
         "commit": "960f842753707c716fadae94494a50af7cea1437",
         "artifact": 18427333861,
         "sha256": "b21fe0109feeccc40d00a6d6d79549e0a0a715c4ffbc29594b75440fda68f587"
+      },
+      "matchedHistoryAB": {
+        "source": "1c5398cf8f41a9954c94c8a5f61bad75830c9d5a",
+        "tree": "a11e6ff15f23bab6bc95a9c0336e0fb49f479631",
+        "run": 53220010263,
+        "actual": "All 16 matched arms accepted original portal action, unchanged atlas inventory and no runtime errors; ABBA order, two arm repetitions per viewport per OS. Native CPU profiling only; SW renderer, no per-call GL instrumentation.",
+        "p95RenderCpuDeltaPercent": {
+          "windowsDesktop": -7.16,
+          "windowsCompact": -4.55,
+          "linuxDesktop": -12.63,
+          "linuxCompact": 2.06
+        },
+        "artifacts": [
+          {
+            "id": 18433319586,
+            "sha256": "4d4f5dd31af892394fa3be6c426ad7ec64ba155f0ce6f9275d26068d136ea2cd"
+          },
+          {
+            "id": 18433358771,
+            "sha256": "a7f4d586c0a85a5e1153b1fe22eb29ec0aaf5105adc56062b889ab8edb1eca5d"
+          }
+        ]
       }
     }
   ],
