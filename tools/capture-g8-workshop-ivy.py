@@ -74,7 +74,7 @@ with sync_playwright() as pw:
    for(const m of methods){const o=CanvasRenderingContext2D.prototype[m];saved.set(m,o);CanvasRenderingContext2D.prototype[m]=function(...a){writes.push({m,mine:allowed===this.canvas});return o.apply(this,a)}}
    try{__ivyOriginalCapture.step(...args)}finally{for(const [m,o] of saved)CanvasRenderingContext2D.prototype[m]=o}
    return writes;}""",[t,a])
- step(0,100);under=mix(*(capture(group(i)) for i in range(4)),capture(under_ids))
+ step(0,100);zeroCanvas=p.evaluate("__ivyOriginalCapture.state().canvas");under=mix(*(capture(group(i)) for i in range(4)),capture(under_ids))
  gear=capture(["layered-lab-gear"]);planter=capture(["layered-lab-planter"]);post=mix(capture([x for x in post_ids if x!="layered-lab-gear"]),capture(group(5)))
  allpost=mix(capture(post_ids),capture(group(5)))
  reference=mix(*(capture(group(i)) for i in range(6)))
@@ -210,7 +210,16 @@ with sync_playwright() as pw:
  p.goto(f"http://127.0.0.1:{server.server_port}/?{QUERY}");p.wait_for_function("()=>window.__ivyOriginalCapture&&__ivyOriginalCapture.state().visible===\"visible\"&&document.querySelector(\"#layered-stage\").dataset.scenePainted===\"true\"",timeout=120000);p.wait_for_timeout(500)
  before=p.evaluate("__ivyOriginalCapture.state()");p.mouse.click(*chosen);p.wait_for_timeout(350);after=p.evaluate("__ivyOriginalCapture.state()")
  assert before["at"]==after["at"] and before["canvas"]==after["canvas"] and before["transform"]==after["transform"]
- report["reduced"]={"clickFrozen":True,"pixelsFrozen":True}
+ report["reduced"]={"clickFrozen":True,"pixelsFrozen":True,"zeroAuthoredCanvasExact":before["canvas"]==zeroCanvas}
+ # Capture the actual reduced browser source, not a nearby angular bin.
+ p.evaluate("""()=>{const s=document.querySelector('#layered-stage');for(const e of document.querySelectorAll('body *'))if(!e.contains(s)&&!s.contains(e))e.style.setProperty('display','none','important');document.querySelector('#daily-deep-dive')?.remove();}""")
+ p.add_style_tag(content="html,body,body *:has(#layered-stage),#layered-stage{background:transparent!important}")
+ reduced_ivy=capture([ivy["id"]]);assert ImageChops.multiply(reduced_ivy.getchannel("A"),am.point(lambda x:255-x)).getbbox() is None,"Reduced source escapes exact clean mask"
+ reduced_cell=reduced_ivy.crop(tight);direct_cells.append(reduced_cell);j=count;x=(j%cols)*stride[0]+pad;y=(j//cols)*stride[1]+pad;cw,ch=cell
+ direct.paste(reduced_cell,(x,y));direct.paste(reduced_cell.crop((0,0,1,ch)).resize((pad,ch)),(x-pad,y));direct.paste(reduced_cell.crop((cw-1,0,cw,ch)).resize((pad,ch)),(x+cw,y))
+ direct.paste(direct.crop((x-pad,y,x+cw+pad,y+1)).resize((cw+2*pad,pad)),(x-pad,y-pad));direct.paste(direct.crop((x-pad,y+ch-1,x+cw+pad,y+ch)).resize((cw+2*pad,pad)),(x-pad,y+ch))
+ direct.save(direct_path,lossless=True,method=2,exact=True);assert Image.open(direct_path).convert("RGBA").tobytes()==direct.tobytes()
+ report["directExperiment"].update({"directAtlasSHA256":sha(direct_path.read_bytes()),"directAtlasBytes":direct_path.stat().st_size,"directCount":len(direct_cells),"reducedIndex":count,"reducedCellSHA256":sha(reduced_cell.tobytes()),"directCellSHA256":[sha(im.tobytes()) for im in direct_cells]})
  p.close();b.close()
 (out/"ivy-proof.json").write_text(json.dumps(report,separators=(",",":")))
 print("REPORT",json.dumps({k:v for k,v in report.items() if k!="records"}),flush=True)
