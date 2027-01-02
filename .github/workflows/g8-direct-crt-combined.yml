@@ -1,0 +1,75 @@
+name: Direct CPU CRT exact contextual and TV-on full-frame ABBA
+on:
+  push:
+    branches: [performance/g8-full70-direct-crt-data-jan2]
+    paths: [.github/workflows/g8-direct-crt-combined.yml, tools/stage-g8-direct-crt-combined.py, tools/qualify-g8-direct-crt-combined.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {path: base, ref: 4a367796e1068f6583742a725f5238a834fa59d4, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {path: patch, ref: f6b53a4ebbda246286c9a45831dd8f805aa256a9, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Seal exact source and same original art package
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C base rev-parse HEAD^{tree})" = 02210628c12e9d179901b4cc37931862569bf672
+          test "$(git -C patch rev-parse HEAD^{tree})" = 6dd04ddeef7eb98f747bad731553734945d5c865
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18447096372/zip" -o full70.zip
+          python - <<'PY'
+          import hashlib,pathlib,shutil,zipfile
+          P=pathlib.Path;assert hashlib.sha256(P("full70.zip").read_bytes()).hexdigest()=="23000533358c8f76558f576b76605410041ef5557900b8cfbe1ad0a1f556ad3f"
+          with zipfile.ZipFile("full70.zip") as z:
+            assert all(not P(n).is_absolute() and ".." not in P(n).parts for n in z.namelist());z.extractall("_exact")
+          for arm in ("base","patch"):
+            d=P("_ab")/arm;shutil.copytree(P("_exact/patch"),d)
+            (d/"test/g8-monitor-actual.html").write_text(P(arm,"labs/world/native-packed-sky-regression-normal.html").read_text().replace("native-packed-sky-regression-normal-entry.js","g8-monitor-actual.js"))
+          PY
+          for arm in base patch; do
+            (
+              cd "$arm"; npm ci --ignore-scripts
+              COMMIT=$(git rev-parse HEAD);TREE=$(git rev-parse HEAD^{tree})
+              python ../harness/tools/stage-g8-direct-crt-combined.py
+              node_modules/.bin/esbuild labs/world/.g8-resident-monitor-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__="\"$COMMIT\"" --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile="../_ab/$arm/test/g8-monitor-actual.js"
+            )
+          done
+      - uses: actions/upload-artifact@v4
+        with: {name: exact-direct-crt-combined-ab, path: _ab/, if-no-files-found: error}
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+        lane: [quality, performance]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 26
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/download-artifact@v4
+        with: {name: exact-direct-crt-combined-ab, path: _ab/}
+      - shell: bash
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g8-direct-crt-combined.py _ab _evidence ${{ matrix.lane }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "direct-crt-combined-${{ runner.os }}-${{ matrix.lane }}", path: _evidence/, if-no-files-found: warn}
