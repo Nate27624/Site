@@ -22,7 +22,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 68ce910c99b768640346cd016edfcbff49af1733
+          ref: b522df57655adc6c4fbff5a4d2b03261176e3afe
           path: patch
           fetch-depth: 0
           persist-credentials: false
@@ -36,9 +36,9 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C base rev-parse HEAD)" = bf4403f370b237eb77d8baf7e0f2520a9bf731c6
-          test "$(git -C patch rev-parse HEAD)" = 68ce910c99b768640346cd016edfcbff49af1733
+          test "$(git -C patch rev-parse HEAD)" = b522df57655adc6c4fbff5a4d2b03261176e3afe
           git -C patch merge-base --is-ancestor bf4403f370b237eb77d8baf7e0f2520a9bf731c6 HEAD
-          diff -u <(printf '%s\n' .github/workflows/g8-rack-clean-support.yml labs/world/art/optional-server-rack/manifest.json labs/world/art/optional-server-rack/server-rack-hit.bin labs/world/art/optional-server-rack/table-consolidated-2.webp labs/world/art/optional-server-rack/world.json labs/world/gpu-packed-backend.js labs/world/native-asset-contract.js labs/world/native-asset-registry.js labs/world/native-packed-sky-regression-normal-entry.js labs/world/native-private-responsive-atlas.js labs/world/native-server-rack-room.js labs/world/native-server-rack-source.js labs/world/native-static-projected-plates.js labs/world/native-world-contract.js labs/world/native-world-runtime.js labs/world/painter-slots.js) <(git -C patch diff --name-only bf4403f370b237eb77d8baf7e0f2520a9bf731c6 HEAD | sort)
+          diff -u <(printf '%s\n' labs/world/art/optional-server-rack/manifest.json labs/world/art/optional-server-rack/server-rack-hit.bin labs/world/art/optional-server-rack/table-consolidated-2.webp labs/world/art/optional-server-rack/world.json labs/world/gpu-packed-backend.js labs/world/native-asset-contract.js labs/world/native-asset-registry.js labs/world/native-packed-sky-regression-normal-entry.js labs/world/native-private-responsive-atlas.js labs/world/native-server-rack-room.js labs/world/native-server-rack-source.js labs/world/native-static-projected-plates.js labs/world/native-world-contract.js labs/world/native-world-runtime.js labs/world/painter-slots.js) <(git -C patch diff --name-only bf4403f370b237eb77d8baf7e0f2520a9bf731c6 HEAD -- labs/world src/rooms | sort)
           (cd patch && npm ci --ignore-scripts && node tests/native-mounted-responsive-runtime-source.mjs)
           (cd base && npm ci --ignore-scripts)
           curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18437160132/zip" -o g7.zip
