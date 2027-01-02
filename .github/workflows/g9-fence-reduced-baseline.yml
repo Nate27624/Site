@@ -1,0 +1,81 @@
+name: G9 isolated exact reduced interaction baseline fence
+on:
+  push:
+    branches: [performance/g9-fence-reduced-baseline-jan2]
+    paths: [.github/workflows/g9-fence-reduced-baseline.yml, tools/qualify-g9-fence-native-win32.py, tools/qualify-g9-fence-native-macos.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {path: base, ref: 7906be3f5bf07f394fe7525b568d51b862a7c9a5, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {path: patch, ref: fa615fafda6103f7c44225454cb6eca4ac04869a, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C base rev-parse HEAD^{tree})" = f4028b878d53c599bdfb0d4b95688f9b26604ef8
+          test "$(git -C patch rev-parse HEAD^{tree})" = 995077f3069e5f6144bfd561f46de09fd99e0f74
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18455316770/zip" -o exact.zip
+          python - <<'PY'
+          import hashlib,pathlib,zipfile,shutil
+          P=pathlib.Path;assert hashlib.sha256(P("exact.zip").read_bytes()).hexdigest()=="c2be79b7ffed2449615735484b54947355730499c25005f1b95bc3389d322474"
+          with zipfile.ZipFile("exact.zip") as z:
+              assert all(not P(n).is_absolute() and ".." not in P(n).parts for n in z.namelist());z.extractall("_exact")
+          m=P("_exact/stage.sha256");assert hashlib.sha256(m.read_bytes()).hexdigest()=="038bae812afb3f68370698ac8693eaa489c6efb3a08f098fedb3fdb1d933ff53"
+          st=P("_exact/stage");assert {x.split("  ",1)[1]:x.split("  ",1)[0] for x in m.read_text().splitlines()}=={"stage/"+p.relative_to(st).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in st.rglob("*") if p.is_file()}
+          for arm in ("base","patch"):
+              d=P("_ab")/arm;shutil.copytree(P("_exact/stage"),d)
+              normal=P(arm,"labs/world/native-packed-sky-regression-normal.html").read_text().replace("native-packed-sky-regression-normal-entry.js","normal.js")
+              (d/"test/normal.html").write_text(normal)
+              (d/"test/normal.reset.html").write_text(normal)
+          PY
+          python -m py_compile harness/tools/qualify-g9-fence-reduced.py
+          for arm in base patch; do
+            (
+              cd "$arm"
+              COMMIT=$(git rev-parse HEAD);TREE=$(git rev-parse HEAD^{tree})
+              npm ci --ignore-scripts
+              python ../harness/tools/stage-g8-full77-memory.py
+              node_modules/.bin/esbuild labs/world/.g8-memory-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__="\"$COMMIT\"" --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile="../_ab/$arm/test/normal.js"
+              python ../harness/tools/stage-g9-fence-parity.py
+              node_modules/.bin/esbuild labs/world/.g7-coalesce-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__="\"$COMMIT\"" --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile="../_ab/$arm/test/parity.js"
+              sed 's/normal.js/parity.js/' "../_ab/$arm/test/normal.html" > "../_ab/$arm/test/g7-coalesce.html"
+            )
+          done
+      - uses: actions/upload-artifact@v4
+        with: {name: exact-fence-reduced-ab, path: _ab/, if-no-files-found: error}
+  parity:
+    needs: stage
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/download-artifact@v4
+        with: {name: exact-fence-reduced-ab, path: _ab/}
+      - shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g9-fence-reduced.py _ab _parity
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "fence-reduced-${{ matrix.os }}", path: _parity/, if-no-files-found: warn}
