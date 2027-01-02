@@ -1,0 +1,35 @@
+name: Original dome source hit grid priority audit
+on:
+  push:
+    branches: [performance/g9-dome-rib-hit-grid-audit-jan2]
+    paths: [.github/workflows/g9-dome-rib-hit-grid-audit.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  grid:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18452148570/zip" -o hit.zip
+          python - <<'PY'
+          import gzip,hashlib,pathlib,struct,zipfile,json
+          p=pathlib.Path("hit.zip");assert hashlib.sha256(p.read_bytes()).hexdigest()=="09d6d7c84114dd8e2a026ef998daed1fc4253dd767b157b388a131248ff4933b"
+          rows=json.loads(zipfile.ZipFile(p).read("report.json"))["cohorts"]
+          data=pathlib.Path("labs/world/art/optional-observatory-roof/dome-ribs-projected.bin.gz").read_bytes();assert hashlib.sha256(data).hexdigest()=="5a0f546f6ef5527b0526f2ccdb56447a4106b6c4e4be26fe9b210cf9704fd110"
+          raw=gzip.decompress(data);w,h,_,_,n=struct.unpack_from("<IIIII",raw,8);assert (w,h)==(473,280)
+          a=raw[-w*h:]
+          def hit(x,y):
+              x=x-515;return any(a[j*w+i]>20 for j in range(max(0,y-3),min(h,y+4)) for i in range(max(0,x-3),min(w,x+4)))
+          ours={(x,y) for y in range(10,250,10) for x in range(540,960,10) if hit(x,y)}
+          for r in rows:
+              expected={tuple(p) for p in r["hitPoints"]};print("DOME_HIT_GRID",json.dumps({"reduced":r["reduced"],"original":len(expected),"staticAlpha":len(ours),"falsePositives":sorted(ours-expected),"falseNegatives":sorted(expected-ours)}))
+          PY
