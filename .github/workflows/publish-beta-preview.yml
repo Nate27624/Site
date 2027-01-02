@@ -1,4 +1,4 @@
-name: Publish isolated history-fixed G6 Windows test
+name: Publish isolated G7 HTTP startup-fixed Windows test
 on:
   push:
     branches: [main]
@@ -18,7 +18,7 @@ jobs:
     timeout-minutes: 20
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}g6/
+      url: ${{ steps.deployment.outputs.page_url }}g7/
     steps:
       - uses: actions/checkout@v4
         with:
@@ -30,24 +30,24 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C production rev-parse HEAD)" = "${{ github.sha }}"
-          test "$(git -C production rev-parse HEAD^)" = a196220905a3ef50e2411236677afc623d960bd8
-          test "$(git -C production rev-parse HEAD^:.github/workflows/publish-beta-preview.yml)" = 8d80ae5272ecdbd22c6cf9b0848df6fa2adc3e27
+          test "$(git -C production rev-parse HEAD^)" = e8c88950e002d3a8261977840c5e92ba81586462
+          test "$(git -C production rev-parse HEAD^:.github/workflows/publish-beta-preview.yml)" = b5c4b58bf94ba9c7a566edb89cb036a30e51d644
           test "$(git -C production diff --name-only HEAD^ HEAD)" = .github/workflows/publish-beta-preview.yml
           test "$(git -C production ls-remote origin refs/heads/main | cut -f1)" = "${{ github.sha }}"
-          test "$(git -C production ls-remote origin refs/heads/pages/frozen-20270101-2142 | cut -f1)" = 947f00598eedf1cfc33cb8e3f32f1b75371b4bcc
+          test "$(git -C production ls-remote origin refs/heads/pages/frozen-20270102-2243 | cut -f1)" = d1319e0a6e5fd8c9b0a05de3921f2b356fa0a1b7
       - uses: actions/checkout@v4
         with:
-          ref: cea19f6e11f5020fd327efc1ee6e28eb26473677
+          ref: cf46351d97ee9178613f8bb237f1ba612eb61edb
           path: test-source
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 947f00598eedf1cfc33cb8e3f32f1b75371b4bcc
+          ref: d1319e0a6e5fd8c9b0a05de3921f2b356fa0a1b7
           path: frozen-public
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 607ee5a03b0454346e5adce69d3cf59b968f63d5
+          ref: 9ce96dcdcde5836d88d95d021e5dc19822e32a3a
           fetch-depth: 0
           path: candidate-source
           persist-credentials: false
@@ -57,63 +57,96 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Exact already-tested G6 private normal artifact, not a new build
+      - name: Exact already-tested G7 private normal artifact, not a new build
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           umask 022
-          test "$(git -C test-source rev-parse HEAD)" = cea19f6e11f5020fd327efc1ee6e28eb26473677
-          test "$(git -C test-source rev-parse HEAD:tools/stage-g6-history-normal.py)" = 72e120bc0183252a362ead7a6d3f8a7c3f981081
-          test "$(git -C candidate-source rev-parse HEAD)" = 607ee5a03b0454346e5adce69d3cf59b968f63d5
-          test "$(git -C candidate-source rev-parse HEAD^{tree})" = 4eb9d0fb0820eb7d36d478295e0e3e1c5750be8c
-          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18432595595/zip" -o "$RUNNER_TEMP/g6-tested.zip"
+          test "$(git -C test-source rev-parse HEAD)" = cf46351d97ee9178613f8bb237f1ba612eb61edb
+          test "$(git -C candidate-source rev-parse HEAD)" = 9ce96dcdcde5836d88d95d021e5dc19822e32a3a
+          test "$(git -C candidate-source rev-parse HEAD^{tree})" = 9c0a26e5519e74f06f6eae9714b92220907e218e
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18437160132/zip" -o "$RUNNER_TEMP/g7-tested.zip"
           python - <<'PY'
           import hashlib,json,os,pathlib,zipfile
           p=pathlib.Path(os.environ["RUNNER_TEMP"])
-          raw=(p/"g6-tested.zip").read_bytes()
-          assert hashlib.sha256(raw).hexdigest()=="77b854001b4d1048b5ca8e2d275597b07e1936ea8e632ce154a5c5ac89ff9b3b"
-          with zipfile.ZipFile(p/"g6-tested.zip") as z:
+          raw=(p/"g7-tested.zip").read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=="8072f3c49065c1eab3f5d4808436de6c772288dc0ec345a310040b6e8b7adcdb"
+          with zipfile.ZipFile(p/"g7-tested.zip") as z:
               assert all(not pathlib.PurePosixPath(n).is_absolute() and ".." not in pathlib.PurePosixPath(n).parts for n in z.namelist())
-              z.extractall(p/"native-g6")
-          root=p/"native-g6";manifest=(root/"stage.sha256").read_bytes()
-          assert hashlib.sha256(manifest).hexdigest()=="e98a84058533a1e46498b3e9feddead318b4e1defe6b40936c4ce77cd595857d"
+              z.extractall(p/"native-g7")
+          root=p/"native-g7";manifest=(root/"stage.sha256").read_bytes()
+          assert hashlib.sha256(manifest).hexdigest()=="3d7a6012e15ee121dcc7b004bb7d44e72325258285cf7f1c3e265f276ea60fa6"
           expected={l.split("  ",1)[1]:l.split("  ",1)[0] for l in manifest.decode().splitlines()}
           actual={f.relative_to(root).as_posix():hashlib.sha256(f.read_bytes()).hexdigest() for f in (root/"stage").rglob("*") if f.is_file()}
           assert len(expected)==100 and actual==expected
-          assert sum(f.stat().st_size for f in (root/"stage").rglob("*") if f.is_file())==11873281
-          assert expected["stage/test/native-packed-sky-regression-normal-entry.js"]=="7c4f185f8fb8bff1c16d9a533e40772297d0cc30f9d4815f181275ce4d6fdb46"
-          prov=json.loads((root/"provenance.json").read_bytes());assert prov["sourceCommit"]=="607ee5a03b0454346e5adce69d3cf59b968f63d5" and prov["sourceTree"]=="4eb9d0fb0820eb7d36d478295e0e3e1c5750be8c" and prov["normalHardwareOnly"] and not prov["physicalDeviceVerified"]
+          assert sum(f.stat().st_size for f in (root/"stage").rglob("*") if f.is_file())==11872567
+          assert expected["stage/test/native-packed-sky-regression-normal-entry.js"]=="b5aab0bdf425a245afffe70765393d7c1a2094f28cd08f211119e30ca04f37b4"
+          prov=json.loads((root/"provenance.json").read_bytes());assert prov["sourceCommit"]=="9ce96dcdcde5836d88d95d021e5dc19822e32a3a" and prov["sourceTree"]=="9c0a26e5519e74f06f6eae9714b92220907e218e" and prov["normalHardwareOnly"] and not prov["physicalDeviceVerified"]
           PY
-      - name: Materialize frozen 2142 prior public paths plus exact G6 only
+      - name: Materialize frozen 2243 prior public paths plus exact G7 only
         shell: bash
         run: |
           set -euo pipefail
           umask 022
           mkdir -p _validation
-          python -u test-source/tools/stage-g6-history-normal.py additive candidate-source "$RUNNER_TEMP/native-g6" --snapshot frozen-public --dry "$RUNNER_TEMP/combined-stage" | tee _validation/inventory.json
+          test "$(git -C frozen-public rev-parse HEAD)" = d1319e0a6e5fd8c9b0a05de3921f2b356fa0a1b7
+          test "$(git -C frozen-public rev-parse HEAD^{tree})" = 3bcdd4e092237ddb83e25c70c7d8e0259996e431
+          test "$(git -C frozen-public rev-parse HEAD:public)" = 6d8b6ead3107215268f5dcc4264d41cebd78773e
+          test "$(git -C frozen-public rev-parse HEAD:PUBLIC.sha256)" = ff29c141f5e3f4a49ac4a7861cfddcf9ba689289
+          python - <<'PY'
+          import hashlib,json,os,pathlib,shutil,subprocess
+          tmp=pathlib.Path(os.environ["RUNNER_TEMP"]); f=pathlib.Path("frozen-public"); root=tmp/"combined-stage"; source=tmp/"native-g7"
+          digest=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          manifest=f/"PUBLIC.sha256"
+          assert digest(manifest)=="84dfd77acc2af3ea2bb6bb316d7ade31a3fbf52bf191a584b56324e2b707a7ce"
+          rows=manifest.read_text().splitlines()
+          old={r[73:]:r[:64] for r in rows if r[64:73]=="  public/"}
+          assert len(rows)==len(old)==2243
+          actual={p.relative_to(f/"public").as_posix():digest(p) for p in (f/"public").rglob("*") if p.is_file()}
+          assert actual==old
+          assert not any(n.startswith("g7/") for n in old)
+          assert sum(p.stat().st_size for p in (f/"public").rglob("*") if p.is_file())==147177020
+          prov=json.loads((source/"provenance.json").read_text())
+          assert prov["graphInputs"] and prov["unchangedStagePaths"]==98 and prov["onlyEntryFlag"]=="profile=1"
+          tracked=set(subprocess.check_output(["git","-C","candidate-source","ls-tree","-r","--name-only","HEAD"],text=True).splitlines())
+          assert set(prov["graphInputs"])<=tracked
+          shutil.copytree(f/"public",root)
+          shutil.copytree(source/"stage",root/"g7")
+          shutil.copyfile(root/"g6/index.html",root/"g7/index.html")
+          alias=root/"g7/index.html"
+          assert digest(alias)=="b7398b5a4628855a8a49132690010339962b6ebcbb1766aa91644391461eed2d"
+          combined={p.relative_to(root).as_posix():digest(p) for p in root.rglob("*") if p.is_file()}
+          assert len(combined)==2344 and all(combined.get(n)==h for n,h in old.items())
+          added={n:h for n,h in combined.items() if n not in old}
+          assert len(added)==101 and all(n.startswith("g7/") for n in added)
+          assert sum(p.stat().st_size for p in root.rglob("*") if p.is_file())==147177020+11872567+alias.stat().st_size
+          report={"oldPaths":len(old),"addedPaths":len(added),"totalPaths":len(combined),"allOriginalBytesPreserved":True,"aliasBytes":alias.stat().st_size}
+          pathlib.Path("_validation/inventory.json").write_text(json.dumps(report,indent=2)+"\n")
+          print(report)
+          PY
           node --input-type=module - <<'JS'
           import fs from "node:fs";
           import vm from "node:vm";
           import assert from "node:assert/strict";
-          const html=fs.readFileSync(process.env.RUNNER_TEMP+"/combined-stage/g6/index.html","utf8");
+          const html=fs.readFileSync(process.env.RUNNER_TEMP+"/combined-stage/g7/index.html","utf8");
           const script=html.match(/<script>\n([\s\S]*?)<\/script>/)?.[1];assert(script);
           for(const suffix of ["","?profile=1#anchor","?next=https%3A%2F%2Fexample.invalid#x"]){
-            const origin=new URL("https://example.invalid/Site/g6/"+suffix);
+            const origin=new URL("https://example.invalid/Site/g7/"+suffix);
             let result=null;
             vm.runInNewContext(script,{URL,location:{href:origin.href,search:origin.search,hash:origin.hash,replace:x=>{result=x;}}});
-            assert.equal(result,"https://example.invalid/Site/g6/test/native-packed-sky-regression-normal.html"+suffix);
+            assert.equal(result,"https://example.invalid/Site/g7/test/native-packed-sky-regression-normal.html"+suffix);
           }
           JS
           test ! -e "$RUNNER_TEMP/combined-stage/.git"
           test ! -e "$RUNNER_TEMP/combined-stage/PUBLIC.sha256"
           test ! -e "$RUNNER_TEMP/combined-stage/SNAPSHOT.md"
-          test ! -e "$RUNNER_TEMP/combined-stage/g6/provenance.json"
-          test ! -e "$RUNNER_TEMP/combined-stage/g6/stage.sha256"
+          test ! -e "$RUNNER_TEMP/combined-stage/g7/provenance.json"
+          test ! -e "$RUNNER_TEMP/combined-stage/g7/stage.sha256"
           test "$(git -C production ls-remote origin refs/heads/main | cut -f1)" = "${{ github.sha }}"
-          test "$(git -C production ls-remote origin refs/heads/pages/frozen-20270101-2142 | cut -f1)" = 947f00598eedf1cfc33cb8e3f32f1b75371b4bcc
-      - name: Verify current public bytes and unused G6 namespace before deployment
+          test "$(git -C production ls-remote origin refs/heads/pages/frozen-20270102-2243 | cut -f1)" = d1319e0a6e5fd8c9b0a05de3921f2b356fa0a1b7
+      - name: Verify current public bytes and unused G7 namespace before deployment
         shell: bash
         run: |
           set -euo pipefail
@@ -127,32 +160,32 @@ jobs:
           for row in Path("frozen-public/PUBLIC.sha256").read_text(encoding="utf-8").splitlines():
               assert row[64:73]=="  public/"
               old[row[73:]]=row[:64]
-          assert len(old)==2142
+          assert len(old)==2243
           root=Path(os.environ["RUNNER_TEMP"])/"combined-stage"
           def digest(path):return hashlib.sha256(path.read_bytes()).hexdigest()
           # Every preserved local byte must match frozen production, exactly.
           actual={p.relative_to(root).as_posix():digest(p) for p in root.rglob("*") if p.is_file()}
-          assert len(actual)==2243 and all(actual.get(n)==h for n,h in old.items())
+          assert len(actual)==2344 and all(actual.get(n)==h for n,h in old.items())
           added={n:h for n,h in actual.items() if n not in old}
-          assert len(added)==101 and all(n.startswith("g6/") for n in added)
-          assert added["g6/index.html"]=="b7398b5a4628855a8a49132690010339962b6ebcbb1766aa91644391461eed2d"
-          reps=["index.html","build-info.json","try/index.html","test/index.html","next/index.html","beta/index.html","gpu/index.html","gpu/try/index.html","preview/index.html","preview/test/world.js","static/profile/index.html","p2/index.html","g2/index.html","g5/index.html"]
+          assert len(added)==101 and all(n.startswith("g7/") for n in added)
+          assert added["g7/index.html"]=="b7398b5a4628855a8a49132690010339962b6ebcbb1766aa91644391461eed2d"
+          reps=["index.html","build-info.json","try/index.html","test/index.html","next/index.html","beta/index.html","gpu/index.html","gpu/try/index.html","preview/index.html","preview/test/world.js","static/profile/index.html","p2/index.html","g2/index.html","g5/index.html","g6/index.html"]
           assert all(n in old for n in reps)
-          expected={n:h for n,h in old.items() if n in reps or n.startswith("g5/")}
-          for alias,index in (("","index.html"),("test/","test/index.html"),("p2/","p2/index.html"),("g5/","g5/index.html")):
+          expected={n:h for n,h in old.items() if n in reps or n.startswith(("g5/","g6/"))}
+          for alias,index in (("","index.html"),("test/","test/index.html"),("p2/","p2/index.html"),("g5/","g5/index.html"),("g6/","g6/index.html")):
               expected[alias]=old[index]
           mode=sys.argv[1];nonce=os.environ["GITHUB_RUN_ID"]+"-"+os.environ["GITHUB_RUN_ATTEMPT"]+"-"+mode
-          def uri(name):return base+quote(name,safe="/")+"?g6_verify="+nonce
+          def uri(name):return base+quote(name,safe="/")+"?g7_verify="+nonce
           def request(name):
-              return urllib.request.urlopen(urllib.request.Request(uri(name),headers={"Accept-Encoding":"identity","Cache-Control":"no-cache","User-Agent":"Site-g6-byte-check"}),timeout=15)
+              return urllib.request.urlopen(urllib.request.Request(uri(name),headers={"Accept-Encoding":"identity","Cache-Control":"no-cache","User-Agent":"Site-g7-byte-check"}),timeout=15)
           if mode=="pre":
-              for name in ("g6/","g6/index.html"):
+              for name in ("g7/","g7/index.html"):
                   try:
-                      with request(name) as r:raise RuntimeError(f"Unexpected existing G6 path HTTP{r.status}")
+                      with request(name) as r:raise RuntimeError(f"Unexpected existing G7 path HTTP{r.status}")
                   except urllib.error.HTTPError as e:
                       if e.code!=404:raise
           else:
-              expected.update(added);expected["g6/"]=added["g6/index.html"]
+              expected.update(added);expected["g7/"]=added["g7/index.html"]
           pending=dict(expected);last={};deadline=time.monotonic()+(120 if mode=="pre" else 360)
           def check(pair):
               n,h=pair
@@ -168,7 +201,7 @@ jobs:
                       last[n]=value
                       if ok:del pending[n]
               if pending:time.sleep(4)
-          report={"scope":"authorized separate G6 test only","mode":mode,"checked":len(expected),"pass":not pending,"oldLocalPathsPreserved":2142,"unverified":{n:last.get(n) for n in pending},"physicalDeviceVerified":False}
+          report={"scope":"authorized separate G7 test only","mode":mode,"checked":len(expected),"pass":not pending,"oldLocalPathsPreserved":2243,"unverified":{n:last.get(n) for n in pending},"physicalDeviceVerified":False}
           Path("_validation/public-"+mode+".json").write_text(json.dumps(report,indent=2)+"\n")
           if pending:raise RuntimeError("Exact public bytes not verified: "+str(list(pending)[:20]))
           print(mode,"verified",len(expected),"exact public HTTP bytes")
@@ -184,7 +217,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C production ls-remote origin refs/heads/main | cut -f1)" = "${{ github.sha }}"
-          test "$(git -C production ls-remote origin refs/heads/pages/frozen-20270101-2142 | cut -f1)" = 947f00598eedf1cfc33cb8e3f32f1b75371b4bcc
+          test "$(git -C production ls-remote origin refs/heads/pages/frozen-20270102-2243 | cut -f1)" = d1319e0a6e5fd8c9b0a05de3921f2b356fa0a1b7
       - id: deployment
         uses: actions/deploy-pages@v4
         with:
@@ -195,6 +228,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: g6-publication-evidence-${{ github.run_attempt }}
+          name: g7-publication-evidence-${{ github.run_attempt }}
           path: _validation
           if-no-files-found: warn
