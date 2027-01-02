@@ -1,0 +1,40 @@
+name: Full64 exact compiler ownership source validation
+on:
+  push:
+    branches: [performance/g8-full64-compiler-integration-jan2]
+    paths: [.github/workflows/g8-full64-compiler-source.yml, tools/test-g8-full64-compiler.mjs]
+permissions:
+  contents: read
+jobs:
+  compiler-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: compiler
+          ref: 9d33c95259a91cd7d1b50c081e32ed51a4245fcf
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: assets
+          ref: af64cd9e54cc158f8daa94cd2491436315864084
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install pillow==13.0.0
+          python assets/tools/stage-g8-study-workshop-table.py assets _stage
+          (cd compiler && npm ci --ignore-scripts && node tests/native-mounted-responsive-runtime-source.mjs)
+          cp harness/tools/test-g8-full64-compiler.mjs compiler/tools/
+          node compiler/tools/test-g8-full64-compiler.mjs _stage/test/study-workshop-variant/world.json
