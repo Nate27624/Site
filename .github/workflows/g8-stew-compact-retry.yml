@@ -1,0 +1,35 @@
+name: Matched G8 stew Windows compact transport retry only
+on:
+  push:
+    branches: [performance/g8-kitchen-stew-integrate-v4-jan2]
+    paths: [.github/workflows/g8-stew-compact-retry.yml, tools/qualify-g8-stew-compact-retry.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  actual:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact previously staged parent and held stew candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18454137579/zip" -o exact.zip
+          python -c "import hashlib,pathlib,zipfile; p=pathlib.Path('exact.zip'); assert hashlib.sha256(p.read_bytes()).hexdigest()=='73e3b800fa8b1acccf7e6f29e4430ab82aab792c8300e3b43a579015250d8303'; zipfile.ZipFile(p).extractall('_paired')"
+          python -m pip install -r requirements-dev.txt pillow
+          python -m playwright install chromium
+      - run: python -u tools/qualify-g8-stew-compact-retry.py _paired _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-stew-compact-retry-windows
+          path: _evidence/
