@@ -1,0 +1,111 @@
+name: G8 original dish local composited cel qualification
+on:
+  push:
+    branches: [performance/g8-dish-native-cels-jan1]
+    paths: [.github/workflows/g8-dish-cels-proof.yml, tools/qualify-g8-dish-cels.py, tools/stage-g8-dish-cels-proof.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e948d16eb96b1e65dc2a00a2a2e248c1eb6e2569
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 3620584d4f5093813f488cb580b7fa4ddbd685d4
+          path: patch
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Pin exact G8 predecessor and dish cel product
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C base rev-parse HEAD)" = e948d16eb96b1e65dc2a00a2a2e248c1eb6e2569
+          test "$(git -C patch rev-parse HEAD)" = 3620584d4f5093813f488cb580b7fa4ddbd685d4
+          git -C patch merge-base --is-ancestor e948d16eb96b1e65dc2a00a2a2e248c1eb6e2569 HEAD
+          diff -u <(printf '%s\n' labs/world/art/optional-dish-cels/dish-cels.json labs/world/art/optional-dish-cels/dish-cels.webp labs/world/gpu-packed-backend.js labs/world/gpu-scoped-command-pass.js labs/world/native-asset-contract.js labs/world/native-asset-registry.js labs/world/native-original-dish-cels.js labs/world/native-packed-sky-regression-normal-entry.js labs/world/native-scene-order.js labs/world/native-world-contract.js labs/world/native-world-runtime.js) <(git -C patch diff --name-only e948d16eb96b1e65dc2a00a2a2e248c1eb6e2569 HEAD -- labs/world src/rooms | sort)
+          (cd patch && npm ci --ignore-scripts && node tests/native-mounted-responsive-runtime-source.mjs)
+          (cd base && npm ci --ignore-scripts)
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18437160132/zip" -o g7.zip
+          python - <<'PY'
+          import hashlib,pathlib,shutil,zipfile
+          P=pathlib.Path;sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          assert sha(P("g7.zip"))=="8072f3c49065c1eab3f5d4808436de6c772288dc0ec345a310040b6e8b7adcdb"
+          zipfile.ZipFile("g7.zip").extractall("_normal")
+          n=P("_normal");raw=(n/"stage.sha256").read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=="3d7a6012e15ee121dcc7b004bb7d44e72325258285cf7f1c3e265f276ea60fa6"
+          expected={r.split("  ",1)[1]:r.split("  ",1)[0] for r in raw.decode().splitlines()}
+          assert expected=={p.relative_to(n).as_posix():sha(p) for p in (n/"stage").rglob("*") if p.is_file()}
+          for a in ("base","patch"):
+              d=P("_ab")/a;shutil.copytree(n/"stage",d)
+              html=P(a,"labs/world/native-packed-sky-regression-normal.html").read_text()
+              (d/"test/g8-dish.html").write_text(html.replace("native-packed-sky-regression-normal-entry.js","g8-dish.js"))
+          PY
+          for arm in base patch; do
+            mkdir -p "_ab/$arm/test/rack-variant"
+            cp "$arm"/labs/world/art/optional-server-rack/{world.json,server-rack-hit.bin,table-consolidated-2.webp} "_ab/$arm/test/rack-variant/"
+            sha256sum "_ab/$arm/test/rack-variant/"*
+          done
+          mkdir -p _ab/patch/test/dish-cels
+          cp patch/labs/world/art/optional-dish-cels/{dish-cels.json,dish-cels.webp} _ab/patch/test/dish-cels/
+          sha256sum _ab/patch/test/dish-cels/*
+          for arm in base patch; do
+            (
+              cd "$arm"
+              COMMIT=$(git rev-parse HEAD);TREE=$(git rev-parse HEAD^{tree})
+              python ../harness/tools/stage-g8-dish-cels-proof.py
+              node_modules/.bin/esbuild labs/world/.g8-dish-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__="\"$COMMIT\"" --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile="../_ab/$arm/test/g8-dish.js"
+            )
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-g8-dish-cels-ab
+          path: _ab/
+          if-no-files-found: error
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-g8-dish-cels-ab
+          path: _ab/
+      - name: Exact idle and active source/candidate pixel comparison then trusted behavior
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g8-dish-cels.py _ab _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-dish-cels-evidence-${{ runner.os }}
+          path: _evidence/
+          if-no-files-found: warn
