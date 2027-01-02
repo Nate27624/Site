@@ -1,0 +1,43 @@
+name: Isolated native portal GPU residency prototype
+on:
+  push:
+    branches: [performance/g7-portal-gpu-resident-prototype-jan1]
+    paths: [.github/workflows/g7-portal-resident-prototype.yml, labs/world/gpu-portal-resident-prototype.js, tools/qualify-gpu-resident-portal.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  actual:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build standalone original versus GPU-native proof, no product entry
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          mkdir -p _stage
+          printf '%s\n' '<!DOCTYPE html><meta charset="utf-8"><script type="module" src="proof.js"></script>' > _stage/index.html
+          npx --no-install esbuild labs/world/gpu-portal-resident-proof.js --bundle --format=esm --platform=browser --target=es2022 --outfile=_stage/proof.js
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-gpu-resident-portal.py _stage _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-gpu-resident-portal-proof-${{ runner.os }}
+          path: _evidence/
+          if-no-files-found: warn
