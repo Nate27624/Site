@@ -84,7 +84,7 @@ def main(root,out):
     report["behavior"].append({"cat":action(p,(458,380))})
     p.wait_for_function("()=>window.__dreamWitness?.petting===true",timeout=45000)
     q=prof(p);assert q["sourceCounters"]["catDreamRaster"]["uploads"]>0
-    x,y=world(p,(423,333));r,b=world(p,(514,406));p.screenshot(path=str(out/"pet.png"),clip={"x":x,"y":y,"width":r-x,"height":b-y})
+    x,y=world(p,(423,333));r,yb=world(p,(514,406));p.screenshot(path=str(out/"pet.png"),clip={"x":x,"y":y,"width":r-x,"height":yb-y})
     p.mouse.move(*world(p,(620,540)));p.wait_for_function("()=>window.__dreamWitness?.petting===false",timeout=45000)
     report["behavior"].append({"portal":action(p,(405.675,278.495),True)})
     report["behavior"].append({"tv":action(p,(266,411))})
