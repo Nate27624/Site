@@ -63,9 +63,9 @@ with sync_playwright() as pw:
   state,ref=render(ms,t);a=(state["opacity"]-.94)/.06;weights=[(.56+.04*math.sin(t+x)-.52)/.08 for x in (670,810)]
   actual=list(ref.getdata());errors=[]
   for j,which in coords:
-   b=weights[which] if which>=0 else 0;v=pm(actual[j])
+   railMix=weights[which] if which>=0 else 0;v=pm(actual[j])
    for k in range(4):
-    low=pix[0,.52][j][k]*(1-b)+pix[0,.60][j][k]*b;high=pix[4000,.52][j][k]*(1-b)+pix[4000,.60][j][k]*b
+    low=pix[0,.52][j][k]*(1-railMix)+pix[0,.60][j][k]*railMix;high=pix[4000,.52][j][k]*(1-railMix)+pix[4000,.60][j][k]*railMix
     errors.append(abs(v[k]-round(low*(1-a)+high*a)))
   errors.sort();r=dict(ms=ms,t=t,opacity=state["opacity"],railWeights=weights,mean=sum(errors)/len(errors),p95=errors[int(.95*len(errors))],p99=errors[int(.99*len(errors))],peak=max(errors));report["samples"].append(r);print("DOME_ENDPOINT_SAMPLE",json.dumps(r),flush=True)
  b.close()
