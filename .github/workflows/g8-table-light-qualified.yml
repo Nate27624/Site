@@ -22,7 +22,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: cd6ab2b95127dce83fd30c626a1538f2fbd21abf
+          ref: 8faa9b305798a1f8568ba9acbc264d125486b36c
           path: patch
           fetch-depth: 0
           persist-credentials: false
@@ -36,9 +36,9 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C base rev-parse HEAD)" = 834460ab854ff4cb91627a2579e9885f214a9b30
-          test "$(git -C patch rev-parse HEAD)" = cd6ab2b95127dce83fd30c626a1538f2fbd21abf
+          test "$(git -C patch rev-parse HEAD)" = 8faa9b305798a1f8568ba9acbc264d125486b36c
           git -C patch merge-base --is-ancestor 834460ab854ff4cb91627a2579e9885f214a9b30 HEAD
-          diff -u <(printf '%s\n' labs/world/gpu-packed-backend.js labs/world/native-asset-registry.js labs/world/native-coffee-table-light.js labs/world/native-packed-sky-regression-normal-entry.js labs/world/native-private-responsive-atlas.js labs/world/native-static-projected-plates.js src/rooms/lounge/media.js) <(git -C patch diff --name-only 834460ab854ff4cb91627a2579e9885f214a9b30 HEAD -- labs/world src/rooms | sort)
+          diff -u <(printf '%s\n' labs/world/gpu-packed-backend.js labs/world/gpu-scoped-command-pass.js labs/world/native-asset-registry.js labs/world/native-coffee-table-light.js labs/world/native-packed-sky-regression-normal-entry.js labs/world/native-private-responsive-atlas.js labs/world/native-scene-order.js labs/world/native-static-projected-plates.js src/rooms/lounge/media.js) <(git -C patch diff --name-only 834460ab854ff4cb91627a2579e9885f214a9b30 HEAD -- labs/world src/rooms | sort)
           (cd patch && npm ci --ignore-scripts && node tests/native-mounted-responsive-runtime-source.mjs && node tests/native-world-runtime.mjs)
           (cd base && npm ci --ignore-scripts)
           python -m pip install pillow==13.0.0

@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 from PIL import Image
 P=pathlib.Path
 BASE="834460ab854ff4cb91627a2579e9885f214a9b30"
-CAND="cd6ab2b95127dce83fd30c626a1538f2fbd21abf"
+CAND="8faa9b305798a1f8568ba9acbc264d125486b36c"
 class Quiet(http.server.SimpleHTTPRequestHandler):
  def log_message(self,*a):pass
 class LoopbackServer(http.server.ThreadingHTTPServer):
@@ -70,6 +70,7 @@ def main(root,out):
     result={"reduced":reduced,"probes":[],"actions":[],"pass":False};report["behavior"].append(result)
     try:
      wait(p,"window.__tableWitness!==null");assert p.evaluate("__tableWitness.serial")==0
+     initial=prof(p)["tableConstellation"];assert initial["allocatedPixels"]==0 and initial["uploads"]==0,initial
      for label in (["reduced"] if reduced else ["idle"]):probe_request(p,label);p.mouse.move(*world(p,(650,570)));result["probes"].append(probe(p,label,"initial"));save()
      if reduced:
       click(p,(504,472));p.wait_for_timeout(200);assert p.evaluate("__tableWitness.serial")==0 and p.evaluate("__tableWitness.sourceCommands")==0
@@ -81,7 +82,7 @@ def main(root,out):
       result["actions"].append({side:action(p,pt)})
       if reduced:wait(p,f"window.__sipWitness?.name==='{side}'&&window.__sipWitness.holding")
       else:
-       row=probe(p,side+"Lifted","normal");result["probes"].append(row);assert row["sipHolding"] and row["state"]["lifted"]==side and row["state"]["sourceCommands"] in (23,69)
+       row=probe(p,side+"Lifted","normal");result["probes"].append(row);assert row["sipHolding"] and row["state"]["lifted"]==side and row["state"]["sourceCommands"] in (23,24)
       assert p.evaluate("__tableWitness.serial")==serial,"mug click must not activate the constellation"
       wait(p,"window.__sipWitness===null&&!window.__tableWitness.lifted");save()
      result["actions"].append({"seat":action(p,(321,466))});assert p.evaluate("__tableWitness.serial")==serial
@@ -89,6 +90,9 @@ def main(root,out):
      if not reduced:
       p.set_viewport_size({"width":1536,"height":791});wait(p,"__nativeWorldProfile().viewport.cssWidth===1536&&!__nativeWorldProfile().authority.inputLocked")
       probe_request(p,"idle");p.mouse.move(*world(p,(650,570)));result["probes"].append(probe(p,"idle","resized"));save()
+     result["raster"]=prof(p)["tableConstellation"];assert result["raster"]["maxPatchPixels"]<=10500 and result["raster"]["allocatedPixels"]==0,result["raster"]
+     if reduced:assert result["raster"]["uploads"]==0,result["raster"]
+     else:assert result["raster"]["uploads"]>0,result["raster"]
      result["trusted"]=p.evaluate("__trusted")
      assert len(result["trusted"])>=4 and all(x["trust"] for x in result["trusted"]) and not errors
      result["pass"]=all(q["pass"] for q in result["probes"]);save()
