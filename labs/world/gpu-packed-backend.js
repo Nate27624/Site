@@ -191,7 +191,7 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
    for(const p of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,p,gl.CLAMP_TO_EDGE);
    gl.texImage2D(gl.TEXTURE_2D,0,packedSkyEnabled?gl.RGBA8:gl.RGBA,page.width,page.height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
   }
-  if(packedSkyEnabled)packedSkyOwner=createNativePackedSkyMainOwner(gl,tex[0],plan,{hidden});
+  if(packedSkyEnabled)packedSkyOwner=createNativePackedSkyMainOwner(gl,tex[0],plan,{hidden,opaqueCull:privatePackedSkySource.opaqueCull??null});
   if(bootProjectionOwner){
    const sourceGuard=()=>!gl.isContextLost()&&gl.getError()===gl.NO_ERROR&&!gl.isContextLost();
    bootProjectionOwner.commit(r=>{gl.bindTexture(gl.TEXTURE_2D,tex[r.page]);gl.texSubImage2D(gl.TEXTURE_2D,0,r.rect[0],r.rect[1],gl.RGBA,gl.UNSIGNED_BYTE,r.image);return true;},sourceGuard,packedSkyEnabled?(row,raw)=>uploadNativePackedSkyRaw(gl,tex[0],row,raw,sourceGuard):null);
@@ -466,7 +466,7 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
     ...(targetOwner||actorTransaction||screenOwner||projectedOwner?["actor"]:[]),...(printerOwner?["printer"]:[]),...(catDreamOwner?["catDream"]:[]),...(projectorOwner?["projector"]:[]),...(sakuraOwner?["sakura"]:[]),...(beamOwner?["beam"]:[]),...(dialOwner?["dial"]:[]),...(constellationOwner?["constellation"]:[]),...(shoreOwner?["shore"]:[]),...(vaultOwner||studyBooksOwner?["study"]:[]),...(workshopOwner?["workshop"]:[]),...(shadowOwner?["shadows"]:[]),"world",...(packedSkyOwner?["sky"]:[]),...(commands.some(c=>c.kind==="avatar-depth")?["avatarDepth","beforeAvatar","avatarComposite","afterAvatar"]:[])
    ]:[]);
    if(responsiveAtlasOwner){genDraw=responsiveAtlasOwner.beginDraw(commands,projection,rects,canvas);commands=genDraw.commands;}else if(bootProjectionOwner)commands=transformPrivateBootProjection(commands,bootProjectionOwner.plan,projection,rects,canvas,maxCommands);
-   if(packedSkyEnabled){if(!genDraw||commands.length>maxCommands)throw Error("Missing private packed sky generation");commands=packedSkyOwner.prepare(commands,genDraw.token.plan.view);}
+   if(packedSkyEnabled){if(!genDraw||commands.length>maxCommands)throw Error("Missing private packed sky generation");commands=packedSkyOwner.prepare(commands,genDraw.token.plan.view,genDraw.token.source.mode,genDraw.token.source.viewKey);}
    const puppyGroups=commands.filter(c=>c.kind==="native-owned-puppy-raster"),avatarGroup=commands.find(c=>c.kind==="avatar-depth")??null;
    if(puppyOwner?puppyGroups.length!==1:puppyGroups.length!==0)throw Error("HOLD exact native puppy descriptor");
    if(portalOwner){
