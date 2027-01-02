@@ -291,7 +291,7 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
  function samplePortal(projection,rects){
   if(!portalOwner||!portalBoundary||portalSamples!==0)throw Error("Original portal opening painter boundary replay");
   if(rects.length!==1||rects[0].some((v,i)=>v!==[0,0,canvas.width,canvas.height][i]))throw Error("HOLD portal opening partial damage unqualified");
-  const [l,t,r,b]=rects[0];gl.enable(gl.SCISSOR_TEST);gl.scissor(l,canvas.height-b,r-l,b-t);const elapsed=gpuElapsed?.beginPortal();try{portalOwner.sample(projection,canvas.width,canvas.height);}finally{gpuElapsed?.endPortal(elapsed);}calls++;portalSamples++;gl.disable(gl.SCISSOR_TEST);
+  const [l,t,r,b]=rects[0];gl.enable(gl.SCISSOR_TEST);gl.scissor(l,canvas.height-b,r-l,b-t);portalOwner.sample(projection,canvas.width,canvas.height);calls++;portalSamples++;gl.disable(gl.SCISSOR_TEST);
  }
  function drawMainOrdered(commands,projection,rects,clear=false){
   if(clear&&packedSkyEnabled){clearMain(rects,projection);clear=false;}
@@ -405,7 +405,7 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
    if(actorTransaction){try{if(!actorTransaction.prepare(targetGroups,crtGroups[0],typedGroups,projection,puppyGroups,avatarGroup))return false;}finally{restoreMain();}}
    else if(screenOwner){try{if(!screenOwner.prepare(targetGroups,crtGroups[0],projection))return false;}finally{restoreMain();}}
    if(projectedOwner&&!projectedOwner.prepare(projectedGroups,projection,{restoreParent:restoreMain}))return false;
-    if(portalOwner){try{if(!portalOwner.prepare(portalOpeningFrame))return false;}finally{restoreMain();}}
+    if(portalOwner){const portalElapsed=gpuElapsed?.beginPortal();try{if(!portalOwner.prepare(portalOpeningFrame))return false;}finally{gpuElapsed?.endPortal(portalElapsed);restoreMain();}}
    if(printerOwner){try{if(!printerOwner.prepare(printerGroups[0],projection))return false;}finally{restoreMain();}}
    if(catDreamOwner){try{if(!catDreamOwner.prepare(catDreamGroups[0],projection))return false;}finally{restoreMain();}}
    if(shoreOwner){try{if(!shoreOwner.prepare(shoreGroups,projection))return false;}finally{restoreMain();}}

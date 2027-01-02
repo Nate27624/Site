@@ -114,9 +114,9 @@ export function createNativeGpuElapsedProfiler(gl,{hidden=()=>document.hidden,sa
    if(!checked)disjoint=checkDisjoint();
    if(disjoint){skipped.disjoint++;return null;}
    if(pending.length>=maxPending){skipped.capacity++;return null;}
-   // Portal-only sampling alternates on eligible sampled draws; never nest
-   // it inside the whole-frame query. The portal sample excludes preparation
-   // and any intervening world rendering; it is not additive to another draw.
+   // Portal-preparation sampling alternates on eligible sampled draws; never
+   // nest it inside the whole-frame query. This captures the resident portal
+   // shader preparation, not its final texture painter or other world draws.
    const mode=hasPortal&&opportunities%2===0?"portal":"frame",row={mode,attempt:attempts,query:null,ended:false};
    frame=row;
    if(mode==="frame"&&!start(row)){if(frame===row)frame=null;return null;}
@@ -155,7 +155,7 @@ export function createNativeGpuElapsedProfiler(gl,{hidden=()=>document.hidden,sa
   if(supported){if(canDelete)retire("disposed",true);else contextLost();if(status==="ready"){status="disposed";reason="Backend disposed";}}
  }
  function snapshot(){
-  return Object.freeze({schema:"realm-native-gpu-elapsed-v1",scope:"Current native backend lifetime; sampled WebGL GPU command interval elapsed milliseconds, not active GPU utilization, presentation, GPU scanout, or physical FPS; no timer queries outside explicit profile mode",extension:EXTENSION,supported,status,reason,counterBits:bits,parked,attemptedVisibleDraws:attempts,sampleOpportunities:opportunities,sampleEvery,pollEvery,maxPending,maxAgeDraws,historyPerLane,polls,pending:pending.length,peakPending,active:!!active,parks,disjointEvents,started:Object.freeze({...started}),accepted:Object.freeze({...counts}),skipped:Object.freeze({...skipped}),discarded:Object.freeze({...discarded}),wholeFrameGpuElapsedMs:distribution(whole),portalPainterGpuElapsedMs:distribution(portal),portalScope:"Alternating sampled draws; only original portal painter sample, excludes its preparation and other world draws. Not additive to whole-frame samples."});
+  return Object.freeze({schema:"realm-native-gpu-elapsed-v1",scope:"Current native backend lifetime; sampled WebGL GPU command interval elapsed milliseconds, not active GPU utilization, presentation, GPU scanout, or physical FPS; no timer queries outside explicit profile mode",extension:EXTENSION,supported,status,reason,counterBits:bits,parked,attemptedVisibleDraws:attempts,sampleOpportunities:opportunities,sampleEvery,pollEvery,maxPending,maxAgeDraws,historyPerLane,polls,pending:pending.length,peakPending,active:!!active,parks,disjointEvents,started:Object.freeze({...started}),accepted:Object.freeze({...counts}),skipped:Object.freeze({...skipped}),discarded:Object.freeze({...discarded}),wholeFrameGpuElapsedMs:distribution(whole),portalPreparationGpuElapsedMs:distribution(portal),portalScope:"Alternating sampled draws; only original portal GPU preparation (including resident shader), excludes final painter sample and other world draws. Not additive to whole-frame samples."});
  }
  return Object.freeze({beginFrame,beginPortal,endPortal,finishFrame,park,dispose,snapshot});
 }
