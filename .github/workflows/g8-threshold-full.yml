@@ -1,0 +1,110 @@
+name: G8 enhanced67 concurrent threshold and beam actual qualification
+on:
+  push:
+    branches: [performance/g8-enhanced67-threshold-jan2]
+    paths: [.github/workflows/g8-threshold-full.yml, tools/qualify-g8-threshold-full.py, tools/stage-g8-threshold-full-proof.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ac06211a5971b71ff4074b43adb2a7fa127f0104
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 9d4ca200acc402f6bab25749a1b53df1091b0ee5
+          path: patch
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Pin exact G7 source and fixed-step selective capture candidate
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C base rev-parse HEAD)" = ac06211a5971b71ff4074b43adb2a7fa127f0104
+          test "$(git -C patch rev-parse HEAD)" = 9d4ca200acc402f6bab25749a1b53df1091b0ee5
+          git -C patch merge-base --is-ancestor ac06211a5971b71ff4074b43adb2a7fa127f0104 HEAD
+          test "$(git -C base rev-parse HEAD^{tree})" = 747836f20242988177305ffcd266e64f27966ab5
+          test "$(git -C patch rev-parse HEAD^{tree})" = 856f1004f9fa02c7d14a16f50d00fb8ad3902ffd
+          diff -u <(printf '%s\n' labs/world/art/optional-portal-threshold-cels/threshold-cels.json labs/world/art/optional-portal-threshold-cels/threshold-pulse-0.webp labs/world/art/optional-portal-threshold-cels/threshold-pulse-1.webp labs/world/gpu-packed-backend.js labs/world/native-packed-sky-regression-normal-entry.js labs/world/native-portal-opening-owner.js labs/world/native-portal-threshold-cels.js labs/world/native-world-runtime.js) <(git -C patch diff --name-only ac06211a5971b71ff4074b43adb2a7fa127f0104 HEAD | sort)
+          (cd patch && npm ci --ignore-scripts && node tests/native-mounted-responsive-runtime-source.mjs && node tests/native-world-runtime.mjs)
+          (cd base && npm ci --ignore-scripts)
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18445277280/zip" -o enhanced67.zip
+          python - <<'PY'
+          import hashlib,pathlib,shutil,zipfile
+          P=pathlib.Path;sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          assert sha(P("enhanced67.zip"))=="a4bc2bfb474e18d4d88a3e0743fa032f228133094a4e45b421d3bf131c5f74f5"
+          zipfile.ZipFile("enhanced67.zip").extractall("_enhanced")
+          r=P("_enhanced/patch/test")
+          for file,pin in [("base-consolidated-0.webp","9e59ed9db971ce8520e76303c9c9ef44200d59c557fcadc9f201efb9645af1b3"),("beam-variant/house-3.webp","e1afd64cb00001709b7a9ff307a1b4fb0b26aa63bc3197a7d6896dfc9fad4aed"),("study-workshop-variant/table-consolidated-2.webp","ec6f9428859762dbae427d9f25b25750de8d1fdaadd802b47acb527d92116cce"),("study-workshop-variant/world.json","6fa2cac56ecfff138d78080450cffbe350a1656b089e08f49d810cf72edb766e")]:
+              assert sha(r/file)==pin,file
+          for file in ["house-3.webp","table-consolidated-2.webp","rack-variant/table-consolidated-2.webp"]:
+              assert not (r/file).exists(),file
+          for a in ("base","patch"):
+              d=P("_ab")/a;shutil.copytree(P("_enhanced/patch"),d)
+              html=P(a,"labs/world/native-packed-sky-regression-normal.html").read_text()
+              (d/"test/g7-coalesce.html").write_text(html.replace("native-packed-sky-regression-normal-entry.js","g7-coalesce.js"))
+          PY
+          mkdir -p _ab/patch/test/threshold-cels
+          cp patch/labs/world/art/optional-portal-threshold-cels/{threshold-pulse-0.webp,threshold-pulse-1.webp,threshold-cels.json} _ab/patch/test/threshold-cels/
+          test "$(sha256sum _ab/patch/test/threshold-cels/threshold-pulse-0.webp | cut -d' ' -f1)" = f5bbfb1242a9f82a4f80d39c3aeb2095991edd6dd4af8c209060baac335b7b12
+          test "$(sha256sum _ab/patch/test/threshold-cels/threshold-pulse-1.webp | cut -d' ' -f1)" = ae2e95e9b203f4a32581ac8c59ee997b484cbf27703737e5fd5291e39023fae1
+          for arm in base patch; do
+            (
+              cd "$arm"
+              COMMIT=$(git rev-parse HEAD);TREE=$(git rev-parse HEAD^{tree})
+              python ../harness/tools/stage-g8-threshold-full-proof.py
+              node_modules/.bin/esbuild labs/world/.g7-coalesce-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__="\"$COMMIT\"" --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile="../_ab/$arm/test/g7-coalesce.js"
+            )
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-g8-enhanced67-threshold-full-ab
+          path: _ab/
+          if-no-files-found: error
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-g8-enhanced67-threshold-full-ab
+          path: _ab/
+      - name: Controlled final state/pixel equivalence then real input and CPU measurement
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g8-threshold-full.py _ab _evidence 9d4ca200acc402f6bab25749a1b53df1091b0ee5
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-enhanced67-threshold-evidence-${{ runner.os }}
+          path: _evidence/
+          if-no-files-found: warn
