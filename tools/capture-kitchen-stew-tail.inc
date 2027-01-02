@@ -99,17 +99,20 @@
     post=singletonShot(best[3]+"#kitchen-sprites>:not([data-stew-post=true]),#arched-kitchen>:not([data-stew-post=true]){opacity:0!important}",postOrders)
     potOnly=singletonShot("#kitchen-sprites>:not(#arched-kitchen){opacity:0!important}#arched-kitchen>:not([data-kitchen-part=stew-pot]){opacity:0!important}",[7])
     sceneOnly=singletonShot("#kitchen-sprites>:not(#arched-kitchen){opacity:0!important}#arched-kitchen>:not([data-kitchen-part=simmer]){opacity:0!important}",[7])
-    E,P,O,N=map(lambda im:im.crop(q),(actor,post,off,on));err=[];overlay=[]
-    for e,pix,o,n in zip(E.getdata(),P.getdata(),O.getdata(),N.getdata()):
+    E,P,O,N=map(lambda im:im.crop(q),(actor,post,off,on));err=[];overlay=[];byteErr=[];worst=[]
+    for idx,(e,pix,o,n) in enumerate(zip(E.getdata(),P.getdata(),O.getdata(),N.getdata())):
         ea=e[3]/255;pa=pix[3]/255;oa=o[3]/255;na=n[3]/255
         rgb=[pix[k]/255*pa*ea+e[k]/255*ea*(1-pa) for k in range(3)]
         candidate=[rgb[k]+o[k]/255*oa*(1-ea) for k in range(3)]+[ea+oa*(1-ea)]
         expected=[n[k]/255*na for k in range(3)]+[na]
-        err.extend(abs(a-b)*255 for a,b in zip(candidate,expected));overlay.append(tuple(round(v/ea*255) if ea else 0 for v in rgb)+(e[3],))
-    proof["postCorrection"]={"peak":max(err),"p95":sorted(err)[int(.95*(len(err)-1))],"postNonzeroAlpha":sum(v>0 for v in P.getchannel("A").getdata())}
+        err.extend(abs(a-b)*255 for a,b in zip(candidate,expected));rawE=[round(e[k]*ea) for k in range(3)];rawP=[round(pix[k]*pa) for k in range(3)];rawO=[round(o[k]*oa) for k in range(3)];rawN=[round(n[k]*na) for k in range(3)];pred=[round(rawP[k]*ea+rawE[k]*(1-pa))+round(rawO[k]*(1-ea)) for k in range(3)]+[round((ea+oa*(1-ea))*255)];errors=[abs(a-b) for a,b in zip(pred,rawN+[n[3]])];byteErr.extend(errors);worst.append((max(errors),idx,pred,rawN+[n[3]]));overlay.append(tuple(round(v/ea*255) if ea else 0 for v in rgb)+(e[3],))
+    proof["postCorrection"]={"peak":max(err),"p95":sorted(err)[int(.95*(len(err)-1))],"postNonzeroAlpha":sum(v>0 for v in P.getchannel("A").getdata()),"bytePeak":max(byteErr),"byteP95":sorted(byteErr)[int(.95*(len(byteErr)-1))],"byteWorst":sorted(worst,reverse=True)[:5]}
     emit("actor",E);emit("post",P);corrected=Image.new("RGBA",E.size);corrected.putdata(overlay);emit("corrected",corrected)
     print("POST_CORRECTION",json.dumps(proof["postCorrection"]),flush=True)
-    assert proof["postCorrection"]["peak"]<=2.5 and proof["postCorrection"]["p95"]<=1.5
+    # Keep original continuous and byte gates reported separately; only raw byte
+    # witness may establish a GPU source path. Capture remaining artifacts even on red.
+    postPass=proof["postCorrection"]["peak"]<=2.5 and proof["postCorrection"]["p95"]<=1.5
+    save()
 
     mask=Image.new("L",on.size);ImageDraw.Draw(mask).rectangle((q[0],q[1],q[2]-1,q[3]-1),fill=255)
     ring=Image.new("L",on.size);ImageDraw.Draw(ring).rectangle((guard[0],guard[1],guard[2]-1,guard[3]-1),fill=255);ring=ImageChops.subtract(ring,mask)
@@ -136,6 +139,6 @@
     assert p.evaluate("getComputedStyle(document.querySelector('[data-kitchen-part=stew-pot]')).rotate") in ("0deg","none")
     p.mouse.click(*point);p.wait_for_function("s=>document.querySelector('[data-kitchen-part=simmer]').toDataURL()===s",arg=still,timeout=12000)
     proof["nativeReducedClick"]={"stillSHA256":SHA(still.encode()),"pressedSHA256":SHA(active.encode()),"toggleBack":True}
-    proof["pass"]=True;save()
+    proof["pass"]=bool(postPass);save();assert postPass,proof["postCorrection"]
     b.close()
 server.shutdown()
