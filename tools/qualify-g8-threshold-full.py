@@ -29,8 +29,8 @@ def main(root,out):
   xy=world(p,point);p.mouse.move(*xy);p.wait_for_timeout(200);print("TRUSTED_TARGET",point,xy,p.evaluate("xy=>{const e=document.elementFromPoint(...xy);return [e?.tagName,e?.id,e?.className]}",list(xy)),flush=True);p.mouse.click(*xy)
  def wait(p,expr,timeout=90000):
   p.wait_for_function(f"()=>({expr})||window.__NATIVE_ERROR",timeout=timeout);assert not p.evaluate("window.__NATIVE_ERROR??null"),p.evaluate("window.__NATIVE_ERROR??null")
- def request(p,nonce,minimum):
-  p.evaluate("q=>window.__thresholdProbeRequest=q",{"nonce":nonce,"min":minimum})
+ def request(p,nonce,minimum,avoid=None):
+  p.evaluate("q=>window.__thresholdProbeRequest=q",{"nonce":nonce,"min":minimum,"avoid":avoid})
  def probe(p,nonce):
   wait(p,f"window.__thresholdProbeResult?.nonce==={nonce}");return p.evaluate("__thresholdProbeResult")
  try:
@@ -57,7 +57,7 @@ def main(root,out):
      assert abs(a["portal"]["threshold"]["age"]-expected_age)<1e-8 and a["portal"]["passageStarts"]==expected_passages and 0<=expected_age<2.4,(a,accepted)
      row["acceptedClocks"]=accepted;row["expectedPassageStarts"]=expected_passages;row["thresholdResetAge"]=expected_age;save()
      request(p,1,6);q=probe(p,1);row["context"].append(q);save();assert q["pass"],q
-     request(p,2,23 if q["index"]<23 else 1);q=probe(p,2);row["context"].append(q);save();assert q["pass"],q
+     request(p,2,23 if q["index"]<23 else 1,q["index"]);q=probe(p,2);row["context"].append(q);save();assert q["pass"],q
      p.evaluate("window.__thresholdProbeRequest=null")
      wait(p,"window.__thresholdWitness?.portal?.threshold?.age>2.4&&window.__thresholdWitness.portal.threshold.index===0")
      end=prof(p)["sourceCounters"]["privatePortalThreshold"];assert end["samples"]>initial["samples"] and not end["active"] and end["residentProjected"]==0 and end["maxProjectedPixels"]<=32768
