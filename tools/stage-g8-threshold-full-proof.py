@@ -31,7 +31,7 @@ if "thresholdPrepared&&thresholdBoundary.includes(c)" in s:
  old='flush();const cuts=rects.flatMap(r=>splitThresholdScissors(r,thresholdPrepared.pieces.map(p=>p.clip)));'
  assert s.count(old)==1
  s=s.replace(old,'''flush();
-    if(c===thresholdBoundary[0]&&globalThis.__thresholdProbeRequest?.min<=thresholdPrepared.index&&window.__thresholdProbeResult?.nonce!==globalThis.__thresholdProbeRequest?.nonce){__thresholdRequest=globalThis.__thresholdProbeRequest;restoreMain();__thresholdBefore=new Uint8Array(canvas.width*canvas.height*4);gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,__thresholdBefore);}
+    if(c===thresholdBoundary[0]&&globalThis.__thresholdProbeRequest?.min<=thresholdPrepared.index&&globalThis.__thresholdProbeRequest?.avoid!==thresholdPrepared.index&&window.__thresholdProbeResult?.nonce!==globalThis.__thresholdProbeRequest?.nonce){__thresholdRequest=globalThis.__thresholdProbeRequest;restoreMain();__thresholdBefore=new Uint8Array(canvas.width*canvas.height*4);gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,__thresholdBefore);}
     const cuts=rects.flatMap(r=>splitThresholdScissors(r,thresholdPrepared.pieces.map(p=>p.clip)));''')
  old='calls+=count;runs+=count;thresholdSamples++;}'
  assert s.count(old)==1
