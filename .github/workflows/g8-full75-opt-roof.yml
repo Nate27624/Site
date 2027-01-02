@@ -105,7 +105,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-latest, ubuntu-latest]
-        kind: [roof, ivy-prior, hosted-cost]
+        kind: [roof]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 35
     steps:

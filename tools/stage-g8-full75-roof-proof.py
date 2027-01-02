@@ -106,7 +106,7 @@ s=s.replace(needle,needle+'''
    require(backend.draw(...args)===true,"Exact same-frame roof restore");
    const replay=read();
    const result=compareRoofFrames(actual,reference,normal,replay,canvas.width,canvas.height,view.projection,window.__roofProof);
-   window.__roofProbeResult={nonce,state:roof,...result,beam:frame.rooms["star-beam"]?.state??null,projector:frame.rooms["star-projector"]?.state??null,dial:frame.rooms["star-dial"]?.state??null,gear:frame.rooms["lab-gear"]?.state??null,cabinet:frame.rooms["cabinet-drawers"]?.state??null};
+   window.__roofProbeResult={nonce,state:roof,...result,beam:frame.rooms["star-beam"]?.state??null,projector:frame.rooms["star-projector"]?.state??null,dial:frame.rooms["star-dial"]?.state??null,gear:frame.rooms["lab-gear"]?.state??null,cabinet:frame.rooms["cabinet-drawers"]?.state??null,ivy:frame.rooms["lab-ivy"]?.state??null,sakura:frame.rooms["sakura-isle"]?.state??null};
   }
 ''');q.write_text(s)
 q=P("labs/world/gpu-packed-backend.js");s=q.read_text()
