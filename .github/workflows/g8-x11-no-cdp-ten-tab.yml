@@ -1,0 +1,43 @@
+name: G8 genuine native X11 ten-tab lifecycle without browser debugging
+on:
+  push:
+    branches: [performance/g8-measured-private-integration-jan1]
+    paths: [.github/workflows/g8-x11-no-cdp-ten-tab.yml,tools/qualify-g8-x11-no-cdp-ten-tab.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  actual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pin exact actual integrated build and native launched browser
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18441380084/zip" -o integrated.zip
+          python - <<'PY'
+          import hashlib,pathlib,zipfile
+          p=pathlib.Path("integrated.zip")
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=="10ced12da07d5ec50049694fe7896c68cc6fd6f153c5857e8aa6adec3f173746"
+          zipfile.ZipFile(p).extractall("_ab")
+          PY
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq openbox xdotool
+          xvfb-run -a -s "-screen 0 1600x1000x24" bash -c 'openbox >/tmp/realm-openbox.log 2>&1 & sleep 1; python -u tools/qualify-g8-x11-no-cdp-ten-tab.py _ab _evidence'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-x11-no-cdp-ten-tab-evidence-${{ runner.os }}
+          path: _evidence/
+          if-no-files-found: warn
