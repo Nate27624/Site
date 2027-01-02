@@ -78,14 +78,23 @@ export function createGlassGpu(gl,image,{hidden=()=>false}={}){
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,foreground);params(gl.LINEAR);unpack(()=>gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,image));gl.activeTexture(gl.TEXTURE0);
   need(gl.getError()===gl.NO_ERROR&&!gl.isContextLost(),"exact source setup");
   const loc=Object.fromEntries(["uAlpha","uForeground","uStrip","uRect","uSize"].map(k=>[k,gl.getUniformLocation(program,k)]));need(Object.values(loc).every(Boolean),"original source shader ABI");
+  let prepared=null,preparedRow=null;
+  function prepare(c){
+   prepared=preparedRow=null;
+   if(!c){source?.dispose();source=null;last=null;return true;}
+   need(!closed&&!hidden()&&ownsGlass(c,c.revision,c.state.t,c.state.reduced),"current original click prepare");
+   source??=createGlassAlphaSource();const row=source.paint(c.state.age);prepared=c;preparedRow=row;
+   if(!row.width||last===row)return true;
+   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);need(gl.getError()===gl.NO_ERROR&&!gl.isContextLost(),"original source transfer preflight");
+   unpack(()=>gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,row.width,row.height,gl.RED,gl.UNSIGNED_BYTE,row.bytes));need(gl.getError()===gl.NO_ERROR&&!gl.isContextLost(),"bounded typed source transfer");last=row;uploads++;bytes+=row.bytes.length;maxBytes=Math.max(maxBytes,row.bytes.length);return true;
+  }
   function sample(c,p,w,h){
-   need(!closed&&!hidden()&&ownsGlass(c,c.revision,c.state.t,c.state.reduced)&&p?.length===4&&p.every(Number.isFinite)&&p[0]>0&&p[1]>0,"current original click source");
-   source??=createGlassAlphaSource();const row=source.paint(c.state.age);if(!row.width)return;
+   need(!closed&&!hidden()&&prepared===c&&preparedRow&&ownsGlass(c,c.revision,c.state.t,c.state.reduced)&&p?.length===4&&p.every(Number.isFinite)&&p[0]>0&&p[1]>0,"current prepared original click source");
+   const row=preparedRow;if(!row.width)return;
    const [x,y,bw,bh]=GLASS_BOX,rect=[p[2]+x*p[0],p[3]+y*p[1],bw*p[0],bh*p[1]];
    gl.useProgram(program);gl.bindVertexArray(vao);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);
-   if(last!==row){need(gl.getError()===gl.NO_ERROR&&!gl.isContextLost(),"original source transfer preflight");unpack(()=>gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,row.width,row.height,gl.RED,gl.UNSIGNED_BYTE,row.bytes));need(gl.getError()===gl.NO_ERROR&&!gl.isContextLost(),"bounded typed source transfer");last=row;uploads++;bytes+=row.bytes.length;maxBytes=Math.max(maxBytes,row.bytes.length);}
    gl.uniform1i(loc.uAlpha,0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,foreground);gl.uniform1i(loc.uForeground,1);gl.uniform2i(loc.uStrip,row.origin,row.width);gl.uniform4f(loc.uRect,...rect);gl.uniform2f(loc.uSize,w,h);gl.drawArrays(gl.TRIANGLES,0,6);gl.activeTexture(gl.TEXTURE0);need(!gl.isContextLost(),"ordered source draw");samples++;
   }
-  return F({sample,park(){source?.dispose();source=null;last=null;},dispose,snapshot:()=>F({uploads,bytes,maxBytes,samples,allocatedPixels:closed?0:426*299+96*176,immutableUploads:1,immutableRgbaBytes:426*299*4,alphaAllocatedBytes:96*176,closed})});
+  return F({prepare,sample,park(){source?.dispose();source=null;last=prepared=preparedRow=null;},dispose,snapshot:()=>F({uploads,bytes,maxBytes,samples,allocatedPixels:closed?0:426*299+96*176,immutableUploads:1,immutableRgbaBytes:426*299*4,alphaAllocatedBytes:96*176,closed})});
  }catch(e){dispose();throw e;}
 }
