@@ -1,0 +1,47 @@
+name: Same-frame outer island bounded flow footprint calibration
+on:
+  push:
+    branches: [performance/g8-outer-isles-source-jan2]
+    paths: [.github/workflows/g8-outer-isles-footprint-calibration.yml, tools/stage-g8-outer-isles-footprint.py, tools/calibrate-g8-outer-isles-footprint.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  calibration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 60a77cee1c847e51ab5928d48e7802d53a93a797
+          path: patch
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          (cd patch && npm ci --ignore-scripts)
+          python -m pip install -r patch/requirements-dev.txt
+          python -m playwright install chromium
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18448413294/zip" -o parent.zip
+          python -c "import pathlib,hashlib,zipfile; p=pathlib.Path('parent.zip'); assert hashlib.sha256(p.read_bytes()).hexdigest()=='b3a5f0b87dc2920115fd9b0c3c19ff25468836c1c223ac5c340ee3409862bcc1'; zipfile.ZipFile(p).extractall('_ab')"
+          (
+            cd patch
+            COMMIT=$(git rev-parse HEAD);TREE=$(git rev-parse HEAD^{tree})
+            python ../harness/tools/stage-g8-outer-isles-footprint.py
+            node_modules/.bin/esbuild labs/world/.g7-coalesce-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__="\"$COMMIT\"" --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile="../_ab/patch/test/g7-coalesce.js"
+          )
+          python -u harness/tools/calibrate-g8-outer-isles-footprint.py _ab _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: outer-isles-footprint-calibration
+          path: _evidence/
