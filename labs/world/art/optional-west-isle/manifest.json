@@ -80,5 +80,13 @@
       17,
       125
     ]
+  },
+  "clean": {
+    "sha256": "4a9e24d7e288032d15fedd862ce4dba73942bb1423e04a39fbedb8748f824129",
+    "bytes": 12450,
+    "decodedSha256": "11dc8caa0a673561941e18965d8496107807fbbfd8c46f19db03c9b6c253f256",
+    "changed": 28702,
+    "nonzeroAlpha": 5683,
+    "eastSHA256": "a6fcd6e14db88d61fe8495ccdea796574a848b1f3639414051b8680c2bbeddb3"
   }
 }

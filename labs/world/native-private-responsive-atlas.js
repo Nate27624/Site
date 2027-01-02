@@ -2,6 +2,7 @@ import {isIvyMap} from "./native-workshop-ivy.js";
 import {isCabinetDrawerMap} from "./native-cabinet-drawers.js";
 import {reverseRuntimeGearMap} from "./native-original-lab-gear.js";
 import {reverseSakuraMap} from "./native-sakura-isle-room.js";
+import {reverseOuterMap} from "./native-original-west-isle.js";
 // Private atlas-generation transaction owner. Its public surface exposes only
 // frozen measurement plans and opaque prepared tokens, never GL or bitmaps.
 // No entry or DOM adapter is wired by this module.
@@ -24,10 +25,10 @@ function exactMeasurement(m){
 // The backend supplies the exact preflight-verified dense atlas, original
 // frozen map and synchronous borrowed boot plan. Internal callbacks are
 // owner-scoped; write cannot be called from the returned publicPort.
-export function createPrivateResponsiveAtlasOwner({map,atlas,initialMeasurement,initialPlan,manifestBytes,fetchBytes,hidden,write,guard,maxCommands,privateRackVariant=false,privateStudyBooksVariant=false,privateWorkshopVariant=false,privateStarBeam=false,privateTableLightVariant=false,privateStudyVaultVariant=false,privateStarProjector=false,privateCabinetDrawers=false,privateIvy=false,privateGearVariant=false,privateStarDial=false,privateSakura=false}){
+export function createPrivateResponsiveAtlasOwner({map,atlas,initialMeasurement,initialPlan,manifestBytes,fetchBytes,hidden,write,guard,maxCommands,privateRackVariant=false,privateStudyBooksVariant=false,privateWorkshopVariant=false,privateStarBeam=false,privateTableLightVariant=false,privateStudyVaultVariant=false,privateStarProjector=false,privateCabinetDrawers=false,privateIvy=false,privateGearVariant=false,privateStarDial=false,privateSakura=false,privateWestIsle=false}){
  need(Object.isFrozen(map)&&atlas.locations.size===55&&atlas.pages.length===2&&atlas.pixels===17777160&&atlas.sourcePixels===16697299&&typeof fetchBytes==="function"&&typeof hidden==="function"&&typeof write==="function"&&typeof guard==="function","exact combined53 source/atlas");
  need(manifestBytes instanceof Uint8Array&&manifestBytes.length>0,"pinned manifest bytes missing");
- const sakuraPredecessor=privateSakura?reverseSakuraMap(map):map;const dialPredecessor=privateStarDial?reverseStarDialMap(sakuraPredecessor):sakuraPredecessor;need(!privateStarDial||privateStudyVaultVariant,"exact original dial predecessor");
+ const outerPredecessor=privateWestIsle?reverseOuterMap(map):map;need(!privateWestIsle||privateSakura&&privateIvy,"exact original west source");const sakuraPredecessor=privateSakura?reverseSakuraMap(outerPredecessor):outerPredecessor;const dialPredecessor=privateStarDial?reverseStarDialMap(sakuraPredecessor):sakuraPredecessor;need(!privateStarDial||privateStudyVaultVariant,"exact original dial predecessor");
  need(!privateStarProjector||privateStarBeam&&privateStudyVaultVariant&&map.starProjectorMotion?.cleanPlateSha256==="ca844363f5dfe1be20cffaa954d8cc2b76eec086cd3857675b16f020048c6873","exact final overlapping projector composition");
  need(!privateIvy||privateCabinetDrawers&&privateGearVariant&&isIvyMap(map),"exact original ivy source");
  need(!privateCabinetDrawers||privateStarProjector&&privateStudyVaultVariant&&privateStarBeam&&privateTableLightVariant&&isCabinetDrawerMap(map),"exact original cabinet source");
@@ -64,7 +65,7 @@ export function createPrivateResponsiveAtlasOwner({map,atlas,initialMeasurement,
   token.promise=(async()=>{
    let stage=null;
    try{
-    gate();const acquire=await createVerifiedPlateAcquirer({manifestBytes:manifest,fetchBytes,privateRackVariant,privateStudyBooksVariant,privateWorkshopVariant,privateStarBeam,privateTableLightVariant,privateStudyVaultVariant,privateStarProjector,privateGearVariant,privateStarDial,privateSakura,hidden:()=>hidden()||closed||invalid||controller.signal.aborted});
+    gate();const acquire=await createVerifiedPlateAcquirer({manifestBytes:manifest,fetchBytes,privateRackVariant,privateStudyBooksVariant,privateWorkshopVariant,privateStarBeam,privateTableLightVariant,privateStudyVaultVariant,privateStarProjector,privateGearVariant,privateStarDial,privateSakura,privateWestIsle,hidden:()=>hidden()||closed||invalid||controller.signal.aborted});
     gate();stage=await prepareStaticPlateGeneration(next,{acquire,gate,signal:controller.signal});gate();
     validatePreparedStaticPlateGeneration(stage,next);const opaque=F({});stageOwner={opaque,plan,stage,controller,signal,cancel};stage=null;return opaque;
    }finally{stage?.dispose();if(stageOwner?.controller!==controller)signal?.removeEventListener("abort",cancel);if(inFlight===token)inFlight=null;}
