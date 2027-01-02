@@ -1,0 +1,43 @@
+name: G8 seating candidate existing media regression (exact staged bytes)
+on:
+  push:
+    branches: [performance/g8-keyboard-original-seats-jan2]
+    paths: ['.github/workflows/g8-keyboard-original-seats-media-retest.yml','tools/qualify-g8-keyboard-original-seats-media.py']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  actual:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Retrieve same exact staged software correctness bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18452820996/zip" -o exact.zip
+          python -c "import hashlib,pathlib,zipfile; p=pathlib.Path('exact.zip'); assert hashlib.sha256(p.read_bytes()).hexdigest()=='3002fb0c77a270385b5577e94b1359688202b1c23a683d44b390b7e101859dca'; zipfile.ZipFile(p).extractall('_ab')"
+      - name: Actual browser
+        shell: bash
+        run: |
+          python -m pip install -r requirements-dev.txt
+          if [[ "${{ runner.os }}" == Linux ]]; then python -m playwright install --with-deps chromium; else python -m playwright install chromium; fi
+      - name: Original TV Wii actual normal and reduced gestures; resize and genuine loss
+        run: python -u tools/qualify-g8-keyboard-original-seats-media.py _ab _media
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-keyboard-original-seats-media-retest-${{ matrix.os }}
+          path: _media/

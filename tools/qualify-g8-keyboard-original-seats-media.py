@@ -25,10 +25,12 @@ def ready(p):
  gpu=q.get("gpuElapsed");opt=p.evaluate("new URLSearchParams(location.search).get(\"gpuPasses\")===\"1\"");need(gpu and gpu.get("schema")==("realm-native-gpu-elapsed-v2" if opt else "realm-native-gpu-elapsed-v1"),"Exact GPU timing opt-in schema mismatch: "+str(gpu))
  return q
 def tab(p,label):
- for _ in range(14):
-  if p.evaluate("document.activeElement?.getAttribute('aria-label')")==label:return
-  p.keyboard.press("Tab")
- raise AssertionError("Actual Tab did not reach "+label)
+ observed=[]
+ for _ in range(32):
+  active=p.evaluate("document.activeElement?.getAttribute('aria-label')")
+  if active==label:return
+  observed.append(active);p.keyboard.press("Tab")
+ raise AssertionError("Actual Tab did not reach "+label+": "+str(observed))
 def key(p,label):
  tab(p,label);p.keyboard.press("Enter")
 def act(p,n):
