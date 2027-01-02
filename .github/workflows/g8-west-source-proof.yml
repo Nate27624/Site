@@ -1,0 +1,29 @@
+name: Exact west-only selected base source proof
+on:
+  push:
+    branches: [performance/g8-west-isle-composed-jan2]
+    paths: [.github/workflows/g8-west-source-proof.yml, tools/build-west-isle-variant.py, labs/world/art/optional-west-isle/manifest.json]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18448439417/zip" -o parent.zip
+          python -c "import pathlib,hashlib,zipfile; p=pathlib.Path('parent.zip'); assert hashlib.sha256(p.read_bytes()).hexdigest()=='ab8fdb409469009a069ca3702050cab2391dd376d93b0773d6d29addcd8c2c51'; z=zipfile.ZipFile(p); assert 'patch/test/base-0.webp' in z.namelist(); assert z.read('patch/test/base-0.webp')==pathlib.Path('labs/world/art/frozen-c75/base-0.webp').read_bytes()"
+          python tools/build-west-isle-variant.py . _west
+      - uses: actions/upload-artifact@v4
+        with:
+          name: west-only-selected-plate
+          path: _west/

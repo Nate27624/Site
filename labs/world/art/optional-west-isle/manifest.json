@@ -1,0 +1,84 @@
+{
+  "schema": "original-west-isle-v1",
+  "sourceCommit": "465a3e0416a4e32a55339a77a1b290f27d6ffcc1",
+  "sourceBundle": "0401ca1f30390f5bb2726618bea477d0721f99324eb4b4c9ee97f50a15864c4d",
+  "captureRun": 53256528687,
+  "repeatedCaptureJob": 164925905263,
+  "sourceArtifact": 18448717361,
+  "parent": "175653637141293cbd594b7236ef267de7fea0119053b67f222f82c6eb08aaf1",
+  "parentBytes": 30088,
+  "support": [
+    0,
+    0,
+    132,
+    239
+  ],
+  "sources": [
+    {
+      "name": "west-isle-body-source.png",
+      "bytes": 58914,
+      "sha256": "59cac7d0a474c4a2942eac4353c1f97ae2435b311e4893322cade605fbb4a87d"
+    },
+    {
+      "name": "west-isle-water-source.png",
+      "bytes": 18586,
+      "sha256": "198ea20210c497eca94ce2b65841a67e36ff229995b0ecdb2352822155260242"
+    },
+    {
+      "name": "west-isle-clean.png",
+      "bytes": 202,
+      "sha256": "7247633c8ea8e7c076ce59d02f8c10c685fcf3513d8163ebb8c266dfb5c593a5"
+    },
+    {
+      "name": "west-isle-under.png",
+      "bytes": 202,
+      "sha256": "7247633c8ea8e7c076ce59d02f8c10c685fcf3513d8163ebb8c266dfb5c593a5"
+    },
+    {
+      "name": "west-isle-parent.png",
+      "bytes": 24592,
+      "sha256": "9869a355654e79deb206b8bc1af0e56b3e7adb2fd4253848918ecaf990a9cf8c"
+    }
+  ],
+  "original": {
+    "id": "west-isle",
+    "box": [
+      0,
+      72,
+      95,
+      170
+    ],
+    "art": [
+      0,
+      80,
+      160,
+      286
+    ],
+    "phase": 0,
+    "body": [
+      12,
+      98,
+      144,
+      119
+    ],
+    "shape": "M15 147.5L19 143.5 29 144 31.5 139Q19 137 34.5 123.5Q42 122.5 45 134.5L53 135.5 48 129.5Q50.5 121.5 59.5 125Q55.5 111 73.5 102Q84.5 100.5 96 121L87.5 129 80 129.5 80.5 135.5 92 137.5 106.5 129.5 107.5 122.5Q93 120.5 111 109.5L119.5 117.5 113.5 122 113 131Q125.5 117 141 135.5L129.5 142.5 129.5 150.5 151.5 151 146 170 137.5 182 132 179 122 194.5 116 192.5 105 213.5 90.5 199.5 79.5 195 79 158.5 60.5 159.5 60 193.5 51 192.5 40.5 178.5 33 179.5 27.5 168.5 19.5 164.5Z",
+    "water": [
+      60,
+      157,
+      19,
+      197
+    ],
+    "bodyGrid": [
+      23,
+      35,
+      290,
+      240
+    ],
+    "flowGrid": [
+      33,
+      43,
+      17,
+      125
+    ]
+  }
+}
