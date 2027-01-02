@@ -1,0 +1,137 @@
+name: Exact G7 HTTP-coded sky and minimal startup screen
+on:
+  push:
+    branches: [performance/g7-sidecar-startup-fix-jan1]
+    paths:
+      - tools/qualify-g7-http-sidecar.py
+      - .github/workflows/g7-http-startup.yml
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 9ce96dcdcde5836d88d95d021e5dc19822e32a3a
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact G6 assets plus only three authorized source changes
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 9ce96dcdcde5836d88d95d021e5dc19822e32a3a
+          test "$(git rev-parse HEAD^{tree})" = 9c0a26e5519e74f06f6eae9714b92220907e218e
+          test "$(git rev-parse HEAD^)" = 607ee5a03b0454346e5adce69d3cf59b968f63d5
+          diff -u <(printf '%s\n' labs/world/native-packed-sky-raw-source.js labs/world/native-packed-sky-regression-normal-entry.js labs/world/native-packed-sky-regression-normal.html) <(git diff --name-only HEAD^ HEAD | sort)
+          node --check labs/world/native-packed-sky-raw-source.js
+          node --check labs/world/native-packed-sky-regression-normal-entry.js
+          npm ci --ignore-scripts
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18432595595/zip" -o _old-g6.zip
+          python - <<'PY'
+          import hashlib,pathlib,zipfile,shutil
+          p=pathlib.Path('_old-g6.zip');assert hashlib.sha256(p.read_bytes()).hexdigest()=='77b854001b4d1048b5ca8e2d275597b07e1936ea8e632ce154a5c5ac89ff9b3b'
+          zipfile.ZipFile(p).extractall('_g6-input')
+          root=pathlib.Path('_g6-input');raw=(root/'stage.sha256').read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=='e98a84058533a1e46498b3e9feddead318b4e1defe6b40936c4ce77cd595857d'
+          rows={s.split('  ',1)[1]:s.split('  ',1)[0] for s in raw.decode().splitlines()}
+          assert len(rows)==100 and rows=={f.relative_to(root).as_posix():hashlib.sha256(f.read_bytes()).hexdigest() for f in (root/'stage').rglob('*') if f.is_file()}
+          shutil.copytree(root/'stage',pathlib.Path('_g7-normal/stage'))
+          shutil.copyfile('labs/world/native-packed-sky-regression-normal.html','_g7-normal/stage/test/native-packed-sky-regression-normal.html')
+          PY
+          node_modules/.bin/esbuild labs/world/native-packed-sky-regression-normal-entry.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__='"9ce96dcdcde5836d88d95d021e5dc19822e32a3a"' --define:__G6_BUILD_TREE__='"9c0a26e5519e74f06f6eae9714b92220907e218e"' --metafile=_g7-normal/esbuild-meta.json --outfile=_g7-normal/stage/test/native-packed-sky-regression-normal-entry.js
+          python - <<'PY'
+          import hashlib,json,pathlib,subprocess
+          P=pathlib.Path;root=P('_g7-normal');old={s.split('  ',1)[1]:s.split('  ',1)[0] for s in P('_g6-input/stage.sha256').read_text().splitlines()}
+          rows={f.relative_to(root).as_posix():hashlib.sha256(f.read_bytes()).hexdigest() for f in (root/'stage').rglob('*') if f.is_file()}
+          assert set(old)==set(rows) and {k for k in rows if rows[k]!=old[k]}=={'stage/test/native-packed-sky-regression-normal-entry.js','stage/test/native-packed-sky-regression-normal.html'}
+          graph=sorted(json.loads((root/'esbuild-meta.json').read_text())['inputs'])
+          for k in graph:
+              p=P(k);assert p.is_file() and not p.is_symlink()
+              b=p.read_bytes();sha=hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest();assert subprocess.check_output(['git','rev-parse','HEAD:'+k],text=True).strip()==sha
+          src=P('labs/world/native-packed-sky-regression-normal-entry.js').read_text()
+          assert src.count('qp.get(')==1 and 'qp.get("profile")' in src and 'failIfMajorPerformanceCaveat:true' in src and 'softwareCorrectness' not in src
+          assert 'bootStatus.hidden=true' in src and 'Internal only' not in P('labs/world/native-packed-sky-regression-normal.html').read_text()
+          manifest=''.join(f'{h}  {k}\n' for k,h in sorted(rows.items(),key=lambda x:tuple(x[0].split('/')))).encode();(root/'stage.sha256').write_bytes(manifest)
+          prov={'sourceCommit':'9ce96dcdcde5836d88d95d021e5dc19822e32a3a','sourceTree':'9c0a26e5519e74f06f6eae9714b92220907e218e','parent':'607ee5a03b0454346e5adce69d3cf59b968f63d5','stagePaths':100,'stageSHA256':hashlib.sha256(manifest).hexdigest(),'stageBytes':sum(f.stat().st_size for f in (root/'stage').rglob('*') if f.is_file()),'bundleSHA256':rows['stage/test/native-packed-sky-regression-normal-entry.js'],'bundleBytes':(root/'stage/test/native-packed-sky-regression-normal-entry.js').stat().st_size,'normalHardwareOnly':True,'physicalDeviceVerified':False,'fullWorld':False,'onlyEntryFlag':'profile=1','graphInputs':graph,'verifiedOriginalAssetArtifact':18432595595,'unchangedStagePaths':98}
+          (root/'provenance.json').write_text(json.dumps(prov,indent=2)+'\n');print(json.dumps({k:v for k,v in prov.items() if k!='graphInputs'},indent=2))
+          # Exactly one isolated loopback software identity substitution.
+          start=src.index('function identity(){');end=src.index('function terminal(e)',start)
+          prior=src[start:end]
+          software='''function identity(){
+            if(!["127.0.0.1","localhost"].includes(location.hostname)||qp.get("softwareCorrectness")!=="1")throw Error("Loopback correctness only");
+            const gl=canvas.getContext("webgl2",{alpha:false,antialias:false,depth:false,stencil:true,preserveDrawingBuffer:false,failIfMajorPerformanceCaveat:false});
+            if(!gl||gl.isContextLost())throw Error("Actual software WebGL2 unavailable");
+            const ext=gl.getExtension("WEBGL_debug_renderer_info"),renderer=ext&&String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)),vendor=ext&&String(gl.getParameter(ext.UNMASKED_VENDOR_WEBGL));
+            if(!renderer||!/swiftshader/i.test(renderer))throw Error("Explicit software witness only");
+            witness={physicalCandidate:false,correctnessOnly:true,renderer,vendor,reason:null};return {ok:true,gl,renderer};
+          }
+          '''
+          fixture=src.replace(prior,software);assert fixture.replace(software,prior)==src
+          P('labs/world/.g7-http-actual.js').write_text(fixture)
+          P('_g7-diagnostic').mkdir()
+          html=P('labs/world/native-packed-sky-regression-normal.html').read_text();P('_g7-diagnostic/g7-http-actual.html').write_text(html.replace('native-packed-sky-regression-normal-entry.js','g7-http-actual.js'))
+          PY
+          node_modules/.bin/esbuild labs/world/.g7-http-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__='"9ce96dcdcde5836d88d95d021e5dc19822e32a3a"' --define:__G6_BUILD_TREE__='"9c0a26e5519e74f06f6eae9714b92220907e218e"' --outfile=_g7-diagnostic/g7-http-actual.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: g7-exact-normal-package
+          path: _g7-normal/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: g7-loopback-only-browser-fixture
+          path: _g7-diagnostic/
+          if-no-files-found: error
+  actual:
+    needs: package
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: g7-exact-normal-package
+          path: _g7-normal/
+      - uses: actions/download-artifact@v4
+        with:
+          name: g7-loopback-only-browser-fixture
+          path: _g7-diagnostic/
+      - name: Actual G6 failure, encoded plus identity G7 startup, corruption guards
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18429914711/zip" -o _base.zip
+          python - <<'PY'
+          import hashlib,pathlib,zipfile,shutil
+          P=pathlib.Path;p=P('_base.zip');assert hashlib.sha256(p.read_bytes()).hexdigest()=='d84871644c285cc50efb77fb3f2e38d70f7592eb1a653102b3bfcffc78df156c'
+          zipfile.ZipFile(p).extractall('_g6-actual')
+          P('_g7-actual').mkdir();shutil.copytree('_g6-actual/world','_g7-actual/base')
+          root=P('_g7-normal');rows={s.split('  ',1)[1]:s.split('  ',1)[0] for s in (root/'stage.sha256').read_text().splitlines()}
+          assert len(rows)==100 and rows=={f.relative_to(root).as_posix():hashlib.sha256(f.read_bytes()).hexdigest() for f in (root/'stage').rglob('*') if f.is_file()}
+          shutil.copytree(root/'stage','_g7-actual/new')
+          for p in P('_g7-diagnostic').iterdir():shutil.copyfile(p,P('_g7-actual/new/test')/p.name)
+          PY
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g7-http-sidecar.py _g7-actual _g7-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g7-actual-http-startup-evidence
+          path: _g7-evidence/
+          if-no-files-found: warn
