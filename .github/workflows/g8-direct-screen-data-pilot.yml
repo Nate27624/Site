@@ -1,0 +1,66 @@
+name: Original monitor and CRT direct CPU data pilot
+on:
+  push:
+    branches: [performance/g8-full70-direct-screen-data-pilot-jan2]
+    paths: [.github/workflows/g8-direct-screen-data-pilot.yml, labs/world/direct-screen-data-proof.js, tools/qualify-g8-direct-screen-data-pilot.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: pinned source and exact authored assets
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin 4a367796e1068f6583742a725f5238a834fa59d4
+          test "$(git rev-parse 4a367796e1068f6583742a725f5238a834fa59d4^{tree})" = 02210628c12e9d179901b4cc37931862569bf672
+          mkdir _stage
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18447096372/zip" -o exact70.zip
+          python - <<'PY'
+          import pathlib,hashlib,zipfile
+          P=pathlib.Path;p=P("exact70.zip");assert hashlib.sha256(p.read_bytes()).hexdigest()=="23000533358c8f76558f576b76605410041ef5557900b8cfbe1ad0a1f556ad3f"
+          with zipfile.ZipFile(p) as z:
+            names={"desk-monitors.webp":"37bb7fcfc6e94d6186592321972b5a2440eab5ae8fb34829a6590c00b2ecea82","mountain-screen-hit.bin":"350d2fc3e62abbdb292c11fa39dc819d08dcd2150b909f71b362521e90ee8f23","lounge-wii-console-hit.bin":"778f9d3160471c89a342d0a71273206d03e2fa6c2c2fba35be98fe30f3927af6","media-console-hit.bin":"fbe2d0bd2305cad065eedc9f6cbfb2b4d35ed1ec48d814b5b4b3f41d592ce7e2"}
+            for n,h in names.items():
+              r=z.read("patch/test/"+n);assert hashlib.sha256(r).hexdigest()==h;P("_stage",n).write_bytes(r)
+          P("_stage/world.json").write_bytes(P("labs/world/art/frozen-c75/world.json").read_bytes())
+          PY
+          npm ci --ignore-scripts
+          node_modules/.bin/esbuild labs/world/direct-screen-data-proof.js --bundle --format=esm --platform=browser --target=es2022 --outfile=_stage/screen-proof.js
+          printf '%s' '<!doctype html><script type="module" src="screen-proof.js"></script>' > _stage/screen-proof.html
+      - uses: actions/upload-artifact@v4
+        with: {name: g8-direct-screen-data-pilot, path: _stage/, if-no-files-found: error}
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/download-artifact@v4
+        with: {name: g8-direct-screen-data-pilot, path: _stage/}
+      - shell: bash
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g8-direct-screen-data-pilot.py _stage _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "direct-screen-pilot-${{ runner.os }}", path: _evidence/, if-no-files-found: warn}
