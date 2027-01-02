@@ -1,0 +1,44 @@
+name: G8 exact original workshop copper flywheel capture
+on:
+  push:
+    branches: [performance/g8-lab-gear-capture-jan2]
+    paths: [.github/workflows/g8-lab-gear-capture.yml, tools/capture-lab-gear.py, tools/capture-lab-gear-tail.inc, tools/probe-original-lab-gear.py]
+permissions: {contents: read, actions: read}
+jobs:
+  capture:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 465a3e0416a4e32a55339a77a1b290f27d6ffcc1, path: reference, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Pinned original and diagnostic-only capture plus composed table
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C reference rev-parse HEAD)" = 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          test "$(git -C reference rev-parse HEAD:src/rooms/workshop/workshop.js)" = 8129c5ca7bff6a0fc8750844b2cd2205aa58efff
+          python -m pip install -r requirements-dev.txt
+          (cd reference && npm ci --ignore-scripts && python tools/build_site.py --output ../reference-site)
+          python tools/probe-original-lab-gear.py reference
+          test "$(git -C reference diff --name-only)" = src/rooms/workshop/workshop.js
+          (cd reference && python tools/build_site.py --output ../probe-site)
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18444099245/zip" -o composed.zip
+          python - <<'PY'
+          import hashlib,pathlib,zipfile
+          p=pathlib.Path("composed.zip")
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=="fba253f650613db8ac3fc87753a29fef0fad27faa9d539bf491d1b646be5e5c0"
+          zipfile.ZipFile(p).extractall("_combined")
+          PY
+          python -u tools/capture-lab-gear.py tools/world_bake.py reference-site labs/world/art reference _evidence probe-site _combined/patch/test/study-workshop-variant
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: g8-lab-gear-original-capture, path: _evidence/, if-no-files-found: warn}
