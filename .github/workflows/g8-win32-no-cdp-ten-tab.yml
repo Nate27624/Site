@@ -1,0 +1,41 @@
+name: G8 actual Windows desktop ten-tab lifecycle without browser debugger
+on:
+  push:
+    branches: [performance/g8-win32-no-cdp-ten-tab-jan2]
+    paths: [.github/workflows/g8-win32-no-cdp-ten-tab.yml, tools/qualify-g8-win32-no-cdp-ten-tab.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  actual:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pin exact full61 geometry artifact and native Windows browser
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          curl.exe --fail --silent --show-error --location -H "Authorization: Bearer $env:GH_TOKEN" "$env:GITHUB_API_URL/repos/$env:GITHUB_REPOSITORY/actions/artifacts/18442981722/zip" -o integrated.zip
+          if ($LASTEXITCODE -ne 0) { throw 'artifact download failed' }
+          python -c "import hashlib,pathlib,zipfile; p=pathlib.Path('integrated.zip'); assert hashlib.sha256(p.read_bytes()).hexdigest()=='d2c3cf14ae06e7c2e2e41206c4d9fb133e8f5f7700c9bd139bfa135e43ffec70'; zipfile.ZipFile(p).extractall('_ab')"
+          if ($LASTEXITCODE -ne 0) { throw 'Pin or unzip failed' }
+          python -m pip install -r requirements-dev.txt pyautogui==0.9.54 pyperclip==1.9.0
+          if ($LASTEXITCODE -ne 0) { throw 'Dependencies failed' }
+          python -m playwright install chromium
+          if ($LASTEXITCODE -ne 0) { throw 'Browser install failed' }
+          python -u tools/qualify-g8-win32-no-cdp-ten-tab.py _ab _evidence
+          if ($LASTEXITCODE -ne 0) { throw 'Native Windows lifecycle qualification failed' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-win32-no-cdp-ten-tab-evidence
+          path: _evidence/
+          if-no-files-found: warn
