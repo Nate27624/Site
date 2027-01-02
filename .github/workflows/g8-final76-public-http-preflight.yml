@@ -1,0 +1,33 @@
+name: G8 final76 read-only public byte preservation preflight
+on:
+  push:
+    branches: [performance/g8-final76-public-preservation-http-preflight-jan2]
+    paths: [.github/workflows/g8-final76-public-http-preflight.yml, tools/g8-final76-public-http-preflight.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          ref: 2a6b2e0164b7a64fc4537d3c0b0ad4814ffc6d67
+          path: frozen
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = 20574e4c38d2235a23eef6349f9a5524e5b3b13f
+          test "$(git ls-remote origin refs/heads/pages/frozen-20270102-2344 | cut -f1)" = 2a6b2e0164b7a64fc4537d3c0b0ad4814ffc6d67
+          test "$(git -C frozen rev-parse HEAD:PUBLIC.sha256)" = 99f6033bc8ce4dba7c31aa5b54d5f99494d3b704
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18450472024/zip" -o candidate.zip
+          python -u tools/g8-final76-public-http-preflight.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: g8-final76-public-preservation-evidence, path: _evidence/, if-no-files-found: warn}
