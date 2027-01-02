@@ -85,8 +85,8 @@ def main(root,out):
      c,p=open_arm(b,arm,v,dpr,proof=True)
      try:
       idle=receipt(p);assert idle["revision"]==30,(arm,idle["revision"])
-      accepted_before=prof(p)["authority"]["ingressAccepted"];p.mouse.click(*world(p,(473,34)))
-      accepted_after=prof(p)["authority"]["ingressAccepted"]
+      accepted_before=prof(p)["actions"]["queuedInput"];p.mouse.click(*world(p,(473,34)))
+      accepted_after=prof(p)["actions"]["queuedInput"]
       assert accepted_after>=accepted_before+3,(arm,prof(p)["authority"],prof(p)["actions"],world(p,(473,34)))
       active=[step(p) for _ in range(8)]
       if arm=="patch":
