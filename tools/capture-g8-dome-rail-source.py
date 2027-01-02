@@ -24,24 +24,30 @@ with sync_playwright() as pw:
  b=pw.chromium.launch(channel="chrome")
  p=b.new_page(viewport={"width":1400,"height":862},device_scale_factor=1.5)
  p.add_init_script("""const raf=requestAnimationFrame;window.requestAnimationFrame=f=>raf(t=>{if(!window.stopFrames)f(t)});""")
- p.goto(f"http://127.0.0.1:{server.server_port}/?{QUERY}");p.wait_for_function(READY,timeout=120000);p.wait_for_timeout(1800)
+ p.goto(f"http://127.0.0.1:{server.server_port}/?{QUERY}");p.wait_for_function(READY,timeout=120000);p.wait_for_function("document.querySelector('#layered-blossom-tree').dataset.swayReady==='true'");p.wait_for_timeout(1500)
  p.evaluate("""window.stopFrames=true;document.getAnimations().forEach(a=>{a.pause();if(a.animationName==='realm-water-fall')a.currentTime=0})""")
+ p.evaluate("""()=>{document.querySelector('#kitchen-sprites canvas[data-motion=clock-face]').style.opacity='0';document.querySelectorAll('[data-kitchen-part^=cherry-stool-],[data-kitchen-part^=hanging-pan-],[data-kitchen-part=refrigerator-door]').forEach(c=>c.style.opacity='0')}""")
  source=p.evaluate("""()=>{const s=document.querySelector('#layered-stage'),q=s.getBoundingClientRect();return ['layered-dome-lights','layered-observatory-rail'].map(id=>{const e=document.querySelector('#'+id),r=e.getBoundingClientRect(),c=getComputedStyle(e);return {id,tag:e.tagName,stage:[q.x,q.y,q.width,q.height],box:[r.x-q.x,r.y-q.y,r.width,r.height],absolute:[r.x,r.y,r.width,r.height],size:[e.width,e.height],z:+c.zIndex,hidden:e.hidden,display:c.display,visibility:c.visibility,opacity:c.opacity,animation:c.animation,animations:e.getAnimations().map(a=>({name:a.animationName,keyframes:a.effect.getKeyframes(),timing:a.effect.getTiming(),time:a.currentTime})),source:typeof e.toDataURL==='function'?e.toDataURL('image/png').split(',')[1]:null,children:[...e.children].map(x=>({tag:x.tagName,style:x.getAttribute('style')}))};});}""")
  for val in source:
   data=val.pop("source");assert not val["hidden"] and val["visibility"]=="visible",val
   if data:(out/(val["id"]+"-source.png")).write_bytes(base64.b64decode(data))
  print("ORIGINAL_DOME_STYLE",json.dumps(source),flush=True)
- p.evaluate("""rows=>{const s=document.querySelector('#layered-stage'),groups=new Map(rows.map(x=>[x.id,x]));for(const e of document.querySelectorAll('body *'))if(!e.contains(s)&&!s.contains(e))e.style.setProperty('display','none','important');document.querySelector('#daily-deep-dive')?.remove();for(const e of s.children){const r=groups.get(e.id);e.dataset.capture=r?'yes':'no';e.dataset.position=r?String(r.z*1000+r.order):'0';}}""",rows)
+ p.evaluate("""rows=>{const s=document.querySelector('#layered-stage'),groups=new Map(rows.map(x=>[x.id,x]));for(const e of document.querySelectorAll('body *'))if(!e.contains(s)&&!s.contains(e))e.style.setProperty('display','none','important');document.querySelector('#daily-deep-dive')?.remove();for(const e of s.children){const r=groups.get(e.id);e.dataset.capture=r?'yes':'no';e.dataset.band=r?.capture??'none';e.dataset.position=r?String(r.z*1000+r.order):'0';}}""",rows)
  p.add_style_tag(content="html,body,body *:has(#layered-stage),#layered-stage{background:transparent!important}")
  p.add_style_tag(content='#layered-stage > :not([data-capture="yes"]){opacity:0!important}')
+ def groupComposite():
+  outIm=Image.new("RGBA",(2100,1293))
+  for name in ("base-1","base-2","base-3"):
+   style=p.add_style_tag(content=f'#layered-stage > :not([data-band="{name}"]){{opacity:0!important}}');p.wait_for_timeout(120);im=png(p);style.evaluate("e=>e.remove()");outIm=Image.alpha_composite(outIm,im)
+  return outIm
  def settime(ms):
   return p.evaluate("""ms=>{const e=document.querySelector('#layered-dome-lights'),a=e.getAnimations().find(x=>x.animationName==='realm-dome-twinkle');if(a){a.currentTime=ms;a.pause();}return {opacity:getComputedStyle(e).opacity,animation:a?.animationName??null,time:a?.currentTime??null,size:[e.width,e.height]};}""",ms)
  rect=(61,22,2058,1262);report={"registration":source,"canonicalSha256":sha(plate.read_bytes()),"captureRows":rows,"regions":{}}
  for val in source:
   id=val["id"];x,y,w,h=val["absolute"];region=(max(rect[0],math.floor(x*1.5)-3),max(rect[1],math.floor(y*1.5)-3),min(rect[2],math.ceil((x+w)*1.5)+3),min(rect[3],math.ceil((y+h)*1.5)+3));local=(region[0]-rect[0],region[1]-rect[1],region[2]-rect[0],region[3]-rect[1]);ref=canonical.crop(local)
   position=next(q["z"]*1000+q["order"] for q in rows if q["id"]==id)
-  settime(0);p.wait_for_timeout(80);before=png(p).crop(region)
-  hide=p.add_style_tag(content=f"#{id}{{opacity:0!important}}");p.wait_for_timeout(80);clean=png(p).crop(region);hide.evaluate("e=>e.remove()")
+  settime(0);p.wait_for_timeout(80);before=groupComposite().crop(region)
+  hide=p.add_style_tag(content=f"#{id}{{opacity:0!important}}");p.wait_for_timeout(80);clean=groupComposite().crop(region);hide.evaluate("e=>e.remove()")
   solo=p.add_style_tag(content=f"#layered-stage > :not(#{id}){{opacity:0!important}}");p.wait_for_timeout(80);only=png(p).crop(region);solo.evaluate("e=>e.remove()")
   def group(before):
    ids=[q["id"] for q in rows if (q["z"]*1000+q["order"]<position if before else q["z"]*1000+q["order"]>position) and q["id"]]
@@ -50,8 +56,8 @@ with sync_playwright() as pw:
   lower=group(True);upper=group(False)
   samples=[]
   for ms in (0,500,1000,2000,3000,4000,6000,8000):
-   state=settime(ms);p.wait_for_timeout(50);im=png(p).crop(region);im.save(out/(f"{id}-at-{ms}.png"));samples.append({**state,"ms":ms,"changed":diff(before,im),"deltaFromCanonical":diff(ref,im)})
+   state=settime(ms);p.wait_for_timeout(50);im=groupComposite().crop(region);im.save(out/(f"{id}-at-{ms}.png"));samples.append({**state,"ms":ms,"changed":diff(before,im),"deltaFromCanonical":diff(ref,im)})
   for name,im in [("canonical",ref),("before",before),("clean",clean),("source-only",only),("lower",lower),("upper",upper)]:im.save(out/(id+"-"+name+".png"))
   report["regions"][id]={"plateRect":local,"absoluteRect":region,"contribution":diff(before,clean),"canonicalBeforeDelta":diff(ref,before),"lowerOverlapPixels":overlap(only,lower),"upperOverlapPixels":overlap(only,upper),"sourceSupport":box(only),"samples":samples}
- (out/"report.json").write_text(json.dumps(report,indent=2));print("DOME_SOURCE",json.dumps(report),flush=True);b.close()
+ (out/"report.json").write_text(json.dumps(report,indent=2));print("DOME_SOURCE",json.dumps(report).replace("Infinity","null"),flush=True);b.close()
 server.shutdown();server.server_close()
