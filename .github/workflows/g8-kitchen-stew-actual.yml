@@ -1,0 +1,79 @@
+name: Actual G8 original stew integrated source qualification
+on:
+  push:
+    branches: [performance/g8-kitchen-stew-integrate-jan2]
+    paths: [.github/workflows/g8-kitchen-stew-actual.yml, tools/stage-g8-kitchen-stew-actual.py, tools/qualify-g8-kitchen-stew-actual.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: d92e31873b20ceb77d8ffe5afb74bc9f8b52cfa9
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact selected source compose and isolated test entry
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C candidate rev-parse HEAD)" = d92e31873b20ceb77d8ffe5afb74bc9f8b52cfa9
+          test "$(git -C candidate rev-parse HEAD^{tree})" = ef0b6f0e697fd5b92265dce9297162aaebb3f79d
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18450467355/zip" -o exact.zip
+          python -c "import hashlib,pathlib,zipfile; p=pathlib.Path('exact.zip'); assert hashlib.sha256(p.read_bytes()).hexdigest()=='87a3f17d04d4c3c1ccc1fa26f00cca8e44a356b1359bae3ed54ff336da3a6abf'; zipfile.ZipFile(p).extractall('_ab')"
+          python -m pip install pillow
+          python candidate/tools/stage-g8-kitchen-stew-compose.py candidate _ab _compose
+          mkdir -p _ab/patch/test/stew-variant
+          cp _compose/base-consolidated-0.webp _ab/patch/test/stew-variant/
+          cp candidate/labs/world/art/optional-kitchen-stew/{stew-pot-raw,post}.png _ab/patch/test/stew-variant/
+          cp candidate/src/rooms/kitchen/kitchen-bistro.js _ab/patch/test/stew-variant/kitchen-bistro-original.js
+          printf '%s' '{"commit":"d92e31873b20ceb77d8ffe5afb74bc9f8b52cfa9","tree":"ef0b6f0e697fd5b92265dce9297162aaebb3f79d"}' > _ab/stew-seal.json
+          (cd candidate && npm ci --ignore-scripts)
+          python harness/tools/stage-g8-kitchen-stew-actual.py candidate
+          (cd candidate && node_modules/.bin/esbuild labs/world/.g8-stew-entry.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__='"d92e31873b20ceb77d8ffe5afb74bc9f8b52cfa9"' --define:__G6_BUILD_TREE__='"ef0b6f0e697fd5b92265dce9297162aaebb3f79d"' --outfile=../_ab/patch/test/g7-coalesce.js)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: g8-kitchen-stew-actual-stage
+          path: _ab/
+  actual:
+    needs: stage
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: g8-kitchen-stew-actual-stage
+          path: _ab/
+      - name: Actual browser
+        shell: bash
+        run: |
+          python -m pip install -r requirements-dev.txt pillow
+          if [[ "${{ runner.os }}" == Linux ]]; then python -m playwright install --with-deps chromium; else python -m playwright install chromium; fi
+      - run: python -u tools/qualify-g8-kitchen-stew-actual.py _ab _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-kitchen-stew-actual-evidence-${{ matrix.os }}
+          path: _evidence/
