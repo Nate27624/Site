@@ -16,7 +16,7 @@ export function createPrivateResponsiveViewAuthority({measure,applyBacking}){
  });
 }
 function createPrivateResponsiveViewGeneration(ports){
- const {backend,initialView,hidden,isCurrent,onStale,suspend,resume,commitLayoutAndPresent,failClosed}=ports,port=backend?.privateResponsiveAtlas;
+ const {backend,initialView,hidden,isCurrent,onStale,suspend,resume,commitLayoutAndPresent,failClosed,warmReturnTrace=null}=ports,port=backend?.privateResponsiveAtlas;
  need(port&&["planFor","needsWrites","prepare","discard","begin","retire","drain","snapshot"].every(k=>typeof port[k]==="function"),"missing private backend generation port");
  const initialKey=authority(initialView).key;const initial=port.snapshot();
  need(!initial.invalid&&!initial.closed&&(initial.activeKey===initialKey||initial.pendingKey===initialKey),"foreign private initial seed");
@@ -28,25 +28,25 @@ function createPrivateResponsiveViewGeneration(ports){
  const discard=token=>{if(token&&port.snapshot().prepared)port.discard(token);};
  function request(view){
   if(!available())return Promise.resolve(false);
-  let plan;try{plan=planFor(view);}catch(e){fatal(e);return Promise.resolve(false);}
+  let plan;try{warmReturnTrace?.mark("view-plan-start");plan=planFor(view);warmReturnTrace?.mark("view-plan-end");}catch(e){fatal(e);return Promise.resolve(false);}
   if(pending?.plan.viewKey===plan.viewKey)return pending.promise;
   cancel();
   if(!paused&&!deferred&&committed.viewKey===plan.viewKey&&port.snapshot().activeKey===plan.viewKey)return Promise.resolve(true);
   if(!paused){try{if(suspend(view)!==true){deferred=true;deferrals++;return Promise.resolve(false);}deferred=false;paused=true;}catch(e){fatal(e);return Promise.resolve(false);}}
   const token={plan,controller:new AbortController(),seq:++sequence,promise:null};pending=token;
   const gate=()=>need(available()&&pending===token&&!token.controller.signal.aborted&&isCurrent(plan),"stale view generation");
-  token.promise=tail.then(async()=>{
+  warmReturnTrace?.mark("tail-queued");token.promise=tail.then(async()=>{
    let prepared=null,begun=false;
    try{
-    gate();await port.drain();gate();
+    warmReturnTrace?.mark("tail-enter");gate();warmReturnTrace?.mark("drain-start");await port.drain();warmReturnTrace?.mark("drain-end");gate();
     const before=port.snapshot(),sameView=committed.viewKey===plan.viewKey;
     // Hidden before the first frame retains the exact borrowed seed. All
     // later same-key resumes still require begin(null) + a pending guard.
     const bootSeed=before.activeKey===null&&before.pendingKey===plan.viewKey;
-    if(!bootSeed&&port.needsWrites(plan.backendPlan)){prepared=await port.prepare(plan.backendPlan,{signal:token.controller.signal});gate();}
+    const writes=!bootSeed&&port.needsWrites(plan.backendPlan);warmReturnTrace?.plan(writes,bootSeed);if(writes){warmReturnTrace?.mark("source-prepare-start");prepared=await port.prepare(plan.backendPlan,{signal:token.controller.signal});warmReturnTrace?.mark("source-prepare-end");gate();}
     gate();
-    if(!bootSeed){need(port.begin(plan.backendPlan,prepared)===true,"private backend begin rejected");prepared=null;}
-    begun=true;need(commitLayoutAndPresent(plan,{sameView})===true,"runtime guarded presentation rejected");
+    if(!bootSeed){warmReturnTrace?.mark("port-begin-start");need(port.begin(plan.backendPlan,prepared)===true,"private backend begin rejected");prepared=null;warmReturnTrace?.mark("port-begin-end");}
+    begun=true;warmReturnTrace?.mark("present-start");need(commitLayoutAndPresent(plan,{sameView})===true,"runtime guarded presentation rejected");
     const accepted=port.snapshot();need(accepted.activeKey===plan.viewKey&&accepted.pendingKey===null&&!accepted.invalid,"backend/view generation disagreed");
     committed=plan;commits++;pending=null;paused=false;resume();return true;
    }catch(e){
