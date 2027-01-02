@@ -1,0 +1,115 @@
+name: Independent exact full64 combined cap and GPU timer qualification
+on:
+  push:
+    branches: [performance/g8-full64-budget-profile-jan2]
+    paths: [.github/workflows/g8-full64-budget-profile-proof.yml, tools/stage-g8-full64-budget-profile-proof.py, tools/qualify-g8-full64-budget-profile.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: cfcb112286ee8435ff3f0f6d91c8cd9a873601cb
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e62e0ec6ca581d5c69a01b96c74d1c61629586ad
+          path: patch
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Seal exact products and identical composed full64 assets
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C base rev-parse HEAD)" = cfcb112286ee8435ff3f0f6d91c8cd9a873601cb
+          test "$(git -C base rev-parse HEAD^{tree})" = 9ab2e6c30d9621dd4b0d13a1a50a6200c0a52164
+          test "$(git -C patch rev-parse HEAD)" = e62e0ec6ca581d5c69a01b96c74d1c61629586ad
+          test "$(git -C patch rev-parse HEAD^{tree})" = d06ee70699aeafec2133f08d7bd8bd4678cf00b9
+          git -C base diff --quiet
+          git -C patch diff --quiet
+          git -C patch fetch --no-tags origin cfcb112286ee8435ff3f0f6d91c8cd9a873601cb
+          diff -u <(printf '%s\n' labs/world/gpu-packed-backend.js labs/world/native-gpu-elapsed-profile.js labs/world/native-packed-sky-regression-normal-entry.js labs/world/native-static-projected-boot.js) <(git -C patch diff --name-only cfcb112286ee8435ff3f0f6d91c8cd9a873601cb HEAD | sort)
+          (cd base && npm ci --ignore-scripts)
+          (cd patch && npm ci --ignore-scripts && node tests/native-mounted-responsive-runtime-source.mjs)
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18442774782/zip" -o full64.zip
+          python - <<'PY'
+          import hashlib,pathlib,shutil,zipfile
+          P=pathlib.Path;sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          assert sha(P("full64.zip"))=="dc931211310d3762f9d27a4b0b6f14e4ffbeeac1ff774af69e155b3e6fa94a6a"
+          with zipfile.ZipFile("full64.zip") as z:
+              assert all(not P(n).is_absolute() and ".." not in P(n).parts for n in z.namelist())
+              z.extractall("_exact")
+          src=P("_exact/patch");assert src.is_dir()
+          assert sha(src/"test/study-workshop-variant/world.json")=="3385a2965a16fd751eefeb93563ba3eff0c2399fe4e7dfbb145d3e1418efae73"
+          assert sha(src/"test/study-workshop-variant/table-consolidated-2.webp")=="2b8de19c588235db6b7c07c5fb0048938c26fbd21630926723efa9af71736450"
+          expected={p.relative_to(src).as_posix():sha(p) for p in src.rglob("*") if p.is_file() and p.name not in ("g7-coalesce.html","g7-coalesce.js")}
+          assert len(expected)>80
+          P("_assets.sha256").write_text("\n".join(f"{h}  {k}" for k,h in sorted(expected.items()))+"\n")
+          for a in ("base","patch"):
+              d=P("_ab")/a;shutil.copytree(src,d)
+              (d/"test/g7-coalesce.js").unlink()
+              (d/"test/g7-coalesce.html").write_text(P(a,"labs/world/native-packed-sky-regression-normal.html").read_text().replace("native-packed-sky-regression-normal-entry.js","g7-coalesce.js"))
+              assert expected=={p.relative_to(d).as_posix():sha(p) for p in d.rglob("*") if p.is_file() and p.name not in ("g7-coalesce.html","g7-coalesce.js")}
+          print("Identical sealed full64 assets",len(expected),sha(P("_assets.sha256")))
+          PY
+          for arm in base patch; do
+            (
+              cd "$arm"
+              COMMIT=$(git rev-parse HEAD);TREE=$(git rev-parse HEAD^{tree})
+              python ../harness/tools/stage-g8-full64-budget-profile-proof.py
+              node_modules/.bin/esbuild labs/world/.g7-coalesce-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__="\"$COMMIT\"" --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile="../_ab/$arm/test/g7-coalesce.js"
+            )
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exact-full64-budget-profile-ab
+          path: _ab/
+          if-no-files-found: error
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+        lane: [quality, performance, profile]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: exact-full64-budget-profile-ab
+          path: _ab/
+      - shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g8-full64-budget-profile.py _ab _evidence ${{ matrix.lane }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: full64-budget-profile-${{ runner.os }}-${{ matrix.lane }}
+          path: _evidence/
+          if-no-files-found: warn
