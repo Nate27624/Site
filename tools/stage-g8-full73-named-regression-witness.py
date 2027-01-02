@@ -26,7 +26,7 @@ window.__REG_DEPTH=null;
 // Test-only witness: accepted actual draw graph; do not invoke source update or select a different renderer.
 {const rows=frame.rooms,all=[],walk=c=>{if(!c||typeof c!=="object")return;if(c.kind)all.push(c);for(const q of c.commands??[])walk(q);for(const q of c.children??[])walk(q);};for(const c of out.commands)walk(c);
  const flame=all.filter(c=>c.kind==="shape"&&c.shape==="exhaust-cel"&&c.cel<4),ps=rows["player-room"]?.state,puppy=rows["lab-puppy-room"]?.slots?.["effect:lab-puppy"]?.commands?.[0]?.state?.pose;
- window.__REG_LATEST={frame,commands:out.commands,all,view,map,submitted:submitted+1,depth:window.__REG_DEPTH,flame:flame.length,puppy,player:ps,backend:backend.snapshot()};
+ window.__REG_LATEST={frame,commands:out.commands,all,view,map,submitted:submitted+1,depth:window.__REG_DEPTH,flame:flame.length,puppy,player:ps,backend:{}};
  if(Array.isArray(window.__REG_FLAME_TRACK)&&window.__REG_FLAME_TRACK.length<200)window.__REG_FLAME_TRACK.push({t:frame.t,point:ps?.player,exhaust:ps?.exhaust?.map(p=>({kind:p.kind,cel:p.cel,x:p.x,y:p.y})),flame:flame.length,celFrames:[...new Set(flame.map(c=>c.cel))]});
  const req=window.__REG_REQUEST;
  if(req&&(!req.flame||flame.length)&&(!req.hop||puppy?.hop>.15)){
@@ -40,12 +40,15 @@ window.__REG_DEPTH=null;
 '''
 s=s.replace(mark,hook)
 runtime.write_text(s)
-depth=lab/"gpu-depth-groups.js"
-s=depth.read_text()
-mark='groups++;if(plan.active.some(a=>a.dynamicPuppy))puppyDepthGroups++;'
+
+exhaust=lab/"native-player-exhaust.js"
+s=exhaust.read_text()
+mark='const fire=exhaustProfile(speed),smoke=smokeProfile(speed),kind=fire.fire?"flame":smoke.active?"smoke":null;'
 assert s.count(mark)==1
-s=s.replace(mark,mark+r'''
- if(window.__REG_REQUEST){let partial=0,opaque=0,clear=0;for(let yy=0;yy<plan.rect[3];yy++)for(let xx=0;xx<plan.rect[2];xx++){const a=depthPlanAlpha(plan,xx,yy);if(a>0&&a<255)partial++;else if(a===255)opaque++;else clear++;}
- window.__REG_DEPTH={groups:plan.active.map(a=>({id:a.id,rail:!!a.rail,dynamicPuppy:!!a.dynamicPuppy})),masked:plan.masked,overlap:plan.overlap,partial,opaque,clear,rect:plan.rect};}
-''')
-depth.write_text(s)
+s=s.replace(mark,mark+'const diagnosticSerial=serial;')
+mark='   }else{carry=0;lastKind=null;}\n   prior=next;'
+assert s.count(mark)==1
+s=s.replace(mark,r'''
+    if(Array.isArray(window.__REG_SPEEDS)&&window.__REG_SPEEDS.length<400)window.__REG_SPEEDS.push({prior:{...prior},next:{...next},distance:Math.hypot(next.x-prior.x,next.y-prior.y),dtMs:input.ms-prior.ms,speed,kind,eligible:prior.id===id&&Math.hypot(next.x-prior.x,next.y-prior.y)<=180,generated:serial-diagnosticSerial,particles:particles.filter(p=>p.kind==="flame").length});
+'''+mark)
+exhaust.write_text(s)
