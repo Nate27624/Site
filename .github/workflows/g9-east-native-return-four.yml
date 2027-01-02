@@ -1,0 +1,35 @@
+name: Exact full78 genuine Windows four-loaded-tab matched return retry
+on:
+  push:
+    branches: [performance/g9-full78-east-author-fbo-bounded-jan2]
+    paths: [.github/workflows/g9-east-native-return-four.yml, tools/qualify-g9-east-native-return-win32-four.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  actual:
+    runs-on: windows-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18452269721/zip" -o exact.zip
+          python -c "import pathlib,hashlib,zipfile; p=pathlib.Path('exact.zip'); assert hashlib.sha256(p.read_bytes()).hexdigest()=='628e5db00e239e32f4d292bf0b7aeaa7c9bfe252ae7d702e3de3418d2fc381bb'; z=zipfile.ZipFile(p); assert all(not pathlib.Path(n).is_absolute() and '..' not in pathlib.Path(n).parts and chr(92) not in n for n in z.namelist()); z.extractall('_ab')"
+          python -m pip install -r requirements-dev.txt pyautogui==0.9.54 pyperclip==1.9.0
+          python -m playwright install chromium
+          python -u tools/qualify-g9-east-native-return-win32-four.py _ab _native
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g9-east-native-return-win32-four
+          path: _native/
+          if-no-files-found: warn
