@@ -449,7 +449,7 @@ export function createNativeWorldRuntime(options){
   if(privatePuppyRuntime&&["ready","first-frame"].includes(status)&&backend?.isContextLost?.()===true){contextLost(backendGeneration);return;}
   eventProbe?.cancelAll("error");if(viewAuthority&&ui&&(explicitBarrier||viewBlocked||viewInputLocked||status==="first-frame"||status==="recovering"||status==="context-lost")){holdViewRenderer(error);return;}failure=String(error?.message??error);status="failed";clearRuntime();readyReject(error);onError(error);
  }
- function assetRequest(){return fixture?{fixture:{id:fixture.id,inputKeys:fixture.inputKeys,effects:assembly.effects,hooks:assembly.hooks},effects,hooks,capabilities:assembly.capabilities}:{effects,hooks,capabilities:assembly.capabilities};}
+ function assetRequest(){return fixture?{fixture:{id:fixture.id,inputKeys:fixture.inputKeys,effects:assembly.effects,hooks:assembly.hooks,...(assembly.capabilities.includes("native-original-printer-raster")?{slotKeys:fixture.slotKeys,excludedSlotKeys:fixture.excludedSlotKeys,routes:fixture.routes}:{})},effects,hooks,capabilities:assembly.capabilities}:{effects,hooks,capabilities:assembly.capabilities};}
  function openBackend(){
   const media=persistentScreenRaster?roomInstances["lounge-media"]:null;
   if(persistentScreenRaster)require(media?.screenSource&&typeof media.refresh==="function"&&typeof media.park==="function","Missing original screen source binding");
