@@ -389,7 +389,7 @@ export function createNativeWorldRuntime(options){
   if(coalesceVisualCapture&&!c.reduced&&!frame?.reduced&&!uiDirty&&!events.some(e=>e.type!=="pointermove")){
    if(deferredVisual)coalescedVisualSteps++;
    deferredVisual={c,view};
-  }else{finishVisualAdvance();capture(c,view);}
+  }else{if(deferredVisual)coalescedVisualSteps++;capture(c,view);}
  }
  function submitCaptured(view,{pendingView=false}={}){
   const eventTokens=eventProbe?.capture(),composeAt=eventTokens?.length?eventProbe.stamp():null,out=compiled.compose(frame,view,{commands,trace:debugTrace?trace:null});
