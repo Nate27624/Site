@@ -1,0 +1,49 @@
+name: Rack exact clean support feasibility
+on:
+  push:
+    branches: [performance/g8-server-rack-clean-patch-jan1]
+    paths: [.github/workflows/g8-rack-clean-support.yml]
+permissions:
+  contents: read
+jobs:
+  support:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pillow
+      - name: Verify exact source and safe opaque patch support
+        shell: bash
+        run: |
+          python - <<'PY'
+          from PIL import Image,ImageChops
+          import hashlib,json,pathlib
+          P=pathlib.Path
+          a=P("labs/world/art/frozen-c75/table-consolidated-2.webp");b=P("labs/world/art/optional-server-rack/table-consolidated-2.webp")
+          sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          assert sha(a)=="7ce457cd2820383513842c34cdf34fd3faf6e18e0c05f60f4d81394563efd425"
+          assert sha(b)=="2249e092ca03b3de40c211508702c6f277846f5b69393fd2e7d59d6d130fa46c"
+          x=Image.open(a).convert("RGBA");y=Image.open(b).convert("RGBA")
+          delta=ImageChops.difference(x,y)
+          ch=delta.split();q=ImageChops.lighter(ImageChops.lighter(ch[0],ch[1]),ImageChops.lighter(ch[2],ch[3]))
+          l,t,r,d=q.getbbox();bounds=(l-3,t-3,r+3,d+3)
+          print(json.dumps({"allChangeBounds":q.getbbox(),"patchBounds":bounds,"baseAlpha":x.crop(bounds).getchannel("A").getextrema(),"cleanAlpha":y.crop(bounds).getchannel("A").getextrema(),"alphaChanged":ch[3].getbbox()}))
+          m=json.loads(P("labs/world/art/optional-server-rack/manifest.json").read_text());ox,oy=m["plateOrigin"]
+          for i,(l,t,r,d) in enumerate(m["support"]):
+           rect=(l-ox-2,t-oy-2,r-ox+2,d-oy+2)
+           print(json.dumps({"i":i,"rect":rect,"alpha":y.crop(rect).getchannel("A").getextrema()}))
+          out=P("_evidence");out.mkdir()
+          y.crop(bounds).save(out/"clean-rack-patch.png")
+          x.crop(bounds).save(out/"old-rack-patch.png")
+          print(json.dumps({"cleanPatchSHA":sha(out/"clean-rack-patch.png"),"oldPatchSHA":sha(out/"old-rack-patch.png")}))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rack-clean-patch-support
+          path: _evidence/
+          if-no-files-found: error
