@@ -24,10 +24,10 @@ export function createVisibleGate(doc) {
 
 export function createNativeFrameScheduler({
   hidden, request, cancel, advance, draw, canAdvance, finishAdvance=null, service=()=>{},hasWork=()=>false, onStop = () => {},
-  onError = () => {}, profile = null, onCallback=null, now = () => performance.now(), stepMs = 1000 / 60, maxDelta = 50
+  onError = () => {}, profile = null, onCallback=null, canSubmit=null, now = () => performance.now(), stepMs = 1000 / 60, maxDelta = 50
 }) {
   if (!(stepMs > 0 && maxDelta >= stepMs) || finishAdvance!==null&&typeof finishAdvance!=="function") throw Error("Invalid native frame clock or final-step capture");
-  let raf = null, last = null, lastCallback = null, acc = 0, dirty = false, blocked = false;
+  let raf = null, last = null, lastCallback = null, acc = 0, dirty = false, blocked = false, admissionDeferred=0;
   let generation = 0, requested = 0, callbacks = 0, simulated = 0,
     submitted = 0, parks = 0, maxStepsPerCallback = 0, rejectedCallbacks = 0, hiddenCallbacks = 0;
   function park() {
@@ -77,9 +77,11 @@ export function createNativeFrameScheduler({
       let drew = false,attempted=false,renderAttemptWork=0;
       if (dirty) {
         if (blocked || hidden()) { park(); return; }
-        attempted=true;const drawStart=profile?now():0;
-        drew = draw()!==false; if(drew)submitted++; dirty = false;
-        if(profile)renderAttemptWork=now()-drawStart;
+        if(canSubmit&&canSubmit()===false){admissionDeferred++;}else{
+         attempted=true;const drawStart=profile?now():0;
+         drew = draw()!==false; if(drew)submitted++; dirty = false;
+         if(profile)renderAttemptWork=now()-drawStart;
+        }
       }
       if (!canAdvance()) { last = null; acc = 0; onStop(); }
       const work=profile?now()-start:0;
@@ -108,7 +110,7 @@ export function createNativeFrameScheduler({
     resetClock() { park(); },
     snapshot: () => ({
       requested, callbacks, simulated, submitted, parks, maxStepsPerCallback,
-      rejectedCallbacks, hiddenCallbacks, pending: raf !== null, dirty, blocked
+      rejectedCallbacks, hiddenCallbacks, pending: raf !== null, dirty, blocked,...(canSubmit?{admissionDeferred}:{})
     })
   };
 }

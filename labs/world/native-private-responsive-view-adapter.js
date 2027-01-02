@@ -16,7 +16,7 @@ export function createPrivateResponsiveViewAuthority({measure,applyBacking}){
  });
 }
 function createPrivateResponsiveViewGeneration(ports){
- const {backend,initialView,hidden,isCurrent,onStale,suspend,resume,commitLayoutAndPresent,failClosed}=ports,port=backend?.privateResponsiveAtlas;
+ const {backend,initialView,hidden,isCurrent,onStale,suspend,resume,commitLayoutAndPresent,failClosed,waitAdmission=null}=ports,port=backend?.privateResponsiveAtlas;
  need(port&&["planFor","needsWrites","prepare","discard","begin","retire","drain","snapshot"].every(k=>typeof port[k]==="function"),"missing private backend generation port");
  const initialKey=authority(initialView).key;const initial=port.snapshot();
  need(!initial.invalid&&!initial.closed&&(initial.activeKey===initialKey||initial.pendingKey===initialKey),"foreign private initial seed");
@@ -39,6 +39,7 @@ function createPrivateResponsiveViewGeneration(ports){
    let prepared=null,begun=false;
    try{
     gate();await port.drain();gate();
+    if(waitAdmission){need(await waitAdmission(token.controller.signal)===true,"Fence admission canceled");gate();}
     const before=port.snapshot(),sameView=committed.viewKey===plan.viewKey;
     // Hidden before the first frame retains the exact borrowed seed. All
     // later same-key resumes still require begin(null) + a pending guard.

@@ -105,7 +105,7 @@ export function createNativeWorldRuntime(options){
  const {fixture:rawFixture=null,owners:rawOwners,effects:rawEffects,hooks:rawHooks,routes:rawRoutes,pointerOwner,registryFactory,backendFactory,readView,projectPointer,
   doc=globalThis.document,request=fn=>requestAnimationFrame(fn),cancel=id=>cancelAnimationFrame(id),
   now=()=>performance.now(),wallNow=()=>Date.now(),reduced=()=>false,isInputBlocked,uiFactory=null,stepMs=1000/60,maxDelta=50,
-  profile=false,eventProfile=false,tabProfile=null,onError=()=>{},debugTrace=false,debugInputQueue=false,maxQueuedInputs=256,independentMonitorClick=false,persistentScreenRaster=false,typedLoungeGestures=false,viewAuthority=null,privateKeyboardMediaFocus=false,privateKeyboardSeatFocus=false,privatePuppyRuntime=false,privatePortalOpening=false,privatePortalPassage=false,privatePortalThreshold=false,coalesceVisualCapture=false}=options;
+  profile=false,eventProfile=false,tabProfile=null,onError=()=>{},debugTrace=false,debugInputQueue=false,maxQueuedInputs=256,independentMonitorClick=false,persistentScreenRaster=false,typedLoungeGestures=false,viewAuthority=null,privateKeyboardMediaFocus=false,privateKeyboardSeatFocus=false,privatePuppyRuntime=false,privatePortalOpening=false,privatePortalPassage=false,privatePortalThreshold=false,coalesceVisualCapture=false,privateFenceAdmission=false}=options;
  const fixture=rawFixture?freeze({...rawFixture,inputKeys:freeze([...rawFixture.inputKeys]),slotKeys:freeze([...rawFixture.slotKeys]),effects:freeze([...(rawFixture.effects??[])]),hooks:freeze([...(rawFixture.hooks??[])]),routes:freeze([...(rawFixture.routes??[])])}):null;
  const copyDecl=table=>freeze(Object.fromEntries(Object.entries(table).map(([id,b])=>[id,freeze({...b,requires:freeze([...b.requires]),assetKeys:freeze([...b.assetKeys])})])));
  const effectDecl=copyDecl(rawEffects),hookDecl=copyDecl(rawHooks),factories=freeze(Object.fromEntries(Object.entries(rawOwners).map(([id,b])=>[id,freeze({create:b.create})]))),routes=freeze(Object.fromEntries(Object.entries(rawRoutes).map(([id,b])=>[id,freeze({...b,assetKeys:freeze([...b.assetKeys])})])));
@@ -121,6 +121,7 @@ export function createNativeWorldRuntime(options){
  require(typeof privatePortalOpening==="boolean"&&(!privatePortalOpening||fixture&&persistentScreenRaster&&typedLoungeGestures&&viewAuthority?.explicitOwnerBarrier===true),"Private portal source requires exact shared screen/view scope");
  require(typeof privatePortalPassage==="boolean"&&(!privatePortalPassage||privatePortalOpening&&fixture)&&typeof privatePortalThreshold==="boolean"&&(!privatePortalThreshold||privatePortalOpening&&fixture),"Explicit portal effect scope");
  require(typeof coalesceVisualCapture==="boolean"&&(!coalesceVisualCapture||fixture&&privatePortalOpening&&privatePuppyRuntime&&persistentScreenRaster&&typedLoungeGestures&&viewAuthority?.explicitOwnerBarrier===true),"Coalesced visual capture requires exact shared native world scope");
+ require(typeof privateFenceAdmission==="boolean"&&(!privateFenceAdmission||fixture&&viewAuthority?.explicitOwnerBarrier===true),"Fence admission exact optional mounted scope");
  const hidden=()=>doc.hidden;let profiler=null,eventProbe=null;const ownerCpu=profile?createNativeOwnerCpuProfile({owners:Object.keys(rawOwners)}):null;const tabObserver=profile&&typeof tabProfile==="function"?tabProfile:null;let tabDrawNeeded=!!tabObserver;
  const effects=registrations(effectDecl),hooks=registrations(hookDecl);
  let targetsParked=false,status="new",started=false,disposed=false,booting=false,bootEpoch=0,registry=null,assets=null,backend=null,compiled=null,map=null,roomInstances={},frame=null,slotOwners=new Map(),backendGeneration=0,recoveryCount=0,texturePin=null;
@@ -291,12 +292,27 @@ export function createNativeWorldRuntime(options){
    return true;
   }finally{viewCommitInProgress=false;}
  }
+ function waitPriorFrameAdmission(owner,token,signal){
+  require(owner?.frameAdmission&&signal,"Missing fence admission owner");
+  return new Promise((resolve,reject)=>{
+   let id=null,done=false;
+   const finish=(error=null,result=false)=>{if(done)return;done=true;if(id!==null)cancel(id);id=null;signal.removeEventListener("abort",abort);if(error)reject(error);else resolve(result);};
+   const abort=()=>finish();
+   function poll(){
+    id=null;
+    if(signal.aborted||disposed||hidden()||backendGeneration!==token||backend!==owner){finish();return;}
+    try{if(owner.frameAdmission.poll("view-return")){finish(null,true);return;}id=request(poll);}
+    catch(error){if(owner.isContextLost?.()===true){contextLost(token);finish();return;}finish(error);}
+   }
+   signal.addEventListener("abort",abort,{once:true});poll();
+  });
+ }
  function attachViewGeneration(){
   if(!viewAuthority)return;
   require(!viewOwner&&backend&&assets&&(committedView||initialPendingView)&&ui&&typeof ui.suspendView==="function"&&typeof ui.resumeView==="function","Missing committed source or explicit DOM view suspension");
   const serial=++viewSerial,backendToken=backendGeneration;
   const valid=()=>!disposed&&viewSerial===serial&&backendGeneration===backendToken&&!["failed","disposed","context-lost","renderer-held","waiting-recovery"].includes(status);
-  const value=viewAuthority.createGeneration({backend,assets,map,initialView:initialPendingView??committedView,hidden:()=>hidden()||!valid(),isCurrent:plan=>valid()&&!hidden()&&equalView(plan.view,desiredView()),
+  const value=viewAuthority.createGeneration({backend,assets,map,...(privateFenceAdmission?{waitAdmission:signal=>waitPriorFrameAdmission(backend,backendToken,signal)}:{}),initialView:initialPendingView??committedView,hidden:()=>hidden()||!valid(),isCurrent:plan=>valid()&&!hidden()&&equalView(plan.view,desiredView()),
    onStale(){if(valid()&&!hidden())requestDesiredView();},suspend(next){return valid()&&suspendView(next);},resume(){if(valid())resumeView();},
    commitLayoutAndPresent(plan,opts){require(valid(),"Retired native source generation");return presentView(plan,opts);},
    failClosed(e){if(valid())holdViewRenderer(e);}});
@@ -425,6 +441,7 @@ export function createNativeWorldRuntime(options){
   gate();const drawAt=eventTokens?.length?eventProbe.stamp():null,ownerDrawAt=ownerCpu?.start(sampleSubmit);require(backend.draw(out.commands,view.projection,view.rects,...(portalOpeningSource?[frame.portalOpening]:[]))===true,"Native GPU submission rejected");ownerCpu?.record("submit","scene",ownerDrawAt);
   if(eventTokens)for(const token of eventTokens)eventProbe.phase(token,"gpu-submit",drawAt);
   if(viewAuthority&&(pendingView||status==="first-frame"))require(viewAuthority.guardFullDraw(backend,view)===true,"New authoritative full GPU draw guard failed");
+  if(privateFenceAdmission){require(backend?.frameAdmission,"Missing live fence admission");backend.frameAdmission.admitted();}
   submitted++;ui?.afterSubmit(frame,{currentPointer:!pendingView&&!viewUiSuspended&&queue.length===0&&!uiDirty});if(viewAuthority&&(pendingView||status==="first-frame"))require(!uiDirty&&backend&&["ready","first-frame"].includes(status),"UI changed authoritative frame during guarded presentation");profiler?.submitted();if(eventTokens&&!pendingView&&status==="ready")eventProbe.submit(eventTokens,frame.revision);
   if(ui?.privateGuardedHost===true&&(pendingView||status==="first-frame")){const epoch=ui.hostEpoch();require(Number.isSafeInteger(epoch)&&epoch>=0&&viewUiSuspended&&!pendingHostGuard,"Invalid original host guard epoch");pendingHostGuard={token:freeze({}),generation:backendGeneration,revision,key:viewAuthority.viewKey(view),epoch,consumed:false,confirmed:false};}
   return true;
@@ -440,7 +457,7 @@ export function createNativeWorldRuntime(options){
   const v=currentView();const ok=submitCaptured(v);if(ok){finishFirstFrame(v);readyTabDraw();}return ok;
  }
  function canAdvance(){try{return (status==="ready"||status==="first-frame")&&!hidden()&&(!viewAuthority||ensureView())&&(queue.length>0||viewDirty||uiDirty||Object.values(roomInstances).some(r=>r.wantsFrame(frame))||!!portalOpeningSource&&!frame?.reduced);}catch(e){fail(e);return false;}}
- const scheduler=createNativeFrameScheduler({hidden,request,cancel,advance,draw,canAdvance,finishAdvance:coalesceVisualCapture?finishVisualAdvance:null,service:ms=>{if(["ready","first-frame"].includes(status)&&(!viewAuthority||!viewUiSuspended&&(explicitBarrier&&viewDeferred||ensureView())))ui?.flush(ms);},hasWork:()=>["ready","first-frame"].includes(status)&&(!viewAuthority||!viewBlocked&&!viewUiSuspended&&(!viewInputLocked||explicitBarrier&&viewDeferred))&&!!ui?.needsFrame(),now,stepMs,maxDelta,profile:profile?sample=>profiler?.record(sample):null,onError:fail,onCallback:assembly.capabilities.includes("native-original-server-rack")?ts=>{rackPaintTimestamp=ts;eventProbe?.raf(ts);}:eventProfile?ts=>eventProbe?.raf(ts):null});
+ const scheduler=createNativeFrameScheduler({hidden,request,cancel,advance,draw,canAdvance,...(privateFenceAdmission?{canSubmit:()=>{require(backend?.frameAdmission,"Missing live fence admission");return backend.frameAdmission.poll("scheduler");}}:{}),finishAdvance:coalesceVisualCapture?finishVisualAdvance:null,service:ms=>{if(["ready","first-frame"].includes(status)&&(!viewAuthority||!viewUiSuspended&&(explicitBarrier&&viewDeferred||ensureView())))ui?.flush(ms);},hasWork:()=>["ready","first-frame"].includes(status)&&(!viewAuthority||!viewBlocked&&!viewUiSuspended&&(!viewInputLocked||explicitBarrier&&viewDeferred))&&!!ui?.needsFrame(),now,stepMs,maxDelta,profile:profile?sample=>profiler?.record(sample):null,onError:fail,onCallback:assembly.capabilities.includes("native-original-server-rack")?ts=>{rackPaintTimestamp=ts;eventProbe?.raf(ts);}:eventProfile?ts=>eventProbe?.raf(ts):null});
  // Profile-only compact event snapshot: no GL calls, readback or new scheduler.
  function tabDiagnosticSnapshot(){
   const s=scheduler.snapshot();let b=null;try{b=backend?.snapshot()??null;}catch{}if(status==="ready"&&(!b||![b.frames,b.calls,b.uploads].every(Number.isSafeInteger)))return null;
