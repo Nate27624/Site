@@ -231,7 +231,10 @@ def main(root,out):
    # A genuine trusted target pointer receipt must arrive before native click,
    # proving the browser chrome/zoom popup cannot silently intercept it.
    print("NATIVE_CALIBRATED_TARGET",point,[cx,cy],[x,y],offset,[sx,sy],flush=True)
-   w=sample_native(n,q,x,y)
+   # Dismiss genuine browser chrome (if open) using ordinary OS Escape. No synthetic input.
+   gui.press("esc");time.sleep(.5);need(focused(),"Browser lost foreground while dismissing zoom UI")
+   # Approach exact target from a previously proven canvas row, rather than one warp.
+   sample_native(n,q,x,460);start=len(Handler.events);gui.moveTo(x,y,duration=.55);w=pointer_at(n,q,x,y,start);verify(w);need(w.get("target")=="CANVAS","Native target pointer did not reach scene")
    need(abs(w["point"][0]-cx)<=2 and abs(w["point"][1]-cy)<=2,"Calibrated native target mismatch: "+str((w["point"],[cx,cy],x,y)))
    start=len(Handler.events);gui.mouseDown();time.sleep(.10);gui.mouseUp()
    receipt=wait_event(n,"ingress",start,25,epoch=q["epoch"]);verify(receipt)
