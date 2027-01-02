@@ -1,0 +1,102 @@
+name: G7 monitor crop actual texture and physical-profile-led transfer reduction
+on:
+  push:
+    branches: [performance/g7-monitor-crop-physical-profile-jan1]
+    paths: [.github/workflows/g7-monitor-crop.yml, tools/qualify-g7-monitor-crop.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: adbb4609c417042f93dd02e70011fd2307ffd46a
+          fetch-depth: 4
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify exactly three G7 source changes, identical art and matched loopback fixture
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD~3)" = 9ce96dcdcde5836d88d95d021e5dc19822e32a3a
+          diff -u <(printf '%s\n' labs/world/gpu-packed-backend.js labs/world/native-packed-sky-regression-normal-entry.js labs/world/native-persistent-screen-batch.js) <(git diff --name-only HEAD~3 HEAD | sort)
+          test "$(git rev-parse HEAD:labs/world/native-persistent-screen-batch.js)" = c2274bace977483d26e1cd705f7ecda5398b5f4e
+          test "$(git rev-parse HEAD:labs/world/gpu-packed-backend.js)" = 16dc4140c958b199bd1003b1f60b9b775f3492ec
+          npm ci --ignore-scripts
+          for id in 18437160132 18435659331; do
+            curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" -o "$id.zip"
+          done
+          python - <<'PY'
+          import hashlib,json,pathlib,shutil,zipfile
+          P=pathlib.Path;sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          for id,digest,target in [(18437160132,"8072f3c49065c1eab3f5d4808436de6c772288dc0ec345a310040b6e8b7adcdb","_normal"),(18435659331,"03795631c7376703c8d83df49291a2e153dce62e856d6a2f78affaf92e8ff59a","_base-fixture")]:
+              p=P(str(id)+".zip");assert sha(p)==digest;zipfile.ZipFile(p).extractall(target)
+          n=P("_normal");raw=(n/"stage.sha256").read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=="3d7a6012e15ee121dcc7b004bb7d44e72325258285cf7f1c3e265f276ea60fa6"
+          expected={r.split("  ",1)[1]:r.split("  ",1)[0] for r in raw.decode().splitlines()}
+          assert expected=={p.relative_to(n).as_posix():sha(p) for p in (n/"stage").rglob("*") if p.is_file()}
+          for arm in ("base","patch"):
+              shutil.copytree(n/"stage",P("_ab")/arm)
+              shutil.copyfile("_base-fixture/g7-http-actual.html",P("_ab")/arm/"test/g7-monitor-crop.html")
+          shutil.copyfile("_base-fixture/g7-http-actual.js","_ab/base/test/g7-http-actual.js")
+          src=P("labs/world/native-packed-sky-regression-normal-entry.js").read_text();a=src.index("function identity(){");b=src.index("function terminal(e)",a)
+          fixture=src[:a]+'''function identity(){
+            if(!["127.0.0.1","localhost"].includes(location.hostname)||qp.get("softwareCorrectness")!=="1")throw Error("Loopback correctness only");
+            const gl=canvas.getContext("webgl2",{alpha:false,antialias:false,depth:false,stencil:true,preserveDrawingBuffer:false,failIfMajorPerformanceCaveat:false});
+            if(!gl||gl.isContextLost())throw Error("Actual software WebGL2 unavailable");
+            const ext=gl.getExtension("WEBGL_debug_renderer_info"),renderer=ext&&String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)),vendor=ext&&String(gl.getParameter(ext.UNMASKED_VENDOR_WEBGL));
+            if(!renderer||!/swiftshader/i.test(renderer))throw Error("Explicit software witness only");
+            witness={physicalCandidate:false,correctnessOnly:true,renderer,vendor,reason:null};return {ok:true,gl,renderer};
+          }
+          '''+src[b:]
+          old='   return gpu;\n  },readView'
+          assert fixture.count(old)==1
+          fixture=fixture.replace(old,'''   const rawDraw=gpu.draw;
+             const failureSnapshot=()=>{window.__monitorCropFailure={backend:gpu.snapshot(),submitted:runtime.snapshot().submitted};};
+             gpu.draw=function(...args){try{const ok=rawDraw.apply(this,args);if(ok!==true)failureSnapshot();return ok;}catch(e){failureSnapshot();throw e;}};
+             return gpu;
+          },readView''')
+          P("labs/world/.g7-monitor-crop-actual.js").write_text(fixture)
+          PY
+          TREE=$(git rev-parse HEAD^{tree})
+          node_modules/.bin/esbuild labs/world/.g7-monitor-crop-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__='"adbb4609c417042f93dd02e70011fd2307ffd46a"' --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile=_ab/patch/test/g7-http-actual.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-g7-monitor-crop-ab
+          path: _ab/
+          if-no-files-found: error
+  actual:
+    needs: package
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-g7-monitor-crop-ab
+          path: _ab/
+      - name: Actual bounded crop, same committed pixels, aligned fault and physical-sized A/B
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g7-monitor-crop.py _ab _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g7-monitor-crop-actual-evidence
+          path: _evidence/
+          if-no-files-found: warn
