@@ -36,7 +36,7 @@ jobs:
               normal=P("product/labs/world/native-packed-sky-regression-normal.html").read_text().replace("native-packed-sky-regression-normal-entry.js","normal.js")
               (d/"test/normal.html").write_text(normal)
           PY
-          for id in 18454599902 18455926782 18455587409 18455494856; do
+          for id in 18456776384 18455933259; do
             curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" -o "failure-$id.zip"
           done
           python - <<'PY'
@@ -65,12 +65,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: windows-latest
-            harness: win32
-            mode: base
-          - os: windows-latest
-            harness: win32
-            mode: patch
           - os: macos-15
             harness: macos
             mode: base

@@ -199,11 +199,24 @@ def main(root,out):
    need(p["device"]["visibility"]=="visible" and p["cohort"]["hidden"] is False and p["authority"]["status"]=="ready","Actual visible ready")
    need(focused(),"Actual window lost focus")
    return p
+  def pointer_at(n,q,x,y,after):
+   until=time.monotonic()+25;d=float(q["profile"]["device"]["dpr"]);wanted=(x,y)
+   while time.monotonic()<until:
+    with Handler.lock:
+     rows=[r for r in Handler.events[after:] if r["ordinal"]==n and r["epoch"]==q["epoch"]]
+    if any(r["kind"]=="error" for r in rows):raise RuntimeError(str(rows))
+    for r in rows:
+     if r["kind"]!="pointer" or not r.get("screen"):continue
+     a,b=r["screen"]
+     if min(max(abs(a-x),abs(b-y)),max(abs(a*d-x),abs(b*d-y)))<=2:
+      print("NATIVE_POINTER_MATCH",wanted,r["screen"],r["point"],d,flush=True);return r
+    time.sleep(.1)
+   raise RuntimeError("No actual target pointer at "+str(wanted)+" DPR "+str(d)+" observed "+str([(r.get("screen"),r.get("point")) for r in rows if r["kind"]=="pointer"]))
   def sample_native(n,q,x,y):
    # Force a distinct native move; a same-coordinate move emits no pointermove.
    if tuple(gui.position())==(x,y):
-    start=len(Handler.events);gui.moveTo(x+13,y+11);r=wait_event(n,"pointer",start,25,epoch=q["epoch"]);verify(r)
-   start=len(Handler.events);gui.moveTo(x,y);r=wait_event(n,"pointer",start,25,epoch=q["epoch"]);verify(r)
+    start=len(Handler.events);gui.moveTo(x+13,y+11);r=pointer_at(n,q,x+13,y+11,start);verify(r)
+   start=len(Handler.events);gui.moveTo(x,y);r=pointer_at(n,q,x,y,start);verify(r)
    need(tuple(gui.position())==(x,y),"Actual native pointer did not reach requested position")
    need(r.get("target")=="CANVAS","Native pointer calibration intercepted by non-canvas")
    need(r["profile"]["viewport"]==q["profile"]["viewport"],"Stale native zoom pointer receipt")
@@ -217,6 +230,7 @@ def main(root,out):
    x=round(offset[0]+sx*cx);y=round(offset[1]+sy*cy)
    # A genuine trusted target pointer receipt must arrive before native click,
    # proving the browser chrome/zoom popup cannot silently intercept it.
+   print("NATIVE_CALIBRATED_TARGET",point,[cx,cy],[x,y],offset,[sx,sy],flush=True)
    w=sample_native(n,q,x,y)
    need(abs(w["point"][0]-cx)<=2 and abs(w["point"][1]-cy)<=2,"Calibrated native target mismatch: "+str((w["point"],[cx,cy],x,y)))
    start=len(Handler.events);gui.mouseDown();time.sleep(.10);gui.mouseUp()
