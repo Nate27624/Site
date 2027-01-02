@@ -353,7 +353,7 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
       runs+=drawFlat([c],projection,[inside],canvas.width,canvas.height,false);
       scissor();gl.stencilFunc(gl.EQUAL,1,0xff);roofOwner.sample(roofActive,projectRoof(projection),canvas.width,canvas.height);calls++;runs++;
      }finally{scissor();gl.colorMask(true,true,true,true);gl.stencilMask(0xff);gl.clearStencil(0);gl.clear(gl.STENCIL_BUFFER_BIT);gl.stencilOp(gl.KEEP,gl.KEEP,gl.KEEP);gl.disable(gl.STENCIL_TEST);gl.disable(gl.SCISSOR_TEST);}
-    }roofSamples++;}continue;
+    }roofSamples++;}if(c===portalBoundary){samplePortal(projection,rects);runs++;}continue;
    }
    if(c.kind===VAULT_CAP&&!vaultActive)continue;
    if(c.kind===DISH_CAP){
