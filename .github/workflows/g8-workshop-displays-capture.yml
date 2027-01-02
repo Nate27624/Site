@@ -1,0 +1,43 @@
+name: Exact original lab displays and scope capture
+on:
+  push:
+    branches: [performance/g8-workshop-displays-scope-jan2]
+    paths: [.github/workflows/g8-workshop-displays-capture.yml, tools/capture-workshop-displays.py, tools/capture-workshop-displays-tail.inc]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  capture:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          path: reference
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build pinned original native source and capture exact support
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C reference rev-parse HEAD)" = 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          test "$(git -C reference rev-parse HEAD:src/rooms/workshop/workshop.js)" = 8129c5ca7bff6a0fc8750844b2cd2205aa58efff
+          python -m pip install -r requirements-dev.txt
+          (cd reference && npm ci --ignore-scripts && python tools/build_site.py --output ../reference-site)
+          python -u tools/capture-workshop-displays.py tools/world_bake.py reference-site labs/world/art reference _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-workshop-displays-original-capture
+          path: _evidence/
+          if-no-files-found: warn
