@@ -20,6 +20,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: harness
+          fetch-depth: 3
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
@@ -44,7 +45,7 @@ jobs:
           set -euo pipefail
           test "$(cd native && git rev-parse HEAD)" = "465a3e0416a4e32a55339a77a1b290f27d6ffcc1"
           test "$(cd capture && git rev-parse HEAD)" = "60a77cee1c847e51ab5928d48e7802d53a93a797"
-          test "$(cd harness && git rev-parse HEAD^)" = "cb32a668030b67c8d506b1e27d89f0acac59473d"
+          (cd harness && git merge-base --is-ancestor cb32a668030b67c8d506b1e27d89f0acac59473d HEAD && test "$(git diff --name-only cb32a668030b67c8d506b1e27d89f0acac59473d HEAD | wc -l | tr -d ' ')" = 3)
           curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18450467355/zip" -o stage.zip
           python -c "import pathlib,hashlib,zipfile; p=pathlib.Path('stage.zip'); assert hashlib.sha256(p.read_bytes()).hexdigest()=='87a3f17d04d4c3c1ccc1fa26f00cca8e44a356b1359bae3ed54ff336da3a6abf'; z=zipfile.ZipFile(p); rows=[n for n in z.namelist() if n.endswith('/test/west-isle-variant/base-0.webp')]; assert rows and all(hashlib.sha256(z.read(n)).hexdigest()=='4a9e24d7e288032d15fedd862ce4dba73942bb1423e04a39fbedb8748f824129' for n in rows); print('Exact current selected west plate:',rows)"
           python -m pip install -r native/requirements-dev.txt
