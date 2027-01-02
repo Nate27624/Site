@@ -232,7 +232,14 @@ trigger.addEventListener('pointermove',event=>{
  observeInput?.("daily-trigger",event);
  if(event.pointerType==='mouse'){
   hoverPoint={x:event.clientX,y:event.clientY};
-  if(owner&&freshHoverNeeded&&owner.freshMotion()&&event.isTrusted){freshHoverNeeded=false;if(trigger.matches(':hover')&&!menu.open)startHover(event);}
+  // The first pointerenter after mounting/releasing an owner may arrive
+  // before its first admitted genuine pointermove. Start the same original
+  // dwell from that motion if no timer was armed. Never rearm every move or
+  // bypass a post-dismissal hover block; the committed outside path clears it.
+  if(owner&&owner.freshMotion()&&owner.freshWorldMotion(event)&&event.isTrusted){
+   freshHoverNeeded=false;
+   if(!menu.open&&!hoverBlocked&&!hoverTimer&&!hoverFrame&&trigger.matches(':hover'))startHover(event);
+  }
  }
 });
 trigger.addEventListener('pointerleave',event=>{
