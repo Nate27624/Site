@@ -66,8 +66,8 @@ precision highp float;uniform sampler2D uTexture;in vec2 uv;out vec4 color;
 void main(){color=texture(uTexture,uv);}`;
 export function createSakuraGpu(gl,{hidden=()=>false}={}){
  let program=null,vao=null,closed=false;const sizes=F({"sakura-body":[242,228],"sakura-flow":[20,87]}),rows=new Map(SAKURA_KEYS.map(k=>[k,{tex:null,signature:null,prepared:null,rect:null,uv:null,uploads:0,samples:0}]));
- function park(){for(const r of rows.values()){if(r.tex)gl.deleteTexture(r.tex);r.tex=r.signature=r.prepared=r.rect=r.uv=null;}}
- function dispose(){if(closed)return;closed=true;park();if(vao)gl.deleteVertexArray(vao);if(program)gl.deleteProgram(program);}
+ function park(){for(const [key,r] of rows){r.prepared=r.rect=r.uv=null;if(key==="sakura-body")continue;if(r.tex)gl.deleteTexture(r.tex);r.tex=r.signature=null;}}
+ function dispose(){if(closed)return;closed=true;park();const body=rows.get("sakura-body");if(body.tex)gl.deleteTexture(body.tex);body.tex=body.signature=null;if(vao)gl.deleteVertexArray(vao);if(program)gl.deleteProgram(program);}
  try{
  program=createSceneProgram(gl,VERT,FRAG);vao=gl.createVertexArray();need(program&&vao,"bounded original GPU source");const loc=Object.fromEntries(["uRect","uUV","uSize","uTexture"].map(k=>[k,gl.getUniformLocation(program,k)]));need(Object.values(loc).every(Boolean),"source shader ABI");
  function prepare(commands,p){
