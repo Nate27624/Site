@@ -1,0 +1,106 @@
+name: G7 cat dream native vectors visual and interaction qualification
+on:
+  push:
+    branches: [performance/g7-cat-dream-vector-jan1]
+    paths: [.github/workflows/g7-cat-dream-vector.yml, tools/qualify-g7-cat-dream-vector.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 298ed5b153ff26aebd3cd7da3fae9c583dc8d5dd
+          fetch-depth: 3
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Pin same authored art and add only original dream stroke producer
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C candidate rev-parse HEAD~2)" = 9ce96dcdcde5836d88d95d021e5dc19822e32a3a
+          diff -u <(printf '%s\n' labs/world/native-cat-dream-vector.js labs/world/native-packed-sky-regression-normal-entry.js) <(git -C candidate diff --name-only HEAD~2 HEAD | sort)
+          (cd candidate && npm ci --ignore-scripts)
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18437160132/zip" -o g7.zip
+          python - <<'PY'
+          import hashlib,pathlib,zipfile
+          P=pathlib.Path;sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          assert sha(P("g7.zip"))=="8072f3c49065c1eab3f5d4808436de6c772288dc0ec345a310040b6e8b7adcdb"
+          zipfile.ZipFile("g7.zip").extractall("_normal");n=P("_normal");raw=(n/"stage.sha256").read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=="3d7a6012e15ee121dcc7b004bb7d44e72325258285cf7f1c3e265f276ea60fa6"
+          expected={r.split("  ",1)[1]:r.split("  ",1)[0] for r in raw.decode().splitlines()}
+          assert expected=={p.relative_to(n).as_posix():sha(p) for p in (n/"stage").rglob("*") if p.is_file()}
+          p=P("candidate/labs/world/native-world-runtime.js");s=p.read_text()
+          old="if(viewAuthority)capturedView=view;uiDirty=false;"
+          assert s.count(old)==1
+          p.write_text(s.replace(old,'window.__dreamWitness={state:frame.rooms["cat-dreams"].state,commands:frame.rooms["cat-dreams"].slots["effect:cat-dreams"].commands};'+old))
+          src=P("candidate/labs/world/native-packed-sky-regression-normal-entry.js").read_text();a=src.index("function identity(){");b=src.index("function terminal(e)",a)
+          fixture=src[:a]+'''function identity(){
+            if(!["127.0.0.1","localhost"].includes(location.hostname)||qp.get("softwareCorrectness")!=="1")throw Error("Loopback correctness only");
+            const gl=canvas.getContext("webgl2",{alpha:false,antialias:false,depth:false,stencil:true,preserveDrawingBuffer:false,failIfMajorPerformanceCaveat:false});
+            if(!gl||gl.isContextLost())throw Error("Actual software WebGL2 unavailable");
+            const ext=gl.getExtension("WEBGL_debug_renderer_info"),renderer=ext&&String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)),vendor=ext&&String(gl.getParameter(ext.UNMASKED_VENDOR_WEBGL));
+            if(!renderer||!/swiftshader/i.test(renderer))throw Error("Explicit software witness only");
+            witness={physicalCandidate:false,correctnessOnly:true,renderer,vendor,reason:null};return {ok:true,gl,renderer};
+          }
+          '''+src[b:]
+          P("candidate/labs/world/.g7-dream-actual.js").write_text(fixture)
+          P("_normal/stage/test/g7-dream-actual.html").write_text(P("candidate/labs/world/native-packed-sky-regression-normal.html").read_text().replace("native-packed-sky-regression-normal-entry.js","g7-dream-actual.js"))
+          P("_normal/stage/test/dream-vector-proof.html").write_text('<!DOCTYPE html><meta charset="utf-8"><script type="module" src="dream-vector-proof.js"></script>')
+          PY
+          cp harness/labs/world/native-cat-dream-vector-proof.js candidate/labs/world/
+          (
+            cd candidate
+            TREE=$(git rev-parse HEAD^{tree})
+            node_modules/.bin/esbuild labs/world/.g7-dream-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__='"298ed5b153ff26aebd3cd7da3fae9c583dc8d5dd"' --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile=../_normal/stage/test/g7-dream-actual.js
+            node_modules/.bin/esbuild labs/world/native-cat-dream-vector-proof.js --bundle --format=esm --platform=browser --target=es2022 --minify --outfile=../_normal/stage/test/dream-vector-proof.js
+          )
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-g7-dream-vector-stage
+          path: _normal/stage/
+          if-no-files-found: error
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-g7-dream-vector-stage
+          path: _stage/
+      - name: Actual localized visual source and real original cat pet interaction
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g7-cat-dream-vector.py _stage _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g7-cat-dream-vector-evidence-${{ runner.os }}
+          path: _evidence/
+          if-no-files-found: warn
