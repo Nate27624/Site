@@ -13,15 +13,17 @@ s=s.replace("source=lookup('layered-'+id);","""source=lookup('layered-'+id);
    const encode=bytes=>{let out='';for(let i=0;i<bytes.length;i+=8192)out+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(out);};
    const alpha=c=>{const d=canvas2D(c).getImageData(0,0,c.width,c.height).data,a=new Uint8Array(c.width*c.height);for(let i=0;i<a.length;i++)a[i]=d[i*4+3];return encode(a);};
    const actualEffect=source.toDataURL().split(',')[1],actualHit=alpha(visualHitSurface(source));
-   const cels=[],effect=document.createElement('canvas'),hit=document.createElement('canvas');
-   // Match canvas2d=scene original source CPU backing, not detached accelerated canvas.
-   effect.id='layered-lab-gear-proof';effect.width=hit.width=source.width;effect.height=hit.height=source.height;
-   const h=canvas2D(hit,{willReadFrequently:true});
-   for(let i=0;i<=135;i++){
-    repaintFrame(effect,'effect',i/60);
-    h.resetTransform();h.clearRect(0,0,hit.width,hit.height);h.drawImage(body,0,0);h.drawImage(effect,0,0);
-    cels.push({effect:effect.toDataURL().split(',')[1],hit:alpha(hit)});
-   }
+   const cels=[];
+   // Use the exact mounted original source and its authoritative lazy hit
+   // provider in one synchronous diagnostic. No substitute canvas policy.
+   // Restore the original last authored age immediately, before event loop.
+   try{
+    for(let i=0;i<=135;i++){
+     repaintFrame(source,'effect',i/60);controller.painted();
+     cels.push({effect:source.toDataURL().split(',')[1],hit:alpha(visualHitSurface(source))});
+    }
+   }finally{repaintFrame(source,'effect');controller.painted();}
+   if(source.toDataURL().split(',')[1]!==actualEffect||alpha(visualHitSurface(source))!==actualHit)throw Error('Original probe failed to restore mounted source');
    const stage=source.parentElement,root=stage.getBoundingClientRect(),gear=source.getBoundingClientRect(),blockers=[];
    const excluded=new Set(['library-dust','napping-cat','cat-dreams','portal-return','pond-petals','tree-roots','pond-frog','pond-turtle','dome-crown','dome-harness','deck-underside','lounge-beanbag','lounge-media-bay','lounge-wii-console','lounge-snes-console','cherry-soil','cherry-soil-apron','pond-bank-weathering']);
    for(const c of stage.children){
