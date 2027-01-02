@@ -11,7 +11,7 @@ const receipt=read(root+"/coffee-table-composition-receipt.json");
 for(const row of [receipt.plate,receipt.map]){const b=fs.readFileSync(root+"/"+row.destination);assert.equal(b.length,row.bytes);assert.equal(hash(b),row.sha256);}
 const canonical=read(canonicalFile),rack=read("labs/world/art/optional-server-rack/world.json"),map=read(root+"/"+receipt.map.destination);
 assert.equal(hash(fs.readFileSync(canonicalFile)),"2e0d8ef969e028270e086a205462d98bf7541941ad2d9bb51c793958a4786aa0");
-assert.equal(verifyRackMapPair(canonical,rack),true);
+const rackProof=verifyRackMapPair(canonical,rack);assert(rackProof.sourceOnly&&rackProof.newSlots===61&&rackProof.oldSlots===60&&rackProof.slot.id==="server-rack");
 const old=verifyCoffeeComposedTableMapPair(rack,map,receipt,{makeStudyBooksMap,verifyWorkshopMapPair});
 const previous=fs.readFileSync(process.argv[4]);assert.equal(hash(previous),"3385a2965a16fd751eefeb93563ba3eff0c2399fe4e7dfbb145d3e1418efae73");assert.deepEqual(old,JSON.parse(previous));
 assert.equal(assertVaultDishMap(makeVaultDishMap(old)),true);
