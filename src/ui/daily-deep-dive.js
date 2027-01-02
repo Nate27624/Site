@@ -19,7 +19,7 @@ const trigger=shadow.querySelector('.trigger'),menu=shadow.querySelector('dialog
 // Bring the real player sprite above the modal backdrop, not a second cursor.
 const choices=Array.from(menu.querySelectorAll('.game'));
 const tray=menu.querySelector('nav'),pane=menu.querySelector('.dive-panel'),sceneSpray=menu.querySelector('.scene-spray');
-let enteredMenu=false,lastMenuMouse=null,hoverPoint=null,priorSceneMouse=null,disposed=false;
+let enteredMenu=false,lastMenuMouse=null,hoverPoint=null,priorSceneMouse=null,openOrigin=null,disposed=false;
 // The dialog itself is fixed; only its child panel is transformed by the
 // splash. Cache its bounds until a viewport/content resize or a new opening.
 let menuBounds=null,triggerBounds=null,closePending=false,closeFrame=0,prewarm=0,acceptedLink=null,freshHoverNeeded=false,openPhaseAt=-Infinity,recedePhaseAt=-Infinity,committedTriggerBounds=null;
@@ -141,7 +141,9 @@ function closeMenu(reason,event=null){
  let token=null;if(eventProfile&&menu.open&&reason!=='open-error'){const q=event?sourceReceipt(event):reason==='pointer-exit'?exitProfile:reason==='game-link'?linkProfile:null,matched=q?.serial===profileOpenSerial;token=eventProfile.begin('dailyDive','close',matched?q.inputTime:null,matched||!q?reason:'native',matched?q.receipt:null,'source-handler');profileToken=token;}
  const cleanupAt=token?eventProfile.stamp(token):null;
  if(owner)closePending=true;
- const p=lastMenuMouse;
+ // Modal focus/layout may clear the guide's last mouse without any physical
+ // movement. Preserve the actual hover/click origin as the owner fallback.
+ const p=lastMenuMouse||(owner?openOrigin||priorSceneMouse:null);
  hoverBlocked=!!p&&contains(triggerBox(),p.x,p.y);
  clearHoverExitTimers();clearTimer(gameCloseTimer);if(owner){gameCloseTimer=0;acceptedLink=null;}linkProfile=null;spray.clear();handoffMouse(token);
  // A pointer-driven modal dismissal can restore DOM focus with :focus-visible
@@ -161,7 +163,7 @@ function open(origin,request={}){
  onOpenRequest('dailyDive',request.timestamp??null,request.mode??'unknown');
  priorSceneMouse=document.documentElement.classList.contains('realm-mouse')
   ?stage.playerMenuFacing?.location():null;
- cancelHoverExit();lastMenuMouse=origin||null;
+ cancelHoverExit();lastMenuMouse=origin||null;openOrigin=owner&&origin?{x:origin.x,y:origin.y}:null;
  cancelHoverDwell();clearTimer(gameCloseTimer);if(owner){gameCloseTimer=0;acceptedLink=null;owner.cancel(prewarm);prewarm=0;}
  hoverBlocked=true;enteredMenu=false;guide.hide();
  trigger.removeAttribute('data-pointer-return');
@@ -236,7 +238,10 @@ trigger.addEventListener('pointermove',event=>{
 trigger.addEventListener('pointerleave',event=>{
  observeInput?.("daily-trigger",event);
  cancelHoverDwell();hoverPoint=null;if(profileHover){eventProfile?.abort(profileHover,'canceled');profileHover=null;}if(owner){owner.cancel(prewarm);prewarm=0;}
- if(!menu.open)hoverBlocked=false;
+ // In mounted owner mode a top-layer close can synthesize pointerleave
+ // while the physical pointer is still over the trigger. Existing committed
+ // world-motion authority is the only proof of a genuine outside exit.
+ if(!owner&&!menu.open)hoverBlocked=false;
 });
 function clickWater(event){
  observeInput?.("daily-trigger",event);
@@ -266,11 +271,11 @@ function settleClose(event=null){
  if(owner){if(owner.unexpectedClose()||!allowed())return;if(!closePending&&!stage.hasAttribute('data-daily-dive-open'))return;closePending=false;}
  let token=null;if(eventProfile&&stage.hasAttribute('data-daily-dive-open')){token=eventProfile.begin('dailyDive','close',null,'native');profileToken=token;}const cleanupAt=token?eventProfile.stamp(token):null;
  trigger.setAttribute('aria-expanded','false');cancelHoverExit();trigger.focus({preventScroll:true});
- menu.classList.remove('splash-live');spray.clear();enteredMenu=false;if(stage.hasAttribute('data-daily-dive-open'))handoffMouse(token);guide.hide();lastMenuMouse=null;
+ menu.classList.remove('splash-live');spray.clear();enteredMenu=false;if(stage.hasAttribute('data-daily-dive-open'))handoffMouse(token);guide.hide();lastMenuMouse=null;openOrigin=null;
  eventProfile?.phase(token,'close-cleanup',cleanupAt);
  // Escape leaves the pointer where it was. Wait for a genuine exit before opening again.
  if(owner)clearFrame(closeFrame);
- closeFrame=frame(()=>{if(owner)closeFrame=0;if(!menu.open&&!trigger.matches(':hover'))hoverBlocked=false});owner?.notifyReadiness();
+ closeFrame=frame(()=>{if(owner)closeFrame=0;if(!owner&&!menu.open&&!trigger.matches(':hover'))hoverBlocked=false});owner?.notifyReadiness();
 }
 menu.addEventListener('close',settleClose);
 trigger.addEventListener('blur',()=>trigger.removeAttribute('data-pointer-return'));
@@ -289,7 +294,7 @@ function settleAccepted(){
   clearTimer(gameCloseTimer);gameCloseTimer=0;acceptedLink=null;if(menu.open)closeMenu('game-link');
  }
  if(!menu.open&&(closePending||stage.hasAttribute('data-daily-dive-open')))settleClose();
- if(closeFrame){clearFrame(closeFrame);closeFrame=0;if(!menu.open&&!trigger.matches(':hover'))hoverBlocked=false;}
+ if(closeFrame){clearFrame(closeFrame);closeFrame=0;if(!owner&&!menu.open&&!trigger.matches(':hover'))hoverBlocked=false;}
  return !closePending;
 }
 function suspendOwned(){
