@@ -48,7 +48,7 @@ with sync_playwright() as pw:
    style=p.add_style_tag(content=f'#layered-stage > :not([data-dish-capture="{group}"]){{opacity:0!important}}')
    p.wait_for_timeout(120)
    layer=Image.open(io.BytesIO(p.screenshot(omit_background=True))).convert("RGBA")
-   style.evaluate("e=>e.remove()");image.alpha_composite(layer)
+   style.evaluate("e=>e.remove()");image.alpha_composite(layer);layer.save(out/f"{name}-{group}.png")
   image.save(out/name);return image
  before=compose_capture("base-native-before.png")
  p.evaluate("""()=>{for(const id of ['satellite-dish','dish-receiver'])document.querySelector('#kitchen-sprites [data-kitchen-part="'+id+'"]').style.setProperty('opacity','0','important');document.querySelector('#kitchen-sprites [data-motion="satellite-dish"]').style.setProperty('opacity','0','important')}""")
@@ -74,12 +74,32 @@ with sync_playwright() as pw:
  for(const el of root.querySelectorAll('[data-kitchen-part],[data-motion]'))el.style.setProperty('opacity', ['satellite-dish','dish-receiver'].includes(el.dataset.kitchenPart)?'1':'0','important');
  }""")
  p.add_style_tag(content='#layered-stage > :not(#kitchen-sprites){opacity:0!important}')
+ print("source hierarchy",p.evaluate("""()=>[...document.querySelector('#layered-stage').children].map(e=>({id:e.id,group:e.dataset.dishCapture,z:getComputedStyle(e).zIndex,opacity:getComputedStyle(e).opacity}))"""))
  p.wait_for_timeout(120)
  sprite=Image.open(io.BytesIO(p.screenshot(omit_background=True))).convert("RGBA").crop(box)
  sprite.save(out/"dish-idle-native.png")
  check=after.crop(box).copy();check.alpha_composite(sprite)
  ex=ImageChops.difference(check,native_crop).getextrema()
  report["idleCompositeExtrema"]=ex
+ # Keep strict original gate; emit diagnostics of the actual failed comparison.
+ wrong=[]
+ for yy in range(sprite.height):
+  for xx in range(sprite.width):
+   a,bv=check.getpixel((xx,yy)),native_crop.getpixel((xx,yy))
+   delta=abs(a[3]-bv[3])
+   if delta>2:wrong.append((delta,xx,yy,a,bv,sprite.getpixel((xx,yy)),after.crop(box).getpixel((xx,yy))))
+ wrong.sort(reverse=True)
+ print("worst alpha",wrong[:12])
+ for group in ("base-1","base-2","base-3"):
+  f=Image.open(out/f"base-native-before.png-{group}.png").convert("RGBA").crop(box)
+  a=Image.open(out/f"base-native-without-dish.png-{group}.png").convert("RGBA").crop(box)
+  c=a.copy();c.alpha_composite(sprite)
+  print("group",group,"diff",ImageChops.difference(a,f).getextrema(),"comp",ImageChops.difference(c,f).getextrema())
+ report["baseRegionSources"]={group:Image.open(out/f"base-native-before.png-{group}.png").convert("RGBA").crop(box).getextrema() for group in ("base-1","base-2","base-3")}
+ (out/"capture-summary.json").write_text(json.dumps(report,indent=2));print(json.dumps(report))
+ for file in ("satellite-dish.png","dish-receiver.png","dish-native-clean.png","dish-native-reference.png","dish-idle-native.png"):
+  data=(out/file).read_bytes()
+  print("ASSET",file,hashlib.sha256(data).hexdigest(),base64.b64encode(data).decode("ascii"))
  assert all(x[1]<=1 for x in ex),ex
  assert all(x[1]==0 for x in extrema),extrema
  (out/"capture-summary.json").write_text(json.dumps(report,indent=2));print(json.dumps(report))
