@@ -66,16 +66,17 @@ export function crtAtlasTexel(plan,physicalX,physicalTopY){
  demand(Number.isInteger(physicalX)&&Number.isInteger(physicalTopY)&&physicalX>=x&&physicalX<x+w&&physicalTopY>=y&&physicalTopY<y+h,"CRT sample outside support");
  return [ax+physicalX-x,H-1-ay-(physicalTopY-y)];
 }
-export function createPersistentScreenBatch(gl,image,crtSource,{hidden=()=>false,makeCanvas=(w,h)=>new OffscreenCanvas(w,h),makeProgram,now=()=>performance.now(),cropOnly=false}={}){
+export function createPersistentScreenBatch(gl,image,crtSource,{hidden=()=>false,makeCanvas=(w,h)=>new OffscreenCanvas(w,h),makeProgram,now=()=>performance.now(),cropOnly=false,directCrtData=false}={}){
  demand(image?.width===771&&image?.height===287&&crtSource?.owns&&typeof makeProgram==="function"&&typeof gl.getError==="function"&&typeof gl.isContextLost==="function","invalid bitmap, source or GL ownership");
- demand(gl.getParameter(gl.MAX_TEXTURE_SIZE)>=W&&typeof cropOnly==="boolean","texture limit or private crop mode");
+ demand(gl.getParameter(gl.MAX_TEXTURE_SIZE)>=W&&typeof cropOnly==="boolean"&&typeof directCrtData==="boolean"&&(!directCrtData||cropOnly),"texture limit or private crop mode");
  if(cropOnly)demand(CROP_PIXELS===21979&&monitorRegions.length===3,"Exact original crop support");
- let texture=null,monitorSurface=null,crtSurface=null,monitorState=null,crtState=null,closed=false,pending=null,written=false;
+ let texture=null,monitorSurface=null,crtSurface=null,crtData=null,monitorState=null,crtState=null,closed=false,pending=null,written=false;
  let monitorProgram=null,crtProgram=null,vao=null,mu=null,cu=null;
+ let crtDirectTransfers=0,crtDirectBytes=0;
  let allocations=0,releases=0,monitorPaints=0,crtPaints=0,monitorUploads=0,monitorTransferCalls=0,crtUploads=0,monitorBytes=0,crtBytes=0,attempts=0,commits=0,guards=0,lostChecks=0,failures=0,lastFailure=null,checks=[];
  const stat=()=>{const a=checks.slice().sort((x,y)=>x-y),at=p=>a[Math.max(0,Math.ceil(a.length*p)-1)]??0;return {samples:a.length,p50:at(.5),p95:at(.95),p99:at(.99),max:a.at(-1)??0};};
  const source=createMonitorMotion(image,{makeCanvas(w,h){demand(!monitorSurface&&w===W&&h===H&&!hidden(),"monitor source cap");const c=makeCanvas(w,h);if(c?.width!==w||c.height!==h){if(c)c.width=c.height=1;throw Error("monitor source dimensions");}return monitorSurface=c;}});
- function clearSurfaces(){if(monitorSurface){source.release();monitorSurface=null;}if(crtSurface){crtSurface.width=crtSurface.height=1;crtSurface=null;}}
+ function clearSurfaces(){if(monitorSurface){source.release();monitorSurface=null;}if(crtSurface){crtSurface.width=crtSurface.height=1;crtSurface=null;}crtData=null;}
  function releaseTexture(){if(texture){gl.deleteTexture(texture);texture=null;releases++;}}
  function park(){releaseTexture();clearSurfaces();monitorState=crtState=pending=null;written=false;}
  function dispose(){if(closed)return;park();if(vao)gl.deleteVertexArray(vao);if(monitorProgram)gl.deleteProgram(monitorProgram);if(crtProgram)gl.deleteProgram(crtProgram);vao=monitorProgram=crtProgram=null;closed=true;}
@@ -127,10 +128,13 @@ export function createPersistentScreenBatch(gl,image,crtSource,{hidden=()=>false
     stage="source paint";
     if(monitorDirty){source.activate(mon.rasterPose.activation);source.update(mon.rasterPose.t,false);demand(monitorSurface?.width===W&&monitorSurface.height===H,"monitor source invalid");}
     if(crtDirty){
-     const [,,w,h]=plan.rect;if(!crtSurface)crtSurface=makeCanvas(w,h);else if(crtSurface.width!==w||crtSurface.height!==h){crtSurface.width=w;crtSurface.height=h;}
+     const [,,w,h]=plan.rect;if(!crtSurface){crtSurface=makeCanvas(w,h);if(directCrtData)crtSurface.getContext("2d",{alpha:true,colorSpace:"srgb",willReadFrequently:true});}else if(crtSurface.width!==w||crtSurface.height!==h){crtSurface.width=w;crtSurface.height=h;}
      demand(crtSurface?.width===w&&crtSurface.height===h,"CRT source dimensions");
      const g=crtSurface.getContext("2d",{alpha:true,colorSpace:"srgb"});demand(g&&typeof g.reset==="function","CRT source context");
      g.reset();g.setTransform(plan.local[0],0,0,plan.local[1],plan.local[2],plan.local[3]);crtSource.paint(g,crt);
+     if(directCrtData){const rgba=g.getImageData(0,0,w,h).data;if(!crtData||crtData.length!==rgba.length)crtData=new Uint8Array(rgba.length);
+      for(let y=0;y<h;y++)for(let x=0;x<w;x++){const a=(y*w+x)*4,b=((h-y-1)*w+x)*4,k=rgba[a+3];crtData[b]=Math.floor((rgba[a]*k+127)/255);crtData[b+1]=Math.floor((rgba[a+1]*k+127)/255);crtData[b+2]=Math.floor((rgba[a+2]*k+127)/255);crtData[b+3]=k;}
+     }
     }
     demand(!hidden(),"hidden before transfer");stage="GL upload";beforeTransfer();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);
     try{
@@ -150,10 +154,15 @@ export function createPersistentScreenBatch(gl,image,crtSource,{hidden=()=>false
      }
      // Legacy full upload overwrites the CRT. Crop mode only writes the
      // three exact disjoint monitor supports, so a frozen CRT stays resident.
-     if(crtWrite){attempts++;gl.texSubImage2D(gl.TEXTURE_2D,0,...plan.upload,gl.RGBA,gl.UNSIGNED_BYTE,crtSurface);}
+     if(crtWrite){attempts++;
+      if(directCrtData){const [,,w,h]=plan.rect;demand(crtData?.length===w*h*4,"exact CRT typed data");gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+       try{gl.texSubImage2D(gl.TEXTURE_2D,0,...plan.upload,w,h,gl.RGBA,gl.UNSIGNED_BYTE,crtData);}
+       finally{gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);}
+      }else gl.texSubImage2D(gl.TEXTURE_2D,0,...plan.upload,gl.RGBA,gl.UNSIGNED_BYTE,crtSurface);
+     }
     }finally{gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);}
    }
-   if(!mon&&monitorSurface){source.release();monitorSurface=null;}if(!crt&&crtSurface){crtSurface.width=crtSurface.height=1;crtSurface=null;}
+   if(!mon&&monitorSurface){source.release();monitorSurface=null;}if(!crt&&crtSurface){crtSurface.width=crtSurface.height=1;crtSurface=null;crtData=null;}
    written=true;
   }catch(error){throw Error("HOLD persistent screens "+stage+": "+String(error?.message??error),{cause:error});}
  }
@@ -164,7 +173,7 @@ export function createPersistentScreenBatch(gl,image,crtSource,{hidden=()=>false
   // Only pure metadata/counter publication after the shared guard.
   if(monitorDirty){monitorPaints++;monitorUploads++;monitorTransferCalls+=cropOnly?3:1;monitorBytes+=cropOnly?CROP_BYTES:MONITOR_BYTES;}
   if(crtDirty)crtPaints++;
-  if(crtWrite){crtUploads++;crtBytes+=plan.bytes;}
+  if(crtWrite){crtUploads++;crtBytes+=plan.bytes;if(directCrtData){crtDirectTransfers++;crtDirectBytes+=plan.bytes;}}
   monitorState=mon;crtState=crt?{key:crtKey,command:crt,plan}:null;if(dirty)commits++;pending=null;written=false;
  }
  function abortPlan(error){failures++;lastFailure=String(error?.message??error);park();}
@@ -191,5 +200,5 @@ export function createPersistentScreenBatch(gl,image,crtSource,{hidden=()=>false
   bind(crtProgram);const [x,y,w,h]=crtState.plan.rect,[ax,ay]=crtState.plan.atlas;
   gl.uniform2f(cu.uSize,width,height);gl.uniform2f(cu.uOrigin,x,y);gl.uniform2f(cu.uExtent,w,h);gl.uniform2i(cu.uStart,x,y);gl.uniform2i(cu.uAtlas,ax,ay);gl.uniform1i(cu.uHeight,height);gl.drawArrays(gl.TRIANGLES,0,6);
  }
- return Object.freeze({prepare,planFrame,writePlan,readyPlan,commitPlan,abortPlan,guardBatch:guard,sampleMonitor,sampleCRT,park,dispose,snapshot:()=>({textureCount:texture?1:0,allocatedPixels:texture?MONITOR_PIXELS:0,monitorSourcePixels:monitorSurface?MONITOR_PIXELS:0,crtSourcePixels:crtSurface?crtSurface.width*crtSurface.height:0,monitorRevision:pending?null:monitorState?.revision??null,crtSerial:pending?null:crtState?.command.state.serial??null,allocations,releases,monitorPaints,crtPaints,monitorUploads,monitorTransferCalls,crtUploads,monitorBytes,crtBytes,cropOnly,attempts,commits,guards,lostChecks,failures,lastFailure,cpuGuardCheckMs:stat(),qualified:false})});
+ return Object.freeze({prepare,planFrame,writePlan,readyPlan,commitPlan,abortPlan,guardBatch:guard,sampleMonitor,sampleCRT,park,dispose,snapshot:()=>({textureCount:texture?1:0,allocatedPixels:texture?MONITOR_PIXELS:0,monitorSourcePixels:monitorSurface?MONITOR_PIXELS:0,crtSourcePixels:crtSurface?crtSurface.width*crtSurface.height:0,monitorRevision:pending?null:monitorState?.revision??null,crtSerial:pending?null:crtState?.command.state.serial??null,allocations,releases,monitorPaints,crtPaints,monitorUploads,monitorTransferCalls,crtUploads,monitorBytes,crtBytes,cropOnly,directCrtData,crtDirectTransfers,crtDirectBytes,crtDirectDataBytes:crtData?.byteLength??0,attempts,commits,guards,lostChecks,failures,lastFailure,cpuGuardCheckMs:stat(),qualified:false})});
 }
