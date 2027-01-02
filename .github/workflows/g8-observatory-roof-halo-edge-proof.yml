@@ -1,0 +1,54 @@
+name: Independent exact original halo endpoint interpolation edge guard
+on:
+  push:
+    branches: [performance/g8-observatory-roof-halo-edge-proof-jan2]
+    paths: [.github/workflows/g8-observatory-roof-halo-edge-proof.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python -m pip install pillow==13.0.0
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18447688973/zip" -o original.zip
+          python - <<'PY'
+          import hashlib,zipfile,io,math,json
+          from pathlib import Path
+          from PIL import Image,ImageChops
+          assert hashlib.sha256(Path("original.zip").read_bytes()).hexdigest()=="859cabb251e44692ea09be4c88e0a052bd083f57fe68bf2b64131c2cb5464a34"
+          z=zipfile.ZipFile("original.zip")
+          rects=[(205,310,269,372),(415,310,479,372)]
+          rows=[]
+          for ms in (0,4000):
+           lo,hi=(Image.open(io.BytesIO(z.read(f"source-{ms}-{r}.png"))).convert("RGBA") for r in (.52,.6))
+           for i,r in enumerate(rects):
+            a,b=lo.crop(r),hi.crop(r);d=ImageChops.difference(a,b)
+            bs=[q.getbbox() for q in d.split() if q.getbbox()];bounds=[min(q[0] for q in bs),min(q[1] for q in bs),max(q[2] for q in bs),max(q[3] for q in bs)]
+            assert bounds[0]>=2 and bounds[1]>=2 and bounds[2]<=a.width-2 and bounds[3]<=a.height-2,(ms,i,bounds)
+            # Compare clipped alternate sampling against true whole-image
+            # sampling in the first/last half-texel where it clamps.
+            def sample(im,x,y):
+             x-=.5;y-=.5;i=math.floor(x);j=math.floor(y);u=x-i;v=y-j
+             return [sum(im.getpixel((max(0,min(im.width-1,xx)),max(0,min(im.height-1,yy))))[k]*wx*wy for xx,wx in ((i,1-u),(i+1,u)) for yy,wy in ((j,1-v),(j+1,v))) for k in range(4)]
+            peak=0;where=None
+            for x in [0,.125,.25,.375,63.625,63.75,63.875,64]:
+             for y in range(1,61):
+              old=sample(b,x,y);ref=sample(hi,r[0]+x,r[1]+y);q=max(abs(j-k)for j,k in zip(old,ref))
+              if q>peak:peak=q;where=[x,y]
+            for y in [0,.125,.25,.375,61.625,61.75,61.875,62]:
+             for x in range(1,63):
+              old=sample(b,x,y);ref=sample(hi,r[0]+x,r[1]+y);q=max(abs(j-k)for j,k in zip(old,ref))
+              if q>peak:peak=q;where=[x,y]
+            rows.append(dict(ms=ms,halo=i,deltaBounds=bounds,clampedEdgePeak=peak,where=where))
+          print("HALO_EDGE",json.dumps(rows))
+          PY
