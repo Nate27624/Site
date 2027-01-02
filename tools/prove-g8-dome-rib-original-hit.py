@@ -26,7 +26,11 @@ try:
   b=pw.chromium.launch(channel="chrome")
   for reduced in (False,True):
    p=b.new_page(viewport={"width":1400,"height":862},device_scale_factor=1.5,reduced_motion="reduce" if reduced else "no-preference")
-   p.goto(f"http://127.0.0.1:{server.server_port}/?{QUERY}");p.wait_for_function(READY,timeout=120000);p.wait_for_function("window.__roofAudit?.state().cache")
+   p.add_init_script("const raf=requestAnimationFrame;window.requestAnimationFrame=f=>raf(t=>{if(!window.stopRoofAudit)f(t)});")
+   p.goto(f"http://127.0.0.1:{server.server_port}/?{QUERY}")
+   if not reduced:p.wait_for_function(READY,timeout=120000)
+   p.wait_for_function("window.__roofAudit&&Number.isFinite(__roofAudit.state().painted)&&!__roofAudit.state().hidden",timeout=60000)
+   if not reduced:p.wait_for_function("window.__roofAudit?.state().cache")
    s=p.evaluate("__roofAudit.state()");points=p.evaluate("""()=>{const out=[];for(let y=10;y<250;y+=10)for(let x=540;x<960;x+=10)if(__roofAudit.hit(x,y)==='dome-lights')out.push([x,y]);return out;}""");assert points,"Original roof has no actual registered hit"
    # select broad stable interior point closest to 700,100, not a synthetic target.
    xy=min(points,key=lambda q:(q[0]-700)**2+(q[1]-100)**2)
@@ -44,7 +48,7 @@ try:
      union=ImageChops.lighter(union,m);img.save(out/f"dome-age-{i}.png")
      phases.append({"age":age,"diffPixels":sum(q>0 for q in m.getdata()),"bounds":m.getbbox()})
     union.save(out/"dome-active-union.png");row["activePhases"]=phases;row["unionPixels"]=sum(q>0 for q in union.getdata());row["unionBounds"]=union.getbbox();row["union16x16Tiles"]=sum(union.crop((x,y,min(x+16,union.width),min(y+16,union.height))).getbbox() is not None for y in range(0,union.height,16) for x in range(0,union.width,16))
-   report["cohorts"].append(row);p.close()
+   report["cohorts"].append(row);(out/"report.json").write_text(json.dumps(report,indent=2));print("DOME_COHORT",json.dumps({k:v for k,v in row.items() if k!="hitPoints"}),flush=True);p.close()
   b.close()
 finally:server.shutdown();server.server_close()
 (out/"report.json").write_text(json.dumps(report,indent=2));print("DOME_CLICK_SOURCE",json.dumps(report),flush=True)
