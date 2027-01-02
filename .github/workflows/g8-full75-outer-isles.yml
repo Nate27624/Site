@@ -1,0 +1,125 @@
+name: Original west/east island and full75 contextual qualification
+on:
+  push:
+    branches: [performance/g8-outer-isles-source-jan2]
+    paths: [.github/workflows/g8-full75-outer-isles.yml, tools/qualify-g8-full75-outer-isles.py, tools/stage-g8-full75-outer-isles-proof.py, tools/g8-outer-isles-source-proof.mjs, tools/g8-outer-isles-source-proof.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: cb4e56c7bf644fc6bd96b082558b78c66900e2fb
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 60a77cee1c847e51ab5928d48e7802d53a93a797
+          path: patch
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          path: native
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Pin full67 threshold source and exact projector composition
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C base rev-parse HEAD)" = cb4e56c7bf644fc6bd96b082558b78c66900e2fb
+          test "$(git -C patch rev-parse HEAD)" = 60a77cee1c847e51ab5928d48e7802d53a93a797
+          git -C patch merge-base --is-ancestor cb4e56c7bf644fc6bd96b082558b78c66900e2fb HEAD
+          (cd patch && npm ci --ignore-scripts && node tests/native-mounted-responsive-runtime-source.mjs && node tests/native-world-runtime.mjs)
+          (cd base && npm ci --ignore-scripts)
+          python -m pip install -r patch/requirements-dev.txt
+          python -m playwright install chromium
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18447892298/zip" -o previous.zip
+          python - <<'PY'
+          import hashlib,pathlib,shutil,zipfile
+          P=pathlib.Path;sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          assert sha(P("previous.zip"))=="b7b6de5fd959ff024312877b8e6ee09d73cf2e4142a4be11a9c61d1963e32ef8"
+          z=zipfile.ZipFile("previous.zip");names=z.namelist();assert "patch/test/study-workshop-variant/world.json" in names and "patch/test/projector-variant/house-3.webp" in names,names[:40]
+          z.extractall("_previous")
+          n=P("_previous/patch");m=P("_previous/base")
+          for a in ("base","patch"):
+              d=P("_ab")/a;shutil.copytree(n,d)
+              assert sha(d/"frozen-art-manifest.json")=="2662c414a513a902d4f039a6708715f03e03b0d529cc1c98e5c50bca37e64630"
+              assert sha(d/"test/study-workshop-variant/world.json")=="6fa2cac56ecfff138d78080450cffbe350a1656b089e08f49d810cf72edb766e"
+              assert sha(d/"test/gear-variant/table-consolidated-2.webp")=="09afbf3a6dc43fba88d803d65e6de5e3efa4a0df9e99196bae5de0cd710e6430"
+              assert sha(d/"test/gear-variant/world.json")=="3ef88259cdd55f641e26a4552e2da99da017f1236301aa6125273835feac2183"
+              assert sha(d/"test/dial-variant/house-consolidated-1.webp")=="5abdae5ac8570e5ee4f9219ef39e3796545012c30c02fb564a852f6f6e8ed8db"
+              assert sha(d/"test/dial-variant/dial-parts.webp")=="3c88c7e9036b5001b0848df040b65aaf3ba2625888f6e453a9a963dc65b76088"
+              assert sha(d/"test/projector-variant/house-3.webp")=="ca844363f5dfe1be20cffaa954d8cc2b76eec086cd3857675b16f020048c6873"
+              assert (d/"test/threshold-cels/threshold-pulse-0.webp").is_file() and (d/"test/threshold-cels/threshold-pulse-1.webp").is_file()
+              for p in (d/"test/house-3.webp",d/"test/table-consolidated-2.webp",d/"test/rack-variant/table-consolidated-2.webp",d/"test/study-workshop-variant/table-consolidated-2.webp",d/"test/house-consolidated-1.webp"):p.unlink(missing_ok=True)
+              html=P(a,"labs/world/native-packed-sky-regression-normal.html").read_text()
+              (d/"test/g7-coalesce.html").write_text(html.replace("native-packed-sky-regression-normal-entry.js","g7-coalesce.js"))
+          PY
+          python patch/tools/build-outer-isles-variant.py patch _ab/patch/test/outer-isles-variant
+          rm _ab/patch/test/base-0.webp
+          find _ab/patch -name base-0.webp ! -path "_ab/patch/test/outer-isles-variant/base-0.webp" -delete
+          test -f _ab/patch/test/outer-isles-variant/base-0.webp
+          test "$(find _ab/patch -name base-0.webp | wc -l)" = 1
+          (cd native && npm ci --ignore-scripts && REALM_RELEASE_PRESENTATION=native-static python tools/build_site.py --output candidate-site)
+          test "$(find native/candidate-site -name realm-concept.webp | wc -l)" = 1
+          cp "$(find native/candidate-site -name realm-concept.webp)" concept.webp
+          python -u harness/tools/g8-outer-isles-source-proof.py
+          for arm in base patch; do
+            (
+              cd "$arm"
+              COMMIT=$(git rev-parse HEAD);TREE=$(git rev-parse HEAD^{tree})
+              python ../harness/tools/stage-g8-full75-outer-isles-proof.py
+              node_modules/.bin/esbuild labs/world/.g7-coalesce-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__="\"$COMMIT\"" --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile="../_ab/$arm/test/g7-coalesce.js"
+            )
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-g8-full75-outer-isles-ab
+          path: _ab/
+          if-no-files-found: error
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-g8-full75-outer-isles-ab
+          path: _ab/
+      - name: Actual four viewport projector source and trusted original route
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g8-full75-outer-isles.py _ab _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-full75-outer-isles-evidence-${{ runner.os }}
+          path: _evidence/
+          if-no-files-found: warn
