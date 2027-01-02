@@ -163,6 +163,15 @@ def main(root,out):
    if wait_size(101):break
   report["matchedBare"]=wait_size(101)
   report["matchedViewport"]=latest_bare(101);save()
+  # The archived Quartz witness proved a UserNotificationCenter overlay
+  # at x382..642,y104..352. Relocate only our own browser window via its
+  # empty tab-strip/title area, preserving the exact native CSS viewport.
+  before=dict(windows()[0]["kCGWindowBounds"]);x=int(before["X"])+int(before["Width"])-150;y=int(before["Y"])+14
+  need(x>650 and y<104,"Safe browser title drag does not touch notification")
+  gui.moveTo(x,y);gui.dragTo(x,y+60,duration=.6,button="left");time.sleep(.5)
+  after=dict(windows()[0]["kCGWindowBounds"]);report["nativeRelocation"]={"before":before,"after":after};save()
+  need(after["Width"]==before["Width"] and after["Height"]==before["Height"] and after["Y"]>=before["Y"]+45,"Same-size actual browser relocation not achieved")
+  need(wait_size(101),"Bare native viewport changed during relocation")
   key("command+w");time.sleep(.3);need(focused(),"Native window lost foreground closing bare tab")
   def wait_event(n,kind,after=0,timeout=90,epoch=None):
    until=time.monotonic()+timeout
@@ -219,12 +228,12 @@ def main(root,out):
      for w in Quartz.CGWindowListCopyWindowInfo(Quartz.kCGWindowListOptionOnScreenOnly,Quartz.kCGNullWindowID):
       b=w.get("kCGWindowBounds",{});l,t,ww,hh=[b.get(k,0) for k in ("X","Y","Width","Height")]
       if l<=px<l+ww and t<=py<t+hh:
-       result["windows"].append({k:w.get(k) for k in ("kCGWindowOwnerName","kCGWindowName","kCGWindowLayer","kCGWindowNumber","kCGWindowAlpha","kCGWindowBounds")})
+       result["windows"].append({k:w.get(k) for k in ("kCGWindowOwnerName","kCGWindowLayer","kCGWindowNumber","kCGWindowAlpha","kCGWindowBounds")})
     except Exception as exc:result["windowError"]=str(exc)
     try:
      ax=Quartz.AXUIElementCreateSystemWide();err,hit=Quartz.AXUIElementCopyElementAtPosition(ax,float(px),float(py),None);result["axError"]=int(err)
      if err==0:
-      for key in ("AXRole","AXSubrole","AXTitle","AXDescription"):
+      for key in ("AXRole","AXSubrole"):
        e,value=Quartz.AXUIElementCopyAttributeValue(hit,key,None);result[key]=str(value)[:100] if e==0 else int(e)
     except Exception as exc:result["axUnavailable"]=str(exc)
     return result
@@ -249,8 +258,7 @@ def main(root,out):
    # A genuine trusted target pointer receipt must arrive before native click,
    # proving the browser chrome/zoom popup cannot silently intercept it.
    print("NATIVE_CALIBRATED_TARGET",point,[cx,cy],[x,y],offset,[sx,sy],flush=True)
-   # Dismiss genuine browser chrome (if open) using ordinary OS Escape. No synthetic input.
-   gui.press("esc");time.sleep(.5);need(focused(),"Browser lost foreground while dismissing zoom UI")
+   need(focused(),"Browser lost foreground before native target approach")
    # Approach exact target from a previously proven canvas row, rather than one warp.
    sample_native(n,q,x,460);start=len(Handler.events);gui.moveTo(x,y,duration=.55);w=pointer_at(n,q,x,y,start);verify(w);need(w.get("target")=="CANVAS","Native target pointer did not reach scene")
    need(abs(w["point"][0]-cx)<=2 and abs(w["point"][1]-cy)<=2,"Calibrated native target mismatch: "+str((w["point"],[cx,cy],x,y)))
@@ -284,7 +292,6 @@ def main(root,out):
    # Wait for chrome to recede, then make distinct native movement.
    time.sleep(3.0)
    witness=sample_native(0,q,350+(len(report["visits"])%2)*20,380+(len(report["visits"])%2)*10)
-   gui.screenshot(str(out/f"zoom-{len(report['visits'])+1}.png"))
    row={"direction":direction,"shortcut":shortcut,"dpr":d,"viewport":p["viewport"],"profile":p,"trustedPointer":witness["point"]}
    # One genuine distinct world interaction at intermediate scale and
    # another after reset; avoid retriggering a transient source each step.
@@ -294,9 +301,6 @@ def main(root,out):
   report["pass"]=len(report["visits"])==6
  except Exception as e:
   report["failure"]=str(e);report["trace"]=traceback.format_exc()
-  if "gui" in locals():
-   try:gui.screenshot(str(out/"failure.png"))
-   except Exception:pass
  finally:
   save();(out/"bridge-events.json").write_text(json.dumps(Handler.events,indent=2));(out/"navigation-requests.json").write_text(json.dumps(Handler.requests,indent=2))
   if proc is not None:
