@@ -1,0 +1,159 @@
+name: Full76 roof and west original scoped composition
+on:
+  push:
+    branches: [performance/g8-full76-roof-west-jan2]
+    paths: [.github/workflows/g8-full76-roof-west.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 79bb40f99ae398ecef44d3d13371a2df817c7c40
+          path: patch
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 93502ca285d20709e72a91a2f384bb5ac38265b3
+          path: common
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 2327fdf01e336b028f2dceecae7e32dcfa6dc147
+          path: west
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: c801cf246c1bdbfa651aa6c5281dedf215fdb7e8
+          path: roof
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact source seals and independent decoded selected plate proof
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C patch rev-parse HEAD)" = 79bb40f99ae398ecef44d3d13371a2df817c7c40
+          test "$(git -C patch rev-parse HEAD^{tree})" = 6f4e38c8525f8d779d0dfcc3e197aa184c666451
+          test "$(git -C common rev-parse HEAD^{tree})" = bb882c8cf2dde49157d895a0a882a0f40e34b1b0
+          test "$(git -C west rev-parse HEAD^{tree})" = b52ee438cd3a0b3f1f06b808c3181757be1dc017
+          test "$(git -C roof rev-parse HEAD^{tree})" = bf0ae4e3662d4117495e80cb4c068be0bd437a25
+          (cd patch && npm ci --ignore-scripts && node tests/native-mounted-responsive-runtime-source.mjs && node tests/native-world-runtime.mjs)
+          for arm in common west roof; do (cd "$arm" && npm ci --ignore-scripts); done
+          python -m pip install -r patch/requirements-dev.txt
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18448994272/zip" -o roof-stage.zip
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18449597519/zip" -o west-stage.zip
+          python patch/tools/build-west-isle-variant.py patch generated-west
+          python - <<'PY'
+          import hashlib,pathlib,shutil,zipfile
+          P=pathlib.Path;sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          assert sha(P("roof-stage.zip"))=="6297ee356b2f311f7a4006b48b3f9cdac47e9d6dff09e098220c8c67b8cd4c2c"
+          assert sha(P("west-stage.zip"))=="a6dd09d8c9bf86cbbb994fe6f26356edd97122a587810e0f1f73b0a16a4a478d"
+          zipfile.ZipFile("roof-stage.zip").extractall("_roof")
+          zipfile.ZipFile("west-stage.zip").extractall("_west")
+          for arm,src in (("common","_roof/base"),("roof","_roof/patch"),("west","_west/patch"),("patch","_roof/patch")):
+              d=P("_suite")/arm;shutil.copytree(src,d)
+          shutil.copytree("_west/patch/test/west-isle-variant","_suite/patch/test/west-isle-variant")
+          (P("_suite/patch/test/base-0.webp")).unlink()
+          assert sha(P("_suite/patch/test/roof-variant/dome-rail-endpoints.webp"))=="5c6b26cb08ceb2d69184d1fcb28e117d352eb8907d74ec30d93692d0426a8537"
+          for n in ("base-0.webp","west-isle-body-source.png","west-isle-water-source.png"):
+              assert (P("generated-west")/n).read_bytes()==(P("_suite/patch/test/west-isle-variant")/n).read_bytes()
+          shutil.copytree("_suite/patch","_combined")
+          for arm in ("west","patch"):
+              assert not (P("_suite")/arm/"test/base-0.webp").exists()
+          for arm in ("roof","patch"):
+              assert (P("_suite")/arm/"test/roof-variant/dome-rail-endpoints.webp").is_file()
+          PY
+          python -u harness/tools/prove-g8-full76-west-roof-disjoint.py
+          for arm in common west roof patch; do
+            (
+              cd "$arm"
+              COMMIT=$(git rev-parse HEAD);TREE=$(git rev-parse HEAD^{tree})
+              bundle () { node_modules/.bin/esbuild "$1" --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__="\"$COMMIT\"" --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile="../_suite/$arm/test/$2"; }
+              python ../harness/tools/stage-g8-full75-normal.py .
+              bundle labs/world/.g8-enhanced67-warm-entry.js g7-coalesce.js
+              if [ "$arm" = patch ] || [ "$arm" = west ]; then
+                python ../harness/tools/stage-g8-full75-ivy-prior.py
+                bundle labs/world/.g8-ivy-actual.js g8-ivy.js
+                git restore -- labs/world/native-world-runtime.js labs/world/gpu-packed-backend.js
+                python ../harness/tools/stage-g8-full75-roof-proof.py
+                bundle labs/world/.g8-dial-actual.js g8-dial.js
+                git restore -- labs/world/native-world-runtime.js labs/world/gpu-packed-backend.js
+              fi
+              if [ "$arm" = patch ] || [ "$arm" = roof ]; then
+                python ../harness/tools/stage-g8-full75-west-isle-proof.py
+                bundle labs/world/.g7-coalesce-actual.js g8-west.js
+                git restore -- labs/world/native-world-runtime.js labs/world/gpu-packed-backend.js
+              fi
+            )
+            cp "$arm/labs/world/native-packed-sky-regression-normal.html" "_suite/$arm/test/g7-coalesce.html"
+            sed -i 's/native-packed-sky-regression-normal-entry.js/g7-coalesce.js/' "_suite/$arm/test/g7-coalesce.html"
+            sed 's/g7-coalesce.js/g8-west.js/' "_suite/$arm/test/g7-coalesce.html" > "_suite/$arm/test/g8-west.html"
+            sed 's/g7-coalesce.js/g8-ivy.js/' "_suite/$arm/test/g7-coalesce.html" > "_suite/$arm/test/g8-ivy.html"
+            sed 's/g7-coalesce.js/g8-dial.js/' "_suite/$arm/test/g7-coalesce.html" > "_suite/$arm/test/g8-dial.html"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-g8-full76-roof-west-stage
+          path: _suite/
+          if-no-files-found: error
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+        kind: [roof, west, ivy-prior, hosted-cost]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-g8-full76-roof-west-stage
+          path: _suite/
+      - shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          mkdir _ab
+          mv _suite/patch _ab/patch
+          if [ "${{ matrix.kind }}" = west ]; then
+            mv _suite/roof _ab/base
+            python -u tools/qualify-g8-full75-west-isle.py _ab _evidence
+          elif [ "${{ matrix.kind }}" = roof ]; then
+            mv _suite/west _ab/base
+            python -u tools/qualify-g8-full75-roof.py _ab _evidence
+          elif [ "${{ matrix.kind }}" = ivy-prior ]; then
+            mv _suite/west _ab/base
+            python -u tools/qualify-g8-full75-ivy-prior.py _ab _evidence
+          else
+            mv _suite/common _ab/base
+            python -u tools/measure-g8-full75-roof-cost.py _ab _evidence
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-full76-${{ matrix.kind }}-evidence-${{ runner.os }}
+          path: _evidence/
+          if-no-files-found: warn
