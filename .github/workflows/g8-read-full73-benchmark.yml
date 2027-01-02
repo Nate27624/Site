@@ -1,0 +1,39 @@
+name: Read exact full70 to full73 matched visible performance evidence
+on:
+  push:
+    branches: [performance/g8-read-full73-benchmark-jan2]
+    paths: [.github/workflows/g8-read-full73-benchmark.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify artifacts and summarize exact actual trials
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for id in 18448337153 18448044089; do
+            curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" -o "$id.zip"
+          done
+          python - <<'PY'
+          import hashlib,pathlib,json,zipfile,statistics
+          for os,id,digest in [("Windows",18448337153,"b209dbcdb27b4af338e92fbfa7bf1244fde47976e725f4047b50e1275a24248c"),("Linux",18448044089,"b378e1723dc897b6a954d356b45f71ff57692b11b7b56f951957b8ad78afc0cf")]:
+            p=pathlib.Path(f"{id}.zip");assert hashlib.sha256(p.read_bytes()).hexdigest()==digest
+            with zipfile.ZipFile(p) as z:r=json.loads(z.read("report.json"))
+            assert r["passed"] and [a["arm"] for a in r["trials"]]==["prior","latest","latest","prior"]
+            out=[]
+            for t in r["trials"]:
+              p=t["end"]["profiler"];arm=t["arm"];assert t["pass"] and t["end"]["sourceSeal"]["buildCommit"]==({"prior":"4a367796e1068f6583742a725f5238a834fa59d4","latest":"cb4e56c7bf644fc6bd96b082558b78c66900e2fb"}[arm])
+              assert [t["viewport"]["backingWidth"],t["viewport"]["backingHeight"]]==[1762,907]
+              q={k:{stat:round(p[k][stat],2) for stat in ("p50","p95","p99","worst")} for k in ("callbackGapMs","callbackWorkMs","simulationPhaseCpuMs","renderAttemptCpuMs","successfulSubmissionGapMs")}
+              events=[{"action":e["action"],"receiptToSubmit":e["submitAt"]-e["receiptAt"] if e.get("receiptAt") is not None and e.get("submitAt") is not None else None,"acceptedToSubmit":e["submitAt"]-e["acceptedAt"] if e.get("acceptedAt") is not None and e.get("submitAt") is not None else None} for e in t["end"]["eventProfile"]["samples"] if e["kind"]=="dailyDive" and e["outcome"]=="submitted"]
+              s={"arm":arm,"trial":t["trial"],"navReady":round(t["navigationToReadyWallMs"],1),"activeBoot":round(t["entryBoot"]["activeVisibleBootMs"],1),"metric":q,"phases":{k:{"wallMs":round(v["wallMs"]),"frames":v["frames"],"simSteps":v["simSteps"]} for k,v in t["phases"].items()},"daily":events,"memoryEstimate":{k:v for k,v in t["end"]["memoryEstimate"].items() if isinstance(v,(int,float))}}
+              print("TRIAL",os,json.dumps(s,separators=(",",":")));out.append(s)
+            def med(arm,k,stat):return statistics.median(t["metric"][k][stat] for t in out if t["arm"]==arm)
+            summary={k:{stat:[med("prior",k,stat),med("latest",k,stat)] for stat in ("p50","p95","p99","worst")} for k in out[0]["metric"]}
+            print("SUMMARY",os,json.dumps(summary,separators=(",",":")))
+          PY
