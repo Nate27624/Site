@@ -22,8 +22,9 @@ with sync_playwright() as pw:
    p.evaluate("""()=>{window.__recoverEvents=[];const c=document.querySelector('canvas');for(const t of ['webglcontextlost','webglcontextrestored'])c.addEventListener(t,e=>__recoverEvents.push({type:e.type,trusted:e.isTrusted}));}""")
    box=p.locator("#daily-deep-dive .trigger").bounding_box();assert box
    x=box["x"]+box["width"]/2;y=box["y"]+box["height"]/2
-   p.mouse.move(700,350);p.mouse.move(x-3,y);p.mouse.move(x+3,y)
+   p.mouse.move(700,350)
    if case=="held-click":p.mouse.click(x,y)
+   else:p.mouse.move(x-3,y);p.mouse.move(x+3,y)
    wait(p,"document.querySelector('#daily-deep-dive').shadowRoot.querySelector('dialog').open",30000)
    p.keyboard.press("Escape");wait(p,"!document.querySelector('#daily-deep-dive').shadowRoot.querySelector('dialog').open&&!__nativeWorldProfile().authority.inputLocked",30000)
    # Real CSS must settle before this forced loss. Persistent hovered trigger and native keyboard focus are retained.
