@@ -34,17 +34,25 @@ with sync_playwright() as pw:
  frozen=pathlib.Path("harness/labs/world/art/frozen-c75")
  m=json.loads((frozen/"world.json").read_text())
  members=[x["id"] for x in m["captureMembers"] if x["capture"] in ("base-1","base-2","base-3")]
- p.evaluate("""members=>{const stage=document.querySelector('#layered-stage');const keep=new Set(members);
- for(const e of stage.children)if(!keep.has(e.id))e.style.setProperty('opacity','0','important');
- document.documentElement.style.setProperty('background','transparent','important');document.body.style.setProperty('background','transparent','important');stage.style.setProperty('background','transparent','important');
- for(const el of document.querySelectorAll('#kitchen-sprites [data-kitchen-part]')){const id=el.dataset.kitchenPart;if(/^(pan-|stool-|fridge)/.test(id))el.style.setProperty('opacity','0','important');}
- for(const e of document.querySelectorAll('#kitchen-sprites [data-motion]'))if(/clock|fridge|stool|pan-/.test(e.dataset.motion))e.style.setProperty('opacity','0','important');
- }""",members)
- p.screenshot(path=str(out/"base-native-before.png"),omit_background=True)
+ # Exact frozen artist capture method: remove every stage ancestor background,
+ # capture each original base source independently, then alpha compose in order.
+ p.add_style_tag(content="html,body,body *:has(#layered-stage),#layered-stage{background:transparent!important}")
+ p.evaluate("""groups=>{const stage=document.querySelector('#layered-stage');const ids=new Map(groups.map(x=>[x.id,x.capture]));
+ for(const e of stage.children)e.dataset.dishCapture=ids.get(e.id)??'none';
+ document.querySelectorAll('#kitchen-sprites canvas[data-motion=clock-face],[data-kitchen-part^=cherry-stool-],[data-kitchen-part^=hanging-pan-],[data-kitchen-part=refrigerator-door]').forEach(c=>c.style.opacity='0');
+ }""",[x for x in m["captureMembers"] if x["capture"] in ("base-1","base-2","base-3")])
+ import io
+ def compose_capture(name):
+  image=Image.new("RGBA",(2100,1293))
+  for group in ("base-1","base-2","base-3"):
+   style=p.add_style_tag(content=f'#layered-stage > :not([data-dish-capture="{group}"]){{opacity:0!important}}')
+   p.wait_for_timeout(120)
+   layer=Image.open(io.BytesIO(p.screenshot(omit_background=True))).convert("RGBA")
+   style.evaluate("e=>e.remove()");image.alpha_composite(layer)
+  image.save(out/name);return image
+ before=compose_capture("base-native-before.png")
  p.evaluate("""()=>{for(const id of ['satellite-dish','dish-receiver'])document.querySelector('#kitchen-sprites [data-kitchen-part="'+id+'"]').style.setProperty('opacity','0','important');document.querySelector('#kitchen-sprites [data-motion="satellite-dish"]').style.setProperty('opacity','0','important')}""")
- p.screenshot(path=str(out/"base-native-without-dish.png"),omit_background=True)
- before=Image.open(out/"base-native-before.png").convert("RGBA")
- after=Image.open(out/"base-native-without-dish.png").convert("RGBA")
+ after=compose_capture("base-native-without-dish.png")
  # PIL RGBA difference bbox can ignore RGB if alpha is unchanged.
  masks=ImageChops.difference(before,after).split();box=masks[0].getbbox()
  for channel in masks[1:]:
