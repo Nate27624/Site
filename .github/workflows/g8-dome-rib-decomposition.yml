@@ -1,0 +1,39 @@
+name: Original dome active sparse source and exact ordered matte feasibility
+on:
+  push:
+    branches: [performance/g8-dome-rib-source-decomposition-jan2]
+    paths: [.github/workflows/g8-dome-rib-decomposition.yml]
+permissions:
+  contents: read
+jobs:
+  original:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          path: native
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r native/requirements-dev.txt
+          (cd native && npm ci --ignore-scripts && REALM_RELEASE_PRESENTATION=native-static python tools/build_site.py --output candidate-site)
+          python -u harness/tools/prove-g8-dome-rib-decomposition.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-dome-rib-active-source-decomposition
+          path: _decomp/
+          if-no-files-found: warn
