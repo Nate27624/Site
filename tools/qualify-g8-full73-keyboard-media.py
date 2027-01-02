@@ -69,9 +69,13 @@ def case(browser,reduced,name):
    p.wait_for_function("n=>__nativeWorldProfile().authority.status==='ready'&&__nativeWorldProfile().sourceCounters.recoveryCount>n&&!__nativeWorldProfile().authority.inputLocked",arg=oldRecovery,timeout=90000)
    q=ready(p);need(tv.is_enabled() and wii.is_enabled(),"Focus controls not recovered");key(p,TV);act(p,q["actions"]["keyboardMediaActions"]+1)
    r["recovery"]={"before":oldRecovery,"after":profile(p)["sourceCounters"]["recoveryCount"],"guardedLock":True,"keyboardAccepted":True}
+  if tv.get_attribute("aria-pressed")=="true":
+   m=profile(p)["actions"]["keyboardMediaActions"];key(p,TV);act(p,m+1)
+  need(tv.get_attribute("aria-pressed")=="false" and state(p)["media"]["power"]=="off","Original Wii off-TV predecessor")
   m=profile(p)["actions"]["keyboardMediaActions"];key(p,WII);act(p,m+1)
-  p.wait_for_function("window.__KBD_FRAME.player?.wii!==null&&window.__KBD_FRAME.player?.wii!==undefined",timeout=20000)
-  r["wii"]={"state":state(p)["wii"],"sourceTV":state(p)["media"],"keyboardAccepted":True}
+  p.wait_for_function("window.__KBD_FRAME.player?.wii?.playing===true&&window.__KBD_FRAME.player?.wii?.phase==='bowling'",timeout=60000)
+  need(tv.get_attribute("aria-pressed")=="true" and state(p)["media"]["power"]=="on","Original keyboard Wii failed to power on TV")
+  r["wii"]={"state":state(p)["wii"],"sourceTV":state(p)["media"],"keyboardAccepted":True,"fromPoweredOffTV":True,"playing":True}
   p.screenshot(path=str(out/f"{name}-wii.png"))
   events=p.evaluate("window.__KBD_EVENTS");r["events"]=events
   for label in (TV,WII):
