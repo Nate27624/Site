@@ -270,5 +270,46 @@
     "sha256": "859cabb251e44692ea09be4c88e0a052bd083f57fe68bf2b64131c2cb5464a34",
     "sourceProofHead": "0e2ec41eff6d9a8c4dae2323c9fed7d941026dc6",
     "sourceProofRun": 53255995996
+  },
+  "maskProof": {
+    "sourceArchive": "859cabb251e44692ea09be4c88e0a052bd083f57fe68bf2b64131c2cb5464a34",
+    "sourceAtlas": "b721f57ae3a68f9b5605352f1956566881f42d366c83f2463202055d8b146c9b",
+    "maskedPixels": 205286,
+    "guardedPixels": 209392,
+    "guardBounds": [
+      52,
+      1,
+      671,
+      402
+    ],
+    "maskRect": [
+      721,
+      131,
+      90,
+      427
+    ],
+    "atlas": {
+      "size": [
+        853,
+        858
+      ],
+      "bytes": 626002,
+      "sha256": "5c6b26cb08ceb2d69184d1fcb28e117d352eb8907d74ec30d93692d0426a8537"
+    },
+    "pass": true
+  },
+  "selectedAtlas": {
+    "size": [
+      853,
+      858
+    ],
+    "bytes": 626002,
+    "sha256": "5c6b26cb08ceb2d69184d1fcb28e117d352eb8907d74ec30d93692d0426a8537"
+  },
+  "maskArtifact": {
+    "id": 18448777535,
+    "sha256": "70136399c3cc85eb553cff51f528822a436d63cab05618608ca5594ec32f95c0",
+    "head": "20a9878c5c63e97b69f554160c70b7325a7bf86d",
+    "run": 53256787597
   }
 }

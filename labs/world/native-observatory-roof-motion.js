@@ -6,12 +6,12 @@ import {DIAL_SUFFIX,reverseStarDialMap} from "./native-star-dial-room.js";
 import {createSceneProgram} from "../../src/engine/render/scene-v2/gpu-backend.js";
 const F=Object.freeze,need=(v,m)=>{if(!v)throw Error("Observatory roof: "+m);},eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 export const ROOF_CAP="native-original-observatory-roof-motion",ROOF_ID="observatory-roof-motion",ROOF_SLOT="effect:"+ROOF_ID,ROOF_SUFFIX="-observatory-roof-motion";
-export const ROOF_ASSET=F({destination:"test/roof-variant/dome-rail-endpoints.webp",bytes:624358,sha256:"b721f57ae3a68f9b5605352f1956566881f42d366c83f2463202055d8b146c9b",dimensions:F([853,858])});
+export const ROOF_ASSET=F({destination:"test/roof-variant/dome-rail-endpoints.webp",bytes:626002,sha256:"5c6b26cb08ceb2d69184d1fcb28e117d352eb8907d74ec30d93692d0426a8537",dimensions:F([853,858])});
 export const ROOF_PARENT="9e59ed9db971ce8520e76303c9c9ef44200d59c557fcadc9f201efb9645af1b3";
 export const ROOF_CROP=F([811/1.5-28,76/1.5-53,716/1.5,427/1.5]);
 export const ROOF_SUPPORT=F([(811+52)/1.5-28,(76+1)/1.5-53,(671-52)/1.5,(402-1)/1.5]);
 const ROOT_ROWS=F([{id:"layered-dome-lights",z:80,order:76,originalBand:"base",capture:"base-1"},{id:"layered-observatory-rail",z:100,order:80,originalBand:"base",capture:"base-1"}]);
-const metadata=()=>({native:"465a3e0416a4e32a55339a77a1b290f27d6ffcc1",canonicalBaseSHA256:ROOF_PARENT,endpointSHA256:ROOF_ASSET.sha256,sourceProofRun:53255995996,plateRect:[750,54,1466,481],rows:ROOT_ROWS,opacity:[.94,1],railAlpha:[.52,.60]});
+const metadata=()=>({native:"465a3e0416a4e32a55339a77a1b290f27d6ffcc1",canonicalBaseSHA256:ROOF_PARENT,endpointSHA256:ROOF_ASSET.sha256,sourceProofRun:53255995996,maskProofRun:53256787597,plateRect:[750,54,1466,481],rows:ROOT_ROWS,opacity:[.94,1],railAlpha:[.52,.60]});
 const effectRow=()=>({id:"layered-dome-lights+layered-observatory-rail",band:"base",z:80,order:76,box:[...ROOF_CROP],visible:true,originallyHidden:false,axisAligned:true,nativeSmallMotion:ROOF_ID});
 const deep=x=>{if(x&&typeof x==="object"&&!Object.isFrozen(x)){for(const v of Object.values(x))deep(v);F(x);}return x;};
 export function reverseRoofMap(map){
@@ -51,18 +51,23 @@ const FRAG=`#version 300 es
 precision highp float;uniform sampler2D uTexture;uniform vec3 uMix;in vec2 q;out vec4 color;
 vec4 at(vec2 p){return texture(uTexture,p/vec2(853.,858.));}
 void main(){vec4 a=at(vec2(1.,1.)+q),b=at(vec2(1.,430.)+q);vec2 h=q-vec2(205.,310.);if(h.x>=0.&&h.x<64.&&h.y>=0.&&h.y<62.){a=mix(a,at(vec2(721.,1.)+clamp(h,vec2(.5),vec2(63.5,61.5))),uMix.y);b=mix(b,at(vec2(721.,65.)+clamp(h,vec2(.5),vec2(63.5,61.5))),uMix.y);}h=q-vec2(415.,310.);if(h.x>=0.&&h.x<64.&&h.y>=0.&&h.y<62.){a=mix(a,at(vec2(787.,1.)+clamp(h,vec2(.5),vec2(63.5,61.5))),uMix.z);b=mix(b,at(vec2(787.,65.)+clamp(h,vec2(.5),vec2(63.5,61.5))),uMix.z);}color=mix(a,b,uMix.x);}`;
+const MARK=`#version 300 es
+precision highp float;precision highp int;uniform sampler2D uTexture;in vec2 q;out vec4 color;
+void main(){ivec2 p=ivec2(floor(q));if(p.x<0||p.y<0||p.x>=716||p.y>=427)discard;int bits=int(round(texelFetch(uTexture,ivec2(721+p.x/8,131+p.y),0).r*255.));if((bits&(1<<(p.x%8)))==0)discard;color=vec4(0.);}
+`;
 export function createRoofGpu(gl,image,{hidden=()=>false}={}){
- let program=null,vao=null,tex=null,closed=false,samples=0;
- function dispose(){if(closed)return;closed=true;if(tex)gl.deleteTexture(tex);if(vao)gl.deleteVertexArray(vao);if(program)gl.deleteProgram(program);}
+ let program=null,markProgram=null,vao=null,tex=null,closed=false,samples=0,marks=0;
+ function dispose(){if(closed)return;closed=true;if(tex)gl.deleteTexture(tex);if(vao)gl.deleteVertexArray(vao);if(program)gl.deleteProgram(program);if(markProgram)gl.deleteProgram(markProgram);}
  try{
  need(!hidden()&&image?.width===853&&image?.height===858,"exact original endpoint atlas");
- program=createSceneProgram(gl,VERT,FRAG);vao=gl.createVertexArray();tex=gl.createTexture();need(program&&vao&&tex,"one immutable allocation");
- const loc=Object.fromEntries(["uRect","uSize","uTexture","uMix"].map(k=>[k,gl.getUniformLocation(program,k)]));need(Object.values(loc).every(Boolean),"shader ABI");
+ program=createSceneProgram(gl,VERT,FRAG);markProgram=createSceneProgram(gl,VERT,MARK);vao=gl.createVertexArray();tex=gl.createTexture();need(program&&markProgram&&vao&&tex,"one immutable allocation");
+ const loc=Object.fromEntries(["uRect","uSize","uTexture","uMix"].map(k=>[k,gl.getUniformLocation(program,k)]));need(Object.values(loc).every(Boolean),"shader ABI");const maskLoc=Object.fromEntries(["uRect","uSize","uTexture"].map(k=>[k,gl.getUniformLocation(markProgram,k)]));need(Object.values(maskLoc).every(Boolean),"packed source mask ABI");
  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
  const a=gl.getParameter(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL),b=gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL);
  try{gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,image);}finally{gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,a);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,b);}
  need(!gl.isContextLost()&&gl.getError()===gl.NO_ERROR,"verified immutable endpoint upload");
  function sample(c,box,w,h){need(!closed&&!hidden()&&ownsRoof(c,c.revision,c.state.time,c.state.reduced),"current roof receipt");gl.useProgram(program);gl.bindVertexArray(vao);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniform1i(loc.uTexture,0);gl.uniform2f(loc.uSize,w,h);gl.uniform4f(loc.uRect,...box);gl.uniform3f(loc.uMix,c.state.mix,...c.state.rail);gl.drawArrays(gl.TRIANGLES,0,6);samples++;}
- return F({sample,dispose,snapshot:()=>F({uploads:1,allocatedPixels:closed?0:853*858,samples,closed})});
+ function mark(c,box,w,h){need(!closed&&!hidden()&&ownsRoof(c,c.revision,c.state.time,c.state.reduced),"current original roof mask receipt");gl.useProgram(markProgram);gl.bindVertexArray(vao);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniform1i(maskLoc.uTexture,0);gl.uniform2f(maskLoc.uSize,w,h);gl.uniform4f(maskLoc.uRect,...box);gl.drawArrays(gl.TRIANGLES,0,6);marks++;}
+ return F({sample,mark,dispose,snapshot:()=>F({uploads:1,allocatedPixels:closed?0:853*858,samples,marks,closed})});
  }catch(e){dispose();throw e;}
 }

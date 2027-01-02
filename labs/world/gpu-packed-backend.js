@@ -344,7 +344,16 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
    if(c.kind===ROOF_CAP){if(c!==roofActive)throw Error("Exact original roof current source");continue;}
    if((dishActive||vaultActive||roofActive)&&c.key==="base-consolidated-0"){
     flush();let cuts=rects;if(dishActive)cuts=cuts.flatMap(r=>splitDishScissors(r,dishBox).outside);if(vaultActive)cuts=cuts.flatMap(r=>splitDishScissors(r,vaultBox).outside);if(roofActive)cuts=cuts.flatMap(r=>splitDishScissors(r,roofBox).outside);if(cuts.length)runs+=drawFlat([c],projection,cuts,canvas.width,canvas.height,false);
-    if(vaultActive){for(const r of rects){const inside=splitDishScissors(r,vaultBox).inside;if(!inside)continue;const [l,t,rp,b]=inside;gl.enable(gl.SCISSOR_TEST);gl.scissor(l,canvas.height-b,rp-l,b-t);vaultPatchOwner.sample(vaultActive,vaultBox,canvas.width,canvas.height);calls++;runs++;}gl.disable(gl.SCISSOR_TEST);vaultSamples++;}if(roofActive){if(roofSamples!==0)throw Error("Duplicate roof base painter");for(const r of rects){const inside=splitDishScissors(r,roofBox).inside;if(!inside)continue;const [l,t,rp,b]=inside;gl.enable(gl.SCISSOR_TEST);gl.scissor(l,canvas.height-b,rp-l,b-t);roofOwner.sample(roofActive,projectRoof(projection),canvas.width,canvas.height);calls++;runs++;}gl.disable(gl.SCISSOR_TEST);roofSamples++;}continue;
+    if(vaultActive){for(const r of rects){const inside=splitDishScissors(r,vaultBox).inside;if(!inside)continue;const [l,t,rp,b]=inside;gl.enable(gl.SCISSOR_TEST);gl.scissor(l,canvas.height-b,rp-l,b-t);vaultPatchOwner.sample(vaultActive,vaultBox,canvas.width,canvas.height);calls++;runs++;}gl.disable(gl.SCISSOR_TEST);vaultSamples++;}if(roofActive){if(roofSamples!==0||!stencilProgram)throw Error("Exact bounded original roof base painter");for(const r of rects){const inside=splitDishScissors(r,roofBox).inside;if(!inside)continue;const [l,t,rp,b]=inside,box=projectRoof(projection);
+     const scissor=()=>{gl.enable(gl.SCISSOR_TEST);gl.scissor(l,canvas.height-b,rp-l,b-t);};
+     try{
+      scissor();gl.enable(gl.STENCIL_TEST);gl.stencilMask(0xff);gl.clearStencil(0);gl.clear(gl.STENCIL_BUFFER_BIT);
+      gl.colorMask(false,false,false,false);gl.stencilFunc(gl.ALWAYS,1,0xff);gl.stencilOp(gl.KEEP,gl.KEEP,gl.REPLACE);roofOwner.mark(roofActive,box,canvas.width,canvas.height);calls++;runs++;
+      gl.colorMask(true,true,true,true);gl.stencilMask(0);gl.stencilFunc(gl.EQUAL,0,0xff);gl.stencilOp(gl.KEEP,gl.KEEP,gl.KEEP);
+      runs+=drawFlat([c],projection,[inside],canvas.width,canvas.height,false);
+      scissor();gl.stencilFunc(gl.EQUAL,1,0xff);roofOwner.sample(roofActive,projectRoof(projection),canvas.width,canvas.height);calls++;runs++;
+     }finally{scissor();gl.colorMask(true,true,true,true);gl.stencilMask(0xff);gl.clearStencil(0);gl.clear(gl.STENCIL_BUFFER_BIT);gl.stencilOp(gl.KEEP,gl.KEEP,gl.KEEP);gl.disable(gl.STENCIL_TEST);gl.disable(gl.SCISSOR_TEST);}
+    }roofSamples++;}continue;
    }
    if(c.kind===VAULT_CAP&&!vaultActive)continue;
    if(c.kind===DISH_CAP){
