@@ -1,0 +1,25 @@
+name: Exact native memory ledger evidence reduction
+on:
+  push:
+    branches: [performance/g8-full77-resource-ledger-jan2]
+    paths: [.github/workflows/g8-full77-resource-reduce.yml, tools/reduce-g8-full77-resource-ledger.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for row in WinRecovery:18453117415 LinuxRecovery:18452792623 WinNative:18452754807; do
+            name=${row%%:*}; id=${row##*:}
+            curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" -o "$name.zip"
+          done
+          python -u tools/reduce-g8-full77-resource-ledger.py
