@@ -22,7 +22,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 7fa9326411e5690e06d2a0413fbc50c0e5584d85
+          ref: 67733f664d8ebd093d7007592946e6b1150f76ed
           path: patch
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -38,7 +38,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C base rev-parse HEAD)" = b1b2a0000532cba6e8a7434e7dbf2255800b25ab
-          test "$(git -C patch rev-parse HEAD)" = 7fa9326411e5690e06d2a0413fbc50c0e5584d85
+          test "$(git -C patch rev-parse HEAD)" = 67733f664d8ebd093d7007592946e6b1150f76ed
           python -m pip install pillow==13.0.0
           (cd base && npm ci --ignore-scripts)
           (cd patch && npm ci --ignore-scripts && node tests/native-mounted-responsive-runtime-source.mjs)
