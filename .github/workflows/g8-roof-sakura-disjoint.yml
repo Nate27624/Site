@@ -1,0 +1,33 @@
+name: Exact decoded Sakura and roof guard source disjointness
+on:
+  push:
+    branches: [performance/g8-roof-sakura-disjoint-source-jan2]
+    paths: [.github/workflows/g8-roof-sakura-disjoint.yml, tools/prove-g8-roof-sakura-disjoint.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python -m pip install pillow==13.0.0
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18448439417/zip" -o stage.zip
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18447688973/zip" -o roof.zip
+          python tools/prove-g8-roof-sakura-disjoint.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: g8-roof-sakura-exact-decoded-disjoint
+          path: _disjoint/
+          if-no-files-found: error
