@@ -47,6 +47,7 @@ def build(repo,stage):
   rev=copy.deepcopy(m);rg=group(rev);del rg["nativeCoffeeTableLight"];rg["sha256"]=OLD
   assert rev==original and write_json(rev)==mp.read_bytes()
   mb=write_json(m);(out/"world.json").write_bytes(mb)
+  assert (pin,dest.stat().st_size,decoded,sha(mb),len(mb),lc)==("ec6f9428859762dbae427d9f25b25750de8d1fdaadd802b47acb527d92116cce",571782,"dc3ee3385627ae9c9bffdc9ddea2cac4d65ef69c2e1f8420ef54094c4601768c","6fa2cac56ecfff138d78080450cffbe350a1656b089e08f49d810cf72edb766e",135870,7094)
   for path in old.iterdir():
    if path.name not in ("world.json","table-consolidated-2.webp"):
     shutil.copy2(path,out/path.name);assert sha(path.read_bytes())==sha((out/path.name).read_bytes())
