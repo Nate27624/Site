@@ -1,0 +1,63 @@
+name: G9 screen raster context backend causal probe
+on:
+  push:
+    branches: [performance/g9-screen-context-backend-probe-jan2]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 7906be3f5bf07f394fe7525b568d51b862a7c9a5, path: serial, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 7906be3f5bf07f394fe7525b568d51b862a7c9a5, path: parallel, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18455316770/zip" -o normal.zip
+          (cd serial && npm ci --ignore-scripts)
+          (cd parallel && npm ci --ignore-scripts)
+          python -u harness/tools/stage-g9-screen-context-probe.py
+      - uses: actions/upload-artifact@v4
+        with: {name: screen-context-exact-arms, path: _ab/, if-no-files-found: error}
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/download-artifact@v4
+        with: {name: screen-context-exact-arms, path: _ab/}
+      - shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g9-screen-context-quality.py _ab _evidence
+          python -u tools/qualify-g9-screen-context-cost.py _ab _timing
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screen-context-evidence-${{ runner.os }}
+          path: |
+            _evidence/
+            _timing/
+          if-no-files-found: warn
