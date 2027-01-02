@@ -20,7 +20,7 @@ s=s.replace(old,'''
   }else{
    require(backend.draw(out.commands,view.projection,view.rects,...(portalOpeningSource?[frame.portalOpening]:[]))===true,"Native GPU submission rejected");
   }
-  if(globalThis.__coalesceProofMode===true&&frame.revision===30&&!window.__pixelReceipt){
+  if(globalThis.__coalesceProofMode===true&&frame.revision>=30&&!window.__pixelReceipt){
    const state={revision:frame.revision,t:frame.t,reduced:frame.reduced,rooms:Object.fromEntries(Object.entries(frame.rooms).map(([k,r])=>[k,r.state]))};
    const bytes=new TextEncoder().encode(JSON.stringify(state));window.__pixelReceipt={pending:true,revision:frame.revision,viewport:[canvas.width,canvas.height],stateJSON:JSON.stringify(state)};
    window.__pixelStop=true;
