@@ -212,8 +212,9 @@ export function createSharedPlayerRoom({map,assets,capabilities,roomId="player-r
    check(point(q.translate)&&Number.isFinite(q.scale)&&q.scale>=.06&&q.scale<=1&&Number.isFinite(q.opacity)&&q.opacity>=0&&q.opacity<=1,"Invalid admitted portal flight pose");
    for(const [k,v] of Object.entries(slots)){
     if(k.startsWith("hook:avatar/")||k.startsWith("hook:avatar-locator/")){slots[k]=inactive("original passage flight owns player body");continue;}
-    if(!v.commands?.some(c=>c.key==="playerCompact"||c.kind==="avatar-depth"))continue;
-    const remain=v.commands.filter(c=>c.key!=="playerCompact"&&c.kind!=="avatar-depth");slots[k]=remain.length?row(remain):inactive("original passage flight owns player body");
+    const riderCommand=c=>c.key==="playerCompact"||c.kind==="avatar-depth"||c.kind==="projected-authored-gesture";
+    if(!v.commands?.some(riderCommand))continue;
+    const remain=v.commands.filter(c=>!riderCommand(c));slots[k]=remain.length?row(remain):inactive("original passage flight owns player body");
    }
    const flight=rec(g=>{g.translate(pivot[0]+q.translate[0],pivot[1]+q.translate[1]);g.scale(q.scale,q.scale);g.translate(-pivot[0],-pivot[1]);g.globalAlpha=q.opacity;
     if(f.ordinary)paintDriveAvatar(g,sprites,anchor,f.heading,f.t,!f.reduced,f.drive);
