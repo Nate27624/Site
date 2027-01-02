@@ -1,0 +1,57 @@
+    import math
+    from PIL import ImageChops,ImageDraw
+    SHA=lambda x:hashlib.sha256(x).hexdigest()
+    assert artifact(root)["main_sha256"]=="0401ca1f30390f5bb2726618bea477d0721f99324eb4b4c9ee97f50a15864c4d"
+    assert p.evaluate("()=>{const b=document.querySelector('#layered-stage').getBoundingClientRect();return [b.x,b.y,b.width,b.height]}")==[28,53,1344,756]
+    canonical=G8_ART/"frozen-c75"; old=json.loads((canonical/"world.json").read_text());assert SHA((canonical/"world.json").read_bytes())=="2e0d8ef969e028270e086a205462d98bf7541941ad2d9bb51c793958a4786aa0"
+    raw=(canonical/"base-consolidated-0.webp").read_bytes();assert SHA(raw)=="9e59ed9db971ce8520e76303c9c9ef44200d59c557fcadc9f201efb9645af1b3"
+    baked=Image.open(io.BytesIO(raw)).convert("RGBA");ox,oy,ex,ey=next(q[1:] for q in old["layers"] if q[0]=="base-consolidated-0");assert baked.size==(ex-ox,ey-oy)
+    meta=p.evaluate("""()=>{const k=document.querySelector('#arched-kitchen'),s=document.querySelector('#layered-stage'),r=s.getBoundingClientRect();return {stage:[r.x,r.y,r.width,r.height],filter:getComputedStyle(k).filter,parent:k.parentNode.id,composite:k.bistroCompositeStats?.(),rows:[...k.querySelectorAll('[data-kitchen-part]')].map(c=>({id:c.dataset.kitchenPart,box:c.atlasBox,size:[c.width,c.height],vis:getComputedStyle(c).visibility,opacity:getComputedStyle(c).opacity,transform:getComputedStyle(c).transform,rotate:getComputedStyle(c).rotate,origin:getComputedStyle(c).transformOrigin,rect:(()=>{const b=c.getBoundingClientRect();return [b.x-r.x,b.y-r.y,b.width,b.height]})()}))}}""")
+    print("META",json.dumps(meta),flush=True)
+    assert meta["filter"]==old["kitchenActors"]["filter"] and meta["parent"]=="kitchen-sprites",meta
+    by={r["id"]:r for r in meta["rows"]};pot=by["stew-pot"];sim=by["simmer"];assert pot["box"]==[379,313,51,35] and sim["box"]==[365,256,77,99]
+    assert pot["vis"]=="visible" and sim["vis"]=="visible"
+    proof={"pass":False,"meta":meta,"scope":"original DOM capture, no implementation changes"}
+    def save():(out/"capture-proof.json").write_text(json.dumps(proof,indent=2)+"\n")
+    def emit(name,im):
+        dest=out/(name+".png");im.save(dest);print("ASSET",dest.name,SHA(dest.read_bytes()),base64.b64encode(dest.read_bytes()).decode(),flush=True)
+    def peak(a,b):return max(v for _,v in ImageChops.difference(a,b).getextrema())
+    def masked_peak(a,b,m):return max(v for band in ImageChops.difference(a,b).split() for v in ImageChops.multiply(band,m).getextrema())
+    # Replicate original frozen base capture membership and live exclusions.
+    p.evaluate("""()=>{document.querySelector('#kitchen-sprites canvas[data-motion=clock-face]').style.opacity='0';document.querySelectorAll('[data-kitchen-part^=cherry-stool-],[data-kitchen-part^=hanging-pan-],[data-kitchen-part=refrigerator-door]').forEach(c=>c.style.opacity='0')}""")
+    current=[r for r in data["captureMembers"] if r["capture"] in {"base-1","base-2","base-3"} and r["order"]!=54]
+    prior=[r for r in old["captureMembers"] if r["capture"] in {"base-1","base-2","base-3"} and r["order"]!=54]
+    assert current==prior
+    orders=[r["order"] for r in prior]
+    selector=",".join(":nth-child("+str(i+1)+")" for i in sorted(orders))
+    baseCSS="#layered-stage>:not("+selector+"){opacity:0!important}html,body,body *:has(#layered-stage),#layered-stage{background:transparent!important}"
+    def shot(css=""):
+        style=p.add_style_tag(content=baseCSS+css)
+        try:
+            p.wait_for_timeout(120); im=Image.open(io.BytesIO(p.screenshot(omit_background=True))).convert("RGBA");assert im.size==(2100,1293);return im
+        finally:style.evaluate("e=>e.remove()")
+    l,t,w,h=old["kitchenActors"]["projection"]
+    def project(x,y):return (28+l+(x-42)*w/488,53+t+(y-118)*h/388)
+    x0,y0=project(363,254);x1,y1=project(444,357)
+    q=(math.floor(x0*1.5)-2,math.floor(y0*1.5)-2,math.ceil(x1*1.5)+2,math.ceil(y1*1.5)+2);guard=(q[0]-3,q[1]-3,q[2]+3,q[3]+3);roi=(q[0]-ox,q[1]-oy,q[2]-ox,q[3]-oy)
+    target='[data-kitchen-part=stew-pot],[data-kitchen-part=simmer]'
+    on=shot();off=shot(target+"{opacity:0!important}")
+    potOnly=shot("#layered-stage>:nth-child(8)>:not(#arched-kitchen){opacity:0!important}#arched-kitchen>:not([data-kitchen-part=stew-pot]){opacity:0!important}")
+    sceneOnly=shot("#layered-stage>:nth-child(8)>:not(#arched-kitchen){opacity:0!important}#arched-kitchen>:not([data-kitchen-part=simmer]){opacity:0!important}")
+    mask=Image.new("L",on.size);ImageDraw.Draw(mask).rectangle((q[0],q[1],q[2]-1,q[3]-1),fill=255)
+    ring=Image.new("L",on.size);ImageDraw.Draw(ring).rectangle((guard[0],guard[1],guard[2]-1,guard[3]-1),fill=255);ring=ImageChops.subtract(ring,mask)
+    historic=Image.new("RGBA",on.size);historic.paste(baked,(ox,oy))
+    src=p.evaluate("""()=>{const k=document.querySelector('#arched-kitchen');return Object.fromEntries(['stew-pot','simmer'].map(id=>{const c=k.querySelector('[data-kitchen-part='+id+']');return [id,c.toDataURL().split(',')[1]]}))}""")
+    for id,data64 in src.items():
+        im=Image.open(io.BytesIO(base64.b64decode(data64))).convert("RGBA");assert im.getbbox();emit(id+"-raw",im)
+    for name,im in [("on",on),("clean",off),("pot-only-context",potOnly),("simmer-only-context",sceneOnly),("frozen",historic)]:emit(name,im.crop(q))
+    proof.update({"deviceROI":q,"plateROI":roi,"guard":guard,"worldBox":[q[0]/1.5-28,q[1]/1.5-53,(q[2]-q[0])/1.5,(q[3]-q[1])/1.5],"sourceOnOffPeak":masked_peak(on,off,mask),"outsideSourcePeak":masked_peak(on,off,ImageChops.invert(mask)),"perimeterFrozenPeak":masked_peak(on,historic,ring)})
+    modified=baked.copy();modified.paste(off.crop(q),roi[:2]);localMask=mask.crop((ox,oy,ex,ey));proof["outsideReplacementPeak"]=masked_peak(baked,modified,ImageChops.invert(localMask))
+    f=out/"base-consolidated-0.webp";modified.save(f,format="WEBP",lossless=True,exact=True,method=2);assert peak(Image.open(f).convert("RGBA"),modified)==0
+    proof["candidateSHA256"]=SHA(f.read_bytes());print("PROOF",json.dumps(proof),flush=True);save()
+    assert proof["sourceOnOffPeak"]>0 and proof["outsideSourcePeak"]==0 and proof["outsideReplacementPeak"]==0
+    # Never silently accept a frozen perimeter mismatch.
+    assert proof["perimeterFrozenPeak"]<=1,proof["perimeterFrozenPeak"]
+    proof["pass"]=True;save()
+    b.close()
+server.shutdown()
