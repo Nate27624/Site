@@ -1,0 +1,34 @@
+name: Original cat dreams GPU direct stroke coverage source qualification
+on:
+  push:
+    branches: [performance/g8-cat-dream-analytic-jan2]
+    paths: [.github/workflows/g8-cat-dream-analytic.yml,labs/world/native-cat-dream-analytic-probe.js,labs/world/native-cat-dream-analytic-proof.js,tools/qualify-g8-cat-dream-analytic.py]
+permissions: {contents: read}
+jobs:
+  actual:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          mkdir _stage
+          node_modules/.bin/esbuild labs/world/native-cat-dream-analytic-proof.js --bundle --format=esm --target=es2022 --platform=browser --outfile=_stage/proof.js
+          printf '%s\n' '<!doctype html><meta charset="utf-8"><script type="module" src="./proof.js"></script>' > _stage/index.html
+          python -u tools/qualify-g8-cat-dream-analytic.py _stage _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "cat-dream-analytic-${{ runner.os }}", path: _evidence/, if-no-files-found: warn}
