@@ -1,0 +1,27 @@
+name: Audit compact report section sizes (no profile payload disclosure)
+on:
+  push:
+    branches: [performance/g8-compact-size-audit-jan2]
+    paths: [.github/workflows/g8-compact-size-audit.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify compact evidence and summarize section lengths
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18446419345/zip" -o compact.zip
+          python - <<'PY'
+          import zipfile,json,hashlib,pathlib
+          p=pathlib.Path("compact.zip");assert hashlib.sha256(p.read_bytes()).hexdigest()=="751006b7bb3eb4a3f6f1506451cd7c3963407aae9083dd18c1d0210cf1d06ad1"
+          with zipfile.ZipFile(p) as z:q=json.loads(z.read("compact.json"))
+          n=lambda x:len(json.dumps(x,separators=(",",":"),ensure_ascii=False).encode())
+          print("SECTIONS",json.dumps({k:n(v) for k,v in q.items()}))
+          print("COUNTER_FIELDS",json.dumps({k:list(v) for k,v in q["sourceCounters"].get("byOwner",{}).items()}))
+          PY
