@@ -1,3 +1,4 @@
+import {GEAR_PLATE_ROW} from "./native-original-lab-gear.js";
 // Optional source-only projected immutable plate ownership. No renderer entry
 // uses it yet. Preserve original slots, source math and one GPU atlas/clock.
 import {VAULT_PARENT} from "./native-study-vault-room.js";
@@ -110,7 +111,7 @@ export function transformProjectedStaticCommands(commands,plan,maxCommands){
 // verifies bytes independently before decoding, with no retained byte/bitmap
 // cache. Browser decoding can finish after cancel; close that stale image.
 const defaultSHA=async b=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",b)),x=>x.toString(16).padStart(2,"0")).join("");
-export async function createVerifiedPlateAcquirer({manifestBytes,fetchBytes,decode=(b,path)=>createImageBitmap(new Blob([b],{type:"image/webp"}),{premultiplyAlpha:"premultiply",colorSpaceConversion:"default"}),sha=defaultSHA,hidden=()=>false,privateRackVariant=false,privateStudyBooksVariant=false,privateWorkshopVariant=false,privateStarBeam=false,privateTableLightVariant=false,privateStudyVaultVariant=false,privateStarProjector=false}){
+export async function createVerifiedPlateAcquirer({manifestBytes,fetchBytes,decode=(b,path)=>createImageBitmap(new Blob([b],{type:"image/webp"}),{premultiplyAlpha:"premultiply",colorSpaceConversion:"default"}),sha=defaultSHA,hidden=()=>false,privateRackVariant=false,privateStudyBooksVariant=false,privateWorkshopVariant=false,privateStarBeam=false,privateTableLightVariant=false,privateStudyVaultVariant=false,privateStarProjector=false,privateGearVariant=false}){
  require(typeof fetchBytes==="function"&&typeof decode==="function"&&typeof sha==="function"&&!hidden(),"missing or hidden source acquisition");
  require(await sha(manifestBytes)===C75_MANIFEST_SHA&&!hidden(),"exact frozen manifest drift");
  const m=JSON.parse(new TextDecoder().decode(manifestBytes));require(m.files.length===83,"canonical art count");
@@ -121,7 +122,7 @@ export async function createVerifiedPlateAcquirer({manifestBytes,fetchBytes,deco
  if(privateStudyBooksVariant||privateWorkshopVariant){
   const base=rows.get("table-consolidated-2");require(privateRackVariant&&base?.sha256==="2249e092ca03b3de40c211508702c6f277846f5b69393fd2e7d59d6d130fa46c","exact original rack predecessor");
   require(!privateTableLightVariant||privateStudyBooksVariant&&privateWorkshopVariant,"exact final coffee table composition");
-  const row=privateTableLightVariant?COFFEE_COMPOSED_TABLE_PLATE_ROW:privateStudyBooksVariant&&privateWorkshopVariant?COMPOSED_TABLE_PLATE_ROW:privateStudyBooksVariant?{destination:"test/study-variant/table-consolidated-2.webp",bytes:585058,sha256:"0175ddc75687ef1499a4052f54c63860fe11fbdef8e15fd8be2b3c6f63841682"}:{destination:"test/workshop-variant/table-consolidated-2.webp",bytes:593876,sha256:"7f7156fd2b262a6fdb94b1f9ed2ae75976d51c97d783849050c4fba4731e2ba7"};
+  const row=privateGearVariant?GEAR_PLATE_ROW:privateTableLightVariant?COFFEE_COMPOSED_TABLE_PLATE_ROW:privateStudyBooksVariant&&privateWorkshopVariant?COMPOSED_TABLE_PLATE_ROW:privateStudyBooksVariant?{destination:"test/study-variant/table-consolidated-2.webp",bytes:585058,sha256:"0175ddc75687ef1499a4052f54c63860fe11fbdef8e15fd8be2b3c6f63841682"}:{destination:"test/workshop-variant/table-consolidated-2.webp",bytes:593876,sha256:"7f7156fd2b262a6fdb94b1f9ed2ae75976d51c97d783849050c4fba4731e2ba7"};
   rows.set("table-consolidated-2",F({...base,...row}));
  }
  if(privateStudyVaultVariant){const base=rows.get("base-consolidated-0");require(privateStudyBooksVariant&&privateWorkshopVariant&&base?.sha256===VAULT_PARENT&&eq(base.dimensions,[1997,1240]),"exact final clean base predecessor");}

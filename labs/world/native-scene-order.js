@@ -1,3 +1,4 @@
+import {GEAR_CAP,ownsGearCel} from "./native-original-lab-gear.js";
 // Shared native world paint ordering. This is a compiler, not an actor simulator.
 // All actor state is computed by the room clock before calling compose().
 // Missing actors or renderer capabilities are hard failures, never an empty art substitute.
@@ -138,6 +139,7 @@ function compilePlan(map,plan,{textureSizes,effects={},hooks={},capabilities=["s
     if(c.kind===DISH_CAP&&!(s.kind==="effect"&&s.id==="satellite-dish"&&s.band==="base"&&sourceIndex===0&&emitted.length===1&&caps.has(DISH_CAP)&&s.requires?.includes(DISH_CAP)&&ownsDishCel(c,state.revision,state.t,state.reduced)))throw Error("Original current dish cel painter witness");
     if(c.kind===VAULT_CAP&&!(s.kind==="effect"&&s.id==="wall-vault"&&s.band==="base"&&sourceIndex===0&&emitted.length===1&&caps.has(VAULT_CAP)&&s.requires?.includes(VAULT_CAP)&&ownsStudyVault(c,state.revision,state.t,state.reduced)))throw Error("Original current study vault painter witness");
     if(c.kind===STUDY_CAP&&!(s.kind==="effect"&&s.id==="study-books"&&s.band==="table"&&sourceIndex===0&&emitted.length===1&&caps.has(STUDY_CAP)&&s.requires?.includes(STUDY_CAP)&&ownsStudyBooks(c,state.revision,state.t,state.reduced)))throw Error("Original current study bookshelf painter witness");
+    if(c.kind===GEAR_CAP&&!(s.kind==="effect"&&s.id==="lab-gear"&&s.band==="table"&&sourceIndex===0&&emitted.length===1&&caps.has(GEAR_CAP)&&s.requires?.includes(GEAR_CAP)&&ownsGearCel(c,state.revision,state.t,state.reduced)))throw Error("Original current gear painter witness");
     if(c.kind===WORKSHOP_CAP&&!(s.kind==="effect"&&["lab-displays","lab-scope"].includes(s.id)&&c.key===s.id&&s.band==="table"&&sourceIndex===0&&emitted.length===1&&caps.has(WORKSHOP_CAP)&&s.requires?.includes(WORKSHOP_CAP)&&ownsWorkshopDisplayScope(c,state.revision,state.t,state.reduced)))throw Error("Original current workshop display/scope painter witness");
     if(c.kind==="native-owned-puppy-raster"){if(s.kind!=="effect"||s.id!=="lab-puppy"||s.band!=="table"||sourceIndex!==0||emitted.length!==1||!caps.has(PUPPY_SOURCE_CAP)||!s.requires?.includes(PUPPY_SOURCE_CAP)||!ownsHeldPuppyEffect(c,state.revision,state.t,state.reduced))throw Error("Original current puppy painter witness");}
     if(c.kind==="avatar-depth"){
