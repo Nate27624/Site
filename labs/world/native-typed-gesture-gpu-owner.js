@@ -6,7 +6,7 @@ import {isOwnedTypedGesturePort} from "./native-typed-lounge-gesture.js";
 const F=Object.freeze,lim=PROJECTED_TARGET_LIMITS;
 const need=(v,m)=>{if(!v)throw Error("HOLD typed gesture GPU: "+m);};
 const same=(a,b)=>Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((v,i)=>Object.is(v,b[i]));
-export function createTypedGestureGpuOwner(gl,provider,{hidden=()=>false,makeCanvas=()=>new OffscreenCanvas(1,1),makeProgram,now=()=>performance.now()}={}){
+export function createTypedGestureGpuOwner(gl,provider,{hidden=()=>false,makeCanvas=()=>new OffscreenCanvas(1,1),makeProgram,now=()=>performance.now(),warmReturnTrace=null}={}){
  need(isOwnedTypedGesturePort(provider)&&typeof makeProgram==="function","missing branded sealed source port");
  const deviceMax=gl.getParameter(gl.MAX_TEXTURE_SIZE);need(Number.isSafeInteger(deviceMax)&&deviceMax>0,"device texture limit");
  const targets=new Map();let pending=null,staged=null,closed=false,program=null,vao=null,u=null;
@@ -57,14 +57,14 @@ export function createTypedGestureGpuOwner(gl,provider,{hidden=()=>false,makeCan
    need(!hidden()&&provider.owns(e.c),"hidden/stale gesture during staged write");
    let v=targets.get(e.s.lane);
    if(!e.changed){need(v,"unchanged gesture missing");reuse++;continue;}
-   if(!v){v=allocate(e.p);targets.set(e.s.lane,v);}
+   if(!v){warmReturnTrace?.detailMark("gesture-alloc-start",e.s.lane);v=allocate(e.p);targets.set(e.s.lane,v);warmReturnTrace?.detailMark("gesture-alloc-end",e.s.lane);}
    need(residentPixels<=token.pixels&&targets.size<=lim.maxTargets,"physical gesture lane cap");
-   const start=now();prepareProjectedCanvas(v.canvas,v.g,e.p,(g,c)=>provider.paintAdmitted(g,c),e.c);const cost=now()-start;
+   warmReturnTrace?.detailMark("gesture-paint-start",e.s.lane);const start=now();prepareProjectedCanvas(v.canvas,v.g,e.p,(g,c)=>provider.paintAdmitted(g,c),e.c);const cost=now()-start;warmReturnTrace?.detailMark("gesture-paint-end",e.s.lane);
    need(Number.isFinite(cost)&&cost>=0,"invalid paint clock");paintTime+=cost;pc++;
    
    need(!hidden(),"hidden before transfer");beforeTransfer();
    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,v.tex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
-   const us=now();attempts++;gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,v.canvas);const ut=now()-us;
+   warmReturnTrace?.detailMark("gesture-upload-start",e.s.lane);const us=now();attempts++;gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,v.canvas);const ut=now()-us;warmReturnTrace?.detailMark("gesture-upload-end",e.s.lane);
    need(Number.isFinite(ut)&&ut>=0,"invalid upload clock");uploadTime+=ut;uc++;pp+=e.p.pixels;
    
   }

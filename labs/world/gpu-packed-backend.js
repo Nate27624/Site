@@ -221,8 +221,8 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
   if(monitorRaster&&(!denseImmutableMonitor||!nativeTargets?.["desk-monitors-target"]?.raster||typeof retainTexture!=="function"||deferTextureUploads))throw Error("HOLD monitor raster backend ownership");
   if(persistentScreenSource){
    if(!monitorRaster||Object.keys(nativeTargets??{}).length!==1||nativeTargets["desk-monitors-target"]?.width!==514||nativeTargets["desk-monitors-target"]?.height!==191||nativeTargets["desk-monitors-target"]?.stencil!==false||!typedGestureProvider&&(!projectedTargets||Object.keys(projectedTargets).sort().join("|")!=="cat-pet-arm|cat-pet-glove-heart|mug-sip-arm|mug-sip-glove"))throw Error("HOLD persistent screen exact monitor/gesture ownership");
-   screenOwner=createPersistentScreenBatch(gl,retainTexture("deskMonitors"),persistentScreenSource,{hidden,makeProgram:createSceneProgram,cropOnly:privateMonitorCropTransfers});
-   if(typedGestureProvider){typedOwner=createTypedGestureGpuOwner(gl,typedGestureProvider,{hidden,makeProgram:createSceneProgram});if(puppyRasterProvider)puppyOwner=createHeldPuppyGpuParticipant(gl,puppyRasterProvider,tex[1],{hidden,depthProgram,slot:puppySlot});actorTransaction=createSharedActorTransaction(screenOwner,typedOwner,{hidden,puppy:puppyOwner});}
+   screenOwner=createPersistentScreenBatch(gl,retainTexture("deskMonitors"),persistentScreenSource,{hidden,makeProgram:createSceneProgram,cropOnly:privateMonitorCropTransfers,...(warmReturnTrace?{warmReturnTrace}:{})});
+   if(typedGestureProvider){typedOwner=createTypedGestureGpuOwner(gl,typedGestureProvider,{hidden,makeProgram:createSceneProgram,...(warmReturnTrace?{warmReturnTrace}:{})});if(puppyRasterProvider)puppyOwner=createHeldPuppyGpuParticipant(gl,puppyRasterProvider,tex[1],{hidden,depthProgram,slot:puppySlot,...(warmReturnTrace?{warmReturnTrace}:{})});actorTransaction=createSharedActorTransaction(screenOwner,typedOwner,{hidden,puppy:puppyOwner,...(warmReturnTrace?{warmReturnTrace}:{})});}
   }else if(nativeTargets)targetOwner=createNativeTargetOwner(gl,nativeTargets,{hidden,maxCommands,validateLocal:validateTargetLocal,...(monitorRaster?{monitorRaster:createNativeMonitorRaster(gl,retainTexture("deskMonitors"),{hidden})}:{})});
   if(enableNativeSpriteShadows){if(!stencilProgram)throw Error("HOLD sprite shadows require ordered stencil");shadowOwner=createNativeSpriteShadowOwner(gl,{hidden});}
   if(projectedTargets)projectedOwner=projectedOwnerFactory(gl,projectedTargets,{hidden,limits:projectedTargetLimits,makeProgram:createSceneProgram});
@@ -511,10 +511,10 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
    else validateScreenGestureBudget(projectedGroups,crtGroups,projection);
    if(commands.length>maxCommands)throw Error("Frame command capacity");
    warmReturnTrace?.mark("actor-prepare-start");const actorElapsed=gpuElapsed?.beginPass("actor");try{
-   if(targetOwner&&!targetOwner.prepare(targetGroups,{renderLocal:renderTargetLocal,restoreParent:restoreMain}))return false;
-   if(actorTransaction){try{if(!actorTransaction.prepare(targetGroups,crtGroups[0],typedGroups,projection,puppyGroups,avatarGroup))return false;}finally{restoreMain();}}
+   warmReturnTrace?.detailMark("target-owner-start");if(targetOwner&&!targetOwner.prepare(targetGroups,{renderLocal:renderTargetLocal,restoreParent:restoreMain}))return false;warmReturnTrace?.detailMark("target-owner-end");
+   if(actorTransaction){warmReturnTrace?.detailMark("transaction-start");try{if(!actorTransaction.prepare(targetGroups,crtGroups[0],typedGroups,projection,puppyGroups,avatarGroup))return false;}finally{restoreMain();}warmReturnTrace?.detailMark("transaction-end");}
    else if(screenOwner){try{if(!screenOwner.prepare(targetGroups,crtGroups[0],projection))return false;}finally{restoreMain();}}
-   if(projectedOwner&&!projectedOwner.prepare(projectedGroups,projection,{restoreParent:restoreMain}))return false;
+   warmReturnTrace?.detailMark("projected-owner-start");if(projectedOwner&&!projectedOwner.prepare(projectedGroups,projection,{restoreParent:restoreMain}))return false;warmReturnTrace?.detailMark("projected-owner-end");
    }finally{gpuElapsed?.endPass(actorElapsed);}warmReturnTrace?.mark("actor-prepare-end");
     warmReturnTrace?.mark("portal-prepare-start");if(portalOwner){const portalElapsed=gpuElapsed?.beginPortal();try{if(!portalOwner.prepare(portalOpeningFrame))return false;}finally{gpuElapsed?.endPortal(portalElapsed);restoreMain();}}
    warmReturnTrace?.mark("portal-prepare-end");if(printerOwner){const q=gpuElapsed?.beginPass("printer");try{if(!printerOwner.prepare(printerGroups[0],projection))return false;}finally{gpuElapsed?.endPass(q);restoreMain();}}

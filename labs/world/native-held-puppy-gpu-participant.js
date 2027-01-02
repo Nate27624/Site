@@ -5,7 +5,7 @@ import {PUPPY_BOX} from "./native-puppy-depth-geometry.js";
 import {rasterAlphaAt} from "./native-small-motion.js";
 const F=Object.freeze,ports=new WeakSet(),need=(ok,m)=>{if(!ok)throw Error("HOLD puppy staged native: "+m);};
 export const isHeldPuppyGpuParticipant=v=>ports.has(v);
-export function createHeldPuppyGpuParticipant(gl,source,texture,{hidden=()=>false,depthProgram,slot}={}){
+export function createHeldPuppyGpuParticipant(gl,source,texture,{hidden=()=>false,depthProgram,slot,warmReturnTrace=null}={}){
  need(isHeldPuppyRasterPort(source)&&texture&&slot?.page===1&&slot.x===1364&&slot.y===2505&&slot.width===64&&slot.height===48&&depthProgram?.writePuppy,"exact private source and existing slots");
  let pending=null,written=false,current=null,rgbaKey=null,depthKey=null,depthAlpha=null,uploads=0,depthUploads=0,bytes=0,failures=0,frames=0;
  function planFrame(groups,group=null){
@@ -18,7 +18,7 @@ export function createHeldPuppyGpuParticipant(gl,source,texture,{hidden=()=>fals
   need(!p.requiresAlpha||alpha instanceof Uint8Array&&alpha.length===3072,"exact source alpha");
   pending=F({effect,sourcePlan:p,key,rgbaDirty,depthDirty,alpha,dirty:rgbaDirty||depthDirty,bytes:Number(rgbaDirty)*12288+Number(depthDirty)*3072,pixels:Number(rgbaDirty)*3072+Number(depthDirty)*3072});written=false;return pending;
  }
- function writePlan(p,beforeTransfer){need(p===pending&&!written&&!hidden()&&source.live(p.sourcePlan),"foreign/stale pending write");if(p.rgbaDirty)source.write(p.sourcePlan,gl,texture,beforeTransfer);if(p.depthDirty){beforeTransfer();depthProgram.writePuppy(p.key,p.alpha);}written=true;}
+ function writePlan(p,beforeTransfer){need(p===pending&&!written&&!hidden()&&source.live(p.sourcePlan),"foreign/stale pending write");if(p.rgbaDirty){warmReturnTrace?.detailMark("puppy-rgba-start");source.write(p.sourcePlan,gl,texture,beforeTransfer);warmReturnTrace?.detailMark("puppy-rgba-end");}if(p.depthDirty){beforeTransfer();warmReturnTrace?.detailMark("puppy-depth-start");depthProgram.writePuppy(p.key,p.alpha);warmReturnTrace?.detailMark("puppy-depth-end");}written=true;}
  function readyPlan(p){return p===pending&&written&&!hidden()&&source.live(p.sourcePlan);}
  function commitPlan(p){need(p===pending&&written,"unready commit");if(p.rgbaDirty){uploads++;rgbaKey=p.key;}if(p.depthDirty){depthUploads++;depthKey=p.key;depthAlpha=p.alpha;}bytes+=p.bytes;frames++;current=p;pending=null;written=false;}
  function park(){current=pending=null;written=false;rgbaKey=depthKey=depthAlpha=null;depthProgram.parkPuppy();}

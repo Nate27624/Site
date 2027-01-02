@@ -66,7 +66,7 @@ export function crtAtlasTexel(plan,physicalX,physicalTopY){
  demand(Number.isInteger(physicalX)&&Number.isInteger(physicalTopY)&&physicalX>=x&&physicalX<x+w&&physicalTopY>=y&&physicalTopY<y+h,"CRT sample outside support");
  return [ax+physicalX-x,H-1-ay-(physicalTopY-y)];
 }
-export function createPersistentScreenBatch(gl,image,crtSource,{hidden=()=>false,makeCanvas=(w,h)=>new OffscreenCanvas(w,h),makeProgram,now=()=>performance.now(),cropOnly=false}={}){
+export function createPersistentScreenBatch(gl,image,crtSource,{hidden=()=>false,makeCanvas=(w,h)=>new OffscreenCanvas(w,h),makeProgram,now=()=>performance.now(),cropOnly=false,warmReturnTrace=null}={}){
  demand(image?.width===771&&image?.height===287&&crtSource?.owns&&typeof makeProgram==="function"&&typeof gl.getError==="function"&&typeof gl.isContextLost==="function","invalid bitmap, source or GL ownership");
  demand(gl.getParameter(gl.MAX_TEXTURE_SIZE)>=W&&typeof cropOnly==="boolean","texture limit or private crop mode");
  if(cropOnly)demand(CROP_PIXELS===21979&&monitorRegions.length===3,"Exact original crop support");
@@ -123,34 +123,35 @@ export function createPersistentScreenBatch(gl,image,crtSource,{hidden=()=>false
   try{
    if(!mon&&!crt){releaseTexture();clearSurfaces();written=true;return;}
    if(dirty){
-    stage="GL allocation";if(!texture)allocate();
+    stage="GL allocation";if(!texture){warmReturnTrace?.detailMark("screen-alloc-start");allocate();warmReturnTrace?.detailMark("screen-alloc-end");}
     stage="source paint";
-    if(monitorDirty){source.activate(mon.rasterPose.activation);source.update(mon.rasterPose.t,false);demand(monitorSurface?.width===W&&monitorSurface.height===H,"monitor source invalid");}
+    if(monitorDirty){warmReturnTrace?.detailMark("monitor-paint-start");source.activate(mon.rasterPose.activation);source.update(mon.rasterPose.t,false);demand(monitorSurface?.width===W&&monitorSurface.height===H,"monitor source invalid");warmReturnTrace?.detailMark("monitor-paint-end");}
     if(crtDirty){
-     const [,,w,h]=plan.rect;if(!crtSurface)crtSurface=makeCanvas(w,h);else if(crtSurface.width!==w||crtSurface.height!==h){crtSurface.width=w;crtSurface.height=h;}
+     warmReturnTrace?.detailMark("crt-paint-start");const [,,w,h]=plan.rect;if(!crtSurface)crtSurface=makeCanvas(w,h);else if(crtSurface.width!==w||crtSurface.height!==h){crtSurface.width=w;crtSurface.height=h;}
      demand(crtSurface?.width===w&&crtSurface.height===h,"CRT source dimensions");
      const g=crtSurface.getContext("2d",{alpha:true,colorSpace:"srgb"});demand(g&&typeof g.reset==="function","CRT source context");
-     g.reset();g.setTransform(plan.local[0],0,0,plan.local[1],plan.local[2],plan.local[3]);crtSource.paint(g,crt);
+     g.reset();g.setTransform(plan.local[0],0,0,plan.local[1],plan.local[2],plan.local[3]);crtSource.paint(g,crt);warmReturnTrace?.detailMark("crt-paint-end");
     }
     demand(!hidden(),"hidden before transfer");stage="GL upload";beforeTransfer();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);
     try{
      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
      if(monitorDirty){
-      if(cropOnly){
+      warmReturnTrace?.detailMark("monitor-upload-start");if(cropOnly){
        // Proven actual WebGL2 flipped TexImageSource addressing: skipRows is
        // measured in flipped rows. The CRT reservation is disjoint from all
        // three original, half-texel-clamped screen regions.
-       const keys=[gl.UNPACK_ROW_LENGTH,gl.UNPACK_SKIP_PIXELS,gl.UNPACK_SKIP_ROWS],saved=keys.map(k=>gl.getParameter(k));
+       const keys=[gl.UNPACK_ROW_LENGTH,gl.UNPACK_SKIP_PIXELS,gl.UNPACK_SKIP_ROWS];warmReturnTrace?.detailMark("monitor-unpack-query-start");const saved=keys.map(k=>gl.getParameter(k));warmReturnTrace?.detailMark("monitor-unpack-query-end");
        demand(saved.every(v=>v===0),"Foreign unpack subregion state");
        try{
         gl.pixelStorei(gl.UNPACK_ROW_LENGTH,W);
         for(const [x,y,w,h] of monitorRegions){const bottom=H-y-h;gl.pixelStorei(gl.UNPACK_SKIP_PIXELS,x);gl.pixelStorei(gl.UNPACK_SKIP_ROWS,bottom);attempts++;gl.texSubImage2D(gl.TEXTURE_2D,0,x,bottom,w,h,gl.RGBA,gl.UNSIGNED_BYTE,monitorSurface);}
        }finally{for(let i=0;i<keys.length;i++)gl.pixelStorei(keys[i],saved[i]);}
       }else{attempts++;gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,monitorSurface);}
+      warmReturnTrace?.detailMark("monitor-upload-end");
      }
      // Legacy full upload overwrites the CRT. Crop mode only writes the
      // three exact disjoint monitor supports, so a frozen CRT stays resident.
-     if(crtWrite){attempts++;gl.texSubImage2D(gl.TEXTURE_2D,0,...plan.upload,gl.RGBA,gl.UNSIGNED_BYTE,crtSurface);}
+     if(crtWrite){warmReturnTrace?.detailMark("crt-upload-start");attempts++;gl.texSubImage2D(gl.TEXTURE_2D,0,...plan.upload,gl.RGBA,gl.UNSIGNED_BYTE,crtSurface);warmReturnTrace?.detailMark("crt-upload-end");}
     }finally{gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);}
    }
    if(!mon&&monitorSurface){source.release();monitorSurface=null;}if(!crt&&crtSurface){crtSurface.width=crtSurface.height=1;crtSurface=null;}
