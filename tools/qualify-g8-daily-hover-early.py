@@ -24,7 +24,7 @@ def main(root,out):
  def profile(p):return p.evaluate("__nativeWorldProfile()")
  def boot(browser,arm,v,dpr,proof=False,reduced=False):
   c=browser.new_context(viewport=v,device_scale_factor=dpr,reduced_motion="reduce" if reduced else "no-preference")
-  p=c.new_page();errors=[];p.on("pageerror",lambda e:errors.append(str(e)));p.on("requestfailed",lambda q:errors.append({"url":q.url,"failure":q.failure}))
+  p=c.new_page();errors=[];network=[];responses={};p.on("pageerror",lambda e:errors.append(str(e)));p.on("requestfailed",lambda q:network.append({"url":q.url,"failure":q.failure}));p.on("response",lambda r:responses.update({r.url:r.status}))
   if proof:p.add_init_script('window.__coalesceProofMode=true;localStorage.setItem("personalrealm.workshop-print.v1",JSON.stringify({index:0,start:1798849990000}));')
   try:
    p.goto(f"{origin}/{arm}/test/g7-coalesce.html?softwareCorrectness=1&profile=1",wait_until="domcontentloaded")
@@ -32,7 +32,15 @@ def main(root,out):
    need(p.evaluate("window.__NATIVE_READY===true"),str(p.evaluate("window.__NATIVE_ERROR??null")))
    r=profile(p);commit=BASE if arm=="base" else CAND
    need(r["sourceSeal"]["buildCommit"]==commit and r["sourceSeal"]["buildTree"]==TREES[commit] and r["device"]["gpuWitness"]["correctnessOnly"],"Wrong actual immutable source seal")
-   return c,p,errors
+   # Exact bounded RAW reader calls reader.cancel() in finally EVEN after
+   # done and verified bytes. Chrome sometimes reports that as ERR_ABORTED.
+   # Treat only this exact 200-response URL as an observed cleanup, not
+   # generic request failures; boot/asset source guards remain unchanged.
+   def check_network():
+    bad=[x for x in network if not (x["url"].endswith("/test/private/packed-yuv-sky-rowdelta.zlib") and x["failure"]=="net::ERR_ABORTED" and responses.get(x["url"])==200)]
+    need(not bad and not errors,{"pageErrors":errors,"unexpectedNetwork":bad})
+    return network[:]
+   return c,p,errors,check_network
   except BaseException:c.close();raise
  def menu_state(p):
   return p.evaluate("""()=>{const m=document.querySelector('#daily-deep-dive').shadowRoot.querySelector('dialog'),g=m.querySelector('.dive-guide'),h=m.querySelector('h2'); const box=e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height]};const style=e=>{const c=getComputedStyle(e);return [c.fontFamily,c.fontSize,c.fontWeight,c.opacity,c.color,c.backgroundImage,c.transform,c.translate]};return {menu:box(m),title:box(h),titleStyle:style(h),titleText:h.textContent,fonts:document.fonts.check('650 35px DynaPuff'),links:[...m.querySelectorAll('.game')].map(e=>({box:box(e),url:e.href,text:e.innerText,style:style(e.querySelector('strong'))})),guideVisible:!!g&&!g.hidden,splashLive:m.classList.contains('splash-live'),settled:m.classList.contains('settled'),open:m.open};}""")
@@ -44,18 +52,18 @@ def main(root,out):
    for label,v,dpr in [("desktop",{"width":1280,"height":800},1),("physical-viewport",{"width":1536,"height":791},2.5)]:
     observed={}
     for arm in ("base","patch"):
-     c,p,errors=boot(browser,arm,v,dpr,proof=True)
+     c,p,errors,check_network=boot(browser,arm,v,dpr,proof=True)
      try:
       p.wait_for_function("()=>window.__coalesceProofReceipt&&!window.__coalesceProofReceipt.pending",timeout=90000)
       q=p.evaluate("__coalesceProofReceipt");need(q["revision"]==30,"wrong fixed final revision")
       observed[arm]={k:q[k] for k in ("pixelSHA","frameSHA","commandSHA","viewport","cropBase64","rackBase64","sourceBase64","rackCommands")}
-      need(not errors,errors)
+      result.setdefault('boundedReaderCleanup',[]).append({'arm':arm,'viewport':label,'requests':check_network()})
      finally:c.close()
     same={k:observed["base"][k]==observed["patch"][k] for k in observed["base"]}
     result["proof"].append({"viewport":label,"same":same});save()
     need(all(same.values()),same)
    for i,arm in enumerate(("base","patch","patch","base")):
-    c,p,errors=boot(browser,arm,{"width":1536,"height":791},2.5)
+    c,p,errors,check_network=boot(browser,arm,{"width":1536,"height":791},2.5)
     row={"arm":arm,"index":i,"pass":False};result["rows"].append(row);save()
     try:
      p.mouse.move(1000,650);trigger=p.locator("#daily-deep-dive .trigger");box=trigger.bounding_box();need(box and box["width"]>0,"No original trigger")
@@ -90,7 +98,7 @@ def main(root,out):
      p.mouse.move(1000,650)
      p.wait_for_function("()=>!document.querySelector('#daily-deep-dive').shadowRoot.querySelector('dialog').open",timeout=45000,polling=150)
      row["afterEvents"]=[r for r in profile(p)["eventProfile"]["samples"] if r["kind"]=="dailyDive"]
-     need(not errors and not p.evaluate("window.__NATIVE_ERROR??null"),errors)
+     row["networkCleanup"]=check_network();need(not p.evaluate("window.__NATIVE_ERROR??null"),"Actual runtime error")
      row["pass"]=True
     except BaseException as e:row["error"]=str(e);row["trace"]=traceback.format_exc();raise
     finally:row["errors"]=errors;save();c.close()
