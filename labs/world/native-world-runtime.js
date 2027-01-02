@@ -90,7 +90,7 @@ export function createNativeWorldRuntime(options){
  const {fixture:rawFixture=null,owners:rawOwners,effects:rawEffects,hooks:rawHooks,routes:rawRoutes,pointerOwner,registryFactory,backendFactory,readView,projectPointer,
   doc=globalThis.document,request=fn=>requestAnimationFrame(fn),cancel=id=>cancelAnimationFrame(id),
   now=()=>performance.now(),wallNow=()=>Date.now(),reduced=()=>false,isInputBlocked,uiFactory=null,stepMs=1000/60,maxDelta=50,
-  profile=false,eventProfile=false,tabProfile=null,onError=()=>{},debugTrace=false,debugInputQueue=false,maxQueuedInputs=256,independentMonitorClick=false,persistentScreenRaster=false,typedLoungeGestures=false,viewAuthority=null,privatePuppyRuntime=false,privatePortalOpening=false,privatePortalPassage=false,coalesceVisualCapture=false}=options;
+  profile=false,eventProfile=false,tabProfile=null,onError=()=>{},debugTrace=false,debugInputQueue=false,maxQueuedInputs=256,independentMonitorClick=false,persistentScreenRaster=false,typedLoungeGestures=false,viewAuthority=null,privatePuppyRuntime=false,privatePortalOpening=false,privatePortalPassage=false,privatePortalThreshold=false,coalesceVisualCapture=false}=options;
  const fixture=rawFixture?freeze({...rawFixture,inputKeys:freeze([...rawFixture.inputKeys]),slotKeys:freeze([...rawFixture.slotKeys]),effects:freeze([...(rawFixture.effects??[])]),hooks:freeze([...(rawFixture.hooks??[])]),routes:freeze([...(rawFixture.routes??[])])}):null;
  const copyDecl=table=>freeze(Object.fromEntries(Object.entries(table).map(([id,b])=>[id,freeze({...b,requires:freeze([...b.requires]),assetKeys:freeze([...b.assetKeys])})])));
  const effectDecl=copyDecl(rawEffects),hookDecl=copyDecl(rawHooks),factories=freeze(Object.fromEntries(Object.entries(rawOwners).map(([id,b])=>[id,freeze({create:b.create})]))),routes=freeze(Object.fromEntries(Object.entries(rawRoutes).map(([id,b])=>[id,freeze({...b,assetKeys:freeze([...b.assetKeys])})])));
@@ -101,7 +101,7 @@ export function createNativeWorldRuntime(options){
  if(viewAuthority)require(["measureDesiredView","viewKey","applyBacking","createGeneration","guardFullDraw"].every(k=>typeof viewAuthority[k]==="function"),"Incomplete optional committed view authority");
  require(!privatePuppyRuntime||fixture&&viewAuthority&&typedLoungeGestures&&routes.puppy?.owner==="lab-puppy-room","Private puppy runtime requires original mounted authority");
  require(typeof privatePortalOpening==="boolean"&&(!privatePortalOpening||fixture&&persistentScreenRaster&&typedLoungeGestures&&viewAuthority?.explicitOwnerBarrier===true),"Private portal source requires exact shared screen/view scope");
- require(typeof privatePortalPassage==="boolean"&&(!privatePortalPassage||privatePortalOpening&&fixture),"Explicit portal passage scope");
+ require(typeof privatePortalPassage==="boolean"&&(!privatePortalPassage||privatePortalOpening&&fixture)&&typeof privatePortalThreshold==="boolean"&&(!privatePortalThreshold||privatePortalOpening&&fixture),"Explicit portal effect scope");
  require(typeof coalesceVisualCapture==="boolean"&&(!coalesceVisualCapture||fixture&&privatePortalOpening&&privatePuppyRuntime&&persistentScreenRaster&&typedLoungeGestures&&viewAuthority?.explicitOwnerBarrier===true),"Coalesced visual capture requires exact shared native world scope");
  const hidden=()=>doc.hidden;let profiler=null,eventProbe=null;const tabObserver=profile&&typeof tabProfile==="function"?tabProfile:null;let tabDrawNeeded=!!tabObserver;
  const effects=registrations(effectDecl),hooks=registrations(hookDecl);
@@ -507,7 +507,7 @@ export function createNativeWorldRuntime(options){
   try{
    if(viewAuthority)await awaitViewRetirement();gate();if(viewAuthority)require(epoch===bootEpoch,"Visibility invalidated retired view boot");registry=registryFactory({hidden,visibilityTarget:doc});require(registry?.load&&registry?.dispose,"Invalid native asset registry");
    assets=await registry.load(assetRequest());require(epoch===bootEpoch,"Visibility invalidated native boot");gate();
-   require(assets.plan.fullWorld===assembly.fullWorld,"Wrong native asset scope");map=assets.json("worldMap");if(privatePortalOpening)portalOpeningSource=createPrivatePortalOpeningSource(map,{passage:privatePortalPassage});
+   require(assets.plan.fullWorld===assembly.fullWorld,"Wrong native asset scope");map=assets.json("worldMap");if(privatePortalOpening)portalOpeningSource=createPrivatePortalOpeningSource(map,{passage:privatePortalPassage,threshold:privatePortalThreshold});
    const fullPlan=createNativeScenePlan(map),reqs=nativeSceneRequirements(fullPlan);
    require(sameSet(reqs.effects,assembly.capabilities.includes("native-original-server-rack")&&map.serverRackMotion?.hitSha256==="0ccc8b6fba771a7adb901e7aa16b816aaf575a51580c03861337674a8541f140"?[...FULL_NATIVE_EFFECTS,"server-rack"]:FULL_NATIVE_EFFECTS)&&sameSet(reqs.hooks,FULL_NATIVE_HOOKS)&&sameSet(reqs.plates,FULL_NATIVE_PLATES),"Frozen world scene inventory mismatch");
    const plan=fixture?fixturePlan(fullPlan,fixture):fullPlan;
