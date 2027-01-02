@@ -406,8 +406,15 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
    if(shoreOwner){try{if(!shoreOwner.prepare(shoreGroups,projection))return false;}finally{restoreMain();}}
    if(shadowOwner&&!shadowOwner.prepare(shadowGroups,projection,{renderBody:(c,p,w,h)=>drawFlat([c],p,[[0,0,w,h]],w,h,false),restoreParent:restoreMain}))return false;
    calls+=shadowGroups.length; // actual horizontal filter draws; body draws already counted
-   const renderCommands=puppyOwner?commands.map(c=>c.kind==="native-owned-puppy-raster"?puppyOwner.sprite(c):c):commands;
+   const allRenderCommands=puppyOwner?commands.map(c=>c.kind==="native-owned-puppy-raster"?puppyOwner.sprite(c):c):commands;
+   const flightCommands=portalOpeningFrame?.flight?allRenderCommands.filter(c=>c.portalFlight===true):[];
+   if(allRenderCommands.some(c=>c.portalFlight)&&(!portalOwner||!portalOpeningFrame?.flight||flightCommands.filter(c=>c.key==="playerCompact").length!==1))throw Error("Unowned or duplicate original portal flight");
+   const renderCommands=flightCommands.length?allRenderCommands.filter(c=>c.portalFlight!==true):allRenderCommands;
    const result=renderCommands.some(c=>c.kind==="avatar-depth")?renderDepth(renderCommands,projection,rects):{count:renderCommands.length,runs:drawMainFlat(renderCommands,projection,rects,true)};
+   // The original .passage surface is above the authored world but below
+   // the single topmost player. No main-route change outside this 3.4s event.
+   if(portalOpeningFrame?.passage){restoreMain();if(!portalOwner.samplePassage(projection,canvas.width,canvas.height))throw Error("Missing portal passage sample");calls++;result.runs++;result.count++;}
+   if(flightCommands.length){restoreMain();result.runs+=drawFlat(flightCommands,projection,rects,canvas.width,canvas.height,false);result.count+=flightCommands.length;}
    if(portalOwner&&portalSamples!==1)throw Error("Missing original portal opening painter sample");
     if(packedSkyEnabled)packedSkyOwner.finish();
    if(responsiveAtlasOwner){responsiveAtlasOwner.finishDraw(genDraw.token);genAccepted=true;if(!bootProjectionOwner.snapshot().firstComposeAccepted)bootProjectionOwner.acceptedCompose();}
