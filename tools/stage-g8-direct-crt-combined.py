@@ -15,9 +15,10 @@ s=s.replace(old,old+'''
    const encode=a=>{let s="";for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode(...a.subarray(i,i+8192));return btoa(s);};
    const sha=async a=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",a)),x=>x.toString(16).padStart(2,"0")).join("");
    const crops=rects.map(([l,t,r,b])=>{const w=r-l,h=b-t,crop=new Uint8Array(w*h*4);for(let y=t;y<b;y++){const i=((H-1-y)*W+l)*4;crop.set(raw.subarray(i,i+w*4),(y-t)*w*4);raw.fill(0,i,i+w*4);}return encode(crop);});
+   const monitorOutside=raw.slice();const l=Math.max(0,Math.floor(ox+sx*239)-3),top=Math.max(0,Math.floor(oy+sy*386)-3),r=Math.min(W,Math.ceil(ox+sx*294)+3),bottom=Math.min(H,Math.ceil(oy+sy*436)+3),rw=r-l,rh=bottom-top,crtCrop=new Uint8Array(rw*rh*4);for(let y=top;y<bottom;y++){const i=((H-1-y)*W+l)*4;crtCrop.set(raw.subarray(i,i+rw*4),(y-top)*rw*4);raw.fill(0,i,i+rw*4);}
    const f=new TextEncoder().encode(JSON.stringify(frame)),c=new TextEncoder().encode(JSON.stringify(out.commands));
-   window.__monitorReceipt={pending:true,revision:frame.revision,projection:view.projection,viewport:[W,H],css:[innerWidth,innerHeight],rects,crops,pose:__monitor[0]?.rasterPose??null};window.__pixelStop=true;
-   Promise.all([sha(f),sha(c),sha(raw),sha(full)]).then(([frameSHA,commandSHA,outsideSHA,fullSHA])=>window.__monitorReceipt={...window.__monitorReceipt,pending:false,frameSHA,commandSHA,outsideSHA,fullSHA});
+   window.__monitorReceipt={pending:true,revision:frame.revision,projection:view.projection,viewport:[W,H],css:[innerWidth,innerHeight],rects,crops,crtRect:[l,top,r,bottom],crtCrop:encode(crtCrop),pose:__monitor[0]?.rasterPose??null};window.__pixelStop=true;
+   Promise.all([sha(f),sha(c),sha(raw),sha(full),sha(monitorOutside)]).then(([frameSHA,commandSHA,outsideSHA,fullSHA,monitorOutsideSHA])=>window.__monitorReceipt={...window.__monitorReceipt,pending:false,frameSHA,commandSHA,outsideSHA,fullSHA,monitorOutsideSHA});
   }
 ''')
 p.write_text(s)

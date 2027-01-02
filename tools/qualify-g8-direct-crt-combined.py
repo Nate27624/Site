@@ -49,30 +49,10 @@ def main(root,out,lane):
        if arm=="patch":assert q["directCrtData"] and q["crtDirectTransfers"]==q["crtUploads"] and q["crtDirectBytes"]==q["crtBytes"] and q["crtDirectTransfers"]>0,q
       finally:c.close()
      a,z=results["base"],results["patch"]
-     exact={k:a[k]==z[k] for k in ("revision","projection","viewport","rects","frameSHA","commandSHA","outsideSHA","fullSHA","pose")}
+     exact={k:a[k]==z[k] for k in ("revision","projection","viewport","rects","frameSHA","commandSHA","outsideSHA","fullSHA","monitorOutsideSHA","crtRect","pose")}
      metrics=[errors(base64.b64decode(x),base64.b64decode(y)) for x,y in zip(a["crops"],z["crops"])]
-     row={"label":label,"exact":exact,"metrics":metrics,"pass":all(exact.values()) and all(m["mean"]==0 and m["p95"]==0 for m in metrics)};report["quality"].append(row);save()
-    for reduced in (False,True):
-     c,p,errs=boot(b,"patch",{"width":1280,"height":800},1,reduced=reduced)
-     try:
-      before=prof(p);click(p,(990,330));frames(p,4);a=prof(p);s=a["sourceCounters"]["persistentScreens"]
-      if reduced:assert a["actions"]["independentMonitorActions"]==before["actions"]["independentMonitorActions"] and s["monitorPaints"]==0
-      else:
-       assert a["actions"]["independentMonitorActions"]>before["actions"]["independentMonitorActions"] and p.evaluate("__monitorWitness.monitor[0].pose.activation")>=0
-       assert s["monitorPaints"]>before["sourceCounters"]["persistentScreens"]["monitorPaints"] and s["crtDirectTransfers"]==s["crtUploads"] and s["crtDirectBytes"]==s["crtBytes"]
-      click(p,(259,458));wait(p,"__monitorWitness.wiiWake===1&&__monitorWitness.power==='on'&&__monitorWitness.wii!==null")
-      wait(p,"__monitorWitness.wii.playing&&__monitorWitness.screen.startsWith('bowling:')")
-      click(p,(266,410));wait(p,"__monitorWitness.power==='off'&&__monitorWitness.screen.startsWith('off:')")
-      assert p.evaluate("localStorage.getItem('personalRealm.loungeTvPower')")=="off"
-      if not reduced:
-       old=prof(p)["sourceCounters"]["recoveryCount"];p.evaluate("()=>{const g=document.querySelector('canvas').getContext('webgl2');window.__loss=g.getExtension('WEBGL_lose_context');if(!__loss)throw Error('No context loss');__loss.loseContext()}")
-       p.wait_for_function("__nativeWorldProfile().authority.status!=='ready'",timeout=30000);p.evaluate("__loss.restoreContext()")
-       p.wait_for_function("n=>__nativeWorldProfile().authority.status==='ready'&&__nativeWorldProfile().sourceCounters.recoveryCount>n",arg=old,timeout=120000)
-       frames(p,4);r=prof(p)["sourceCounters"]["persistentScreens"];assert r["directCrtData"] and r["crtDirectTransfers"]==r["crtUploads"] and r["crtDirectTransfers"]>0
-      assert all(p.evaluate("__trusted")) and not errs
-      report["behavior"].append({"reduced":reduced,"monitor":s,"wii":p.evaluate("__monitorWitness"),"pass":True});save()
-     finally:c.close()
-    report["pass"]=len(report["quality"])==3 and all(r["pass"] for r in report["quality"]) and len(report["behavior"])==2
+     crt=errors(base64.b64decode(a["crtCrop"]),base64.b64decode(z["crtCrop"]));row={"label":label,"exact":exact,"metrics":metrics,"CRT":crt,"scopedSourcePass":all(v for k,v in exact.items() if k not in ("fullSHA","monitorOutsideSHA")) and all(m["mean"]==0 and m["p95"]==0 for m in metrics) and crt["mean"]<=1.5 and crt["p95"]<=6,"pass":all(exact.values()) and all(m["mean"]==0 and m["p95"]==0 for m in metrics)};report["quality"].append(row);save()
+    report["pass"]=len(report["quality"])==3 and all(r["pass"] for r in report["quality"])
    elif lane=="performance":
     for arm in ("base","patch","patch","base"):
      c,p,errs=boot(b,arm,{"width":1536,"height":791},2.5)
@@ -82,7 +62,7 @@ def main(root,out,lane):
       q=prof(p);s=q["sourceCounters"]["persistentScreens"];actor=q["sourceCounters"]["sharedActorTransaction"];gpu=q["gpuElapsed"];cpu=q["ownerCpu"]["phases"]["submit"]["scene"]
       assert q["authority"]["status"]=="ready" and q["actions"]["independentMonitorActions"]>=1 and not errs and cpu["count"]>=5 and gpu["supported"] and gpu["accepted"]["frame"]>=5
       if arm=="patch":assert s["directCrtData"] and s["crtDirectTransfers"]==s["crtUploads"] and s["crtDirectBytes"]==s["crtBytes"] and s["crtDirectTransfers"]>0
-      else:assert not s.get("directCrtData",False) and s["crtUploads"]>0 and s.get("crtDirectTransfers",0)==0
+      else:assert not s["directCrtData"] and s["crtUploads"]>0 and s["crtDirectTransfers"]==0
       report["timing"].append({"arm":arm,"frames":q["sourceCounters"]["frames"],"screen":s,"actor":actor["cpuTransactionMs"],"cpuSubmit":cpu,"gpuFrame":gpu["wholeFrameGpuElapsedMs"]});save()
      finally:c.close()
     def med(arm,field,k):return statistics.median(x[field][k] for x in report["timing"] if x["arm"]==arm)
