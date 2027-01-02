@@ -1,0 +1,43 @@
+name: Exact source beam clean and portal threshold composition guard
+on:
+  push:
+    branches: [performance/g8-beam-threshold-source-compose-jan2]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 8c16d6d4111ff72b04309fab9d8440c550e0b4e0
+          path: beam
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: c88a939005443be131211cc7d3ebbf93c296a7dd
+          path: threshold
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact inputs and deterministic original clean plate
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C beam rev-parse HEAD)" = 8c16d6d4111ff72b04309fab9d8440c550e0b4e0
+          test "$(git -C threshold rev-parse HEAD)" = c88a939005443be131211cc7d3ebbf93c296a7dd
+          python -m pip install -r beam/requirements-dev.txt
+          python beam/tools/build-star-beam-variant.py beam _beam
+          python harness/tools/prove-g8-beam-threshold-source-compose.py beam threshold _beam/house-3.webp _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-g8-beam-threshold-source-compose-evidence
+          path: _evidence/
+          if-no-files-found: warn
