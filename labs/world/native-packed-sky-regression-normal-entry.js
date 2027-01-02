@@ -1,4 +1,6 @@
 import {extendHeldPuppyRoomAssembly} from "./native-held-puppy-room.js";
+import {extendNativeServerRackAssembly} from "./native-server-rack-room.js";
+import {verifyRackMapPair} from "./native-server-rack-source.js";
 import {extendNativeOriginalAmbientAssembly} from "./native-original-ambient.js";
 import {extendNativePondAssembly} from "./native-pond-assembly.js";
 import {createMultiRegionAssembly} from "./native-multi-region.js";
@@ -54,20 +56,22 @@ function onError(e){bootStatus.hidden=false;status.textContent="World rendering 
 async function main(){
  const {map,manifest,b}=await runVisiblePreflight(document,async({signal,gate})=>{
   gate();identity();gate();
-  const map=JSON.parse(new TextDecoder().decode(await verified(by("test/world.json"),MAP,signal)));gate();
+  const canonical=JSON.parse(new TextDecoder().decode(await verified(by("test/world.json"),MAP,signal)));gate();
+  const map=JSON.parse(new TextDecoder().decode(await verified(by("test/rack-variant/world.json"),"47f0def69892a18a932815cbc95a3f87143fb358b96663e7fad74ce8a80bb879",signal)));gate();verifyRackMapPair(canonical,map);
   const b=await verified(manifestURL,MANIFEST,signal);gate();return {map,manifest:JSON.parse(new TextDecoder().decode(b)),b};
  },{signal:lifetime.signal});
  if(profileEnabled)try{tabCohort=createNativeTabCohortProfile({doc:document,win:window,buildKey:SOURCE+'-'+BUILD_COMMIT+'-'+ENTRY_REVISION+'-'+MANIFEST,read:()=>runtime?.tabDiagnosticSnapshot?.()??null});}catch{/* Optional profile collection does not stop boot. */}
  referenceBytes=new Uint8Array(b);const rows=new Map(manifest.files.map(r=>[r.destination,r]));
  const base=extendNativeOriginalAmbientAssembly(extendNativePondAssembly(createMultiRegionAssembly(map,{includeUi:true,includeProjectedCat:true,includeProjectedMug:true,includeCombinedProjectedLounge:true,includeLibrary:true,includeDecorativeAmbient:true,includeOriginalAtlas:true,includeOrdinaryWorldPointer:true,includeStaticTreeLocator:true,includeMonitorRaster:true,includePersistentScreens:true,includeTypedWii:true,includeLabPuppy:true,continuousCustomPointer:true,includePlayerExhaust:true,includeOriginalSeatActions:true}),map),map);
- const assembly=extendHeldPuppyRoomAssembly(base,map);
- need(assembly.fixture.slotKeys.length===54&&assembly.fixture.excludedSlotKeys.length===6,"HOLD exact selected scope drift");
- scopeText.textContent="54 selected, original plain beanbag and greenhouse seating, scoped portal opening and authored fast exhaust; held "+assembly.fixture.excludedSlotKeys.join(", ")+"; static compact qualification outside monitor/CRT supports only; no full-world or physical FPS qualification.";
+ const assembly=extendNativeServerRackAssembly(extendHeldPuppyRoomAssembly(base,map),map);
+ need(assembly.fixture.slotKeys.length===55&&assembly.fixture.excludedSlotKeys.length===6,"HOLD exact selected scope drift");
+ scopeText.textContent="55 selected, original rack and plain beanbag and greenhouse seating, scoped portal opening and authored fast exhaust; held "+assembly.fixture.excludedSlotKeys.join(", ")+"; static compact qualification outside monitor/CRT supports only; no full-world or physical FPS qualification.";
  runtime=createNativeWorldRuntime({...assembly,viewAuthority:authority,privatePortalOpening:true,coalesceVisualCapture:true,
-  registryFactory:o=>createNativeAssetRegistry({...o,stageRoot:stageRoot.href,manifestURL:manifestURL.href,mailboxRoot:new URL("test/mail-glyphs/",stageRoot).href,privateProjectionBorrow:true,privatePackedSkyRuntime:true,privatePuppyRuntime:true,measureBoot:profileEnabled}),
+  registryFactory:o=>createNativeAssetRegistry({...o,stageRoot:stageRoot.href,manifestURL:manifestURL.href,mailboxRoot:new URL("test/mail-glyphs/",stageRoot).href,privateProjectionBorrow:true,privatePackedSkyRuntime:true,privatePuppyRuntime:true,privateRackVariant:true,measureBoot:profileEnabled}),
   backendFactory({images,sizes,map,assets,hidden,onLost,deferTextureUploads=false,verifiedProjectionBorrow,retainTexture,persistentScreenSource,typedGestureProvider,initialView,privatePackedSkyRuntime=false,puppyRasterProvider=null,privatePortalOpeningPort=null}){
    need(privatePackedSkyRuntime&&Object.keys(images).length===54&&assets.rawSkySnapshot().rawBytes===4064256&&!deferTextureUploads&&persistentScreenSource?.owns&&typedGestureProvider?.owns,"HOLD exact eager typed source");
-   const gpu=createOrderedGpuBackend(canvas,images,sizes,{preflight:()=>identity(),hidden,onLost,retainTexture,persistentScreenSource,typedGestureProvider,puppyRasterProvider,privatePortalOpeningPort,privateMonitorCropTransfers:true,maxCommands:assembly.maxCommands,maxPixels:20_000_000,denseImmutableAtlas:true,denseImmutableBlossom:true,denseImmutableMonitor:true,monitorRaster:true,boundedLibraryStencilMarks:true,batchedNativeStrokes:true,analyticSingleSpriteClips:true,shapeFactory:(gl,n)=>createLibraryShapeGpuProgram(gl,n,{allowExhaust:true}),maxMeshVertices:2048,enableStencilScopes:true,enableNativeSpriteShadows:true,nativeTargets:{[MONITOR_TARGET]:{width:514,height:191,stencil:false,raster:true}},depthData:prepareDepthOcclusion(map.depthOcclusion,assets.bytes("depthBytes")),privatePackedSkySource:{token:verifiedProjectionBorrow},privateResponsiveProjection:{token:verifiedProjectionBorrow,map,measurement:initialView.authority,manifestBytes:referenceBytes,fetchBytes:async p=>{
+   const gpu=createOrderedGpuBackend(canvas,images,sizes,{preflight:()=>identity(),hidden,onLost,retainTexture,persistentScreenSource,typedGestureProvider,puppyRasterProvider,privatePortalOpeningPort,privateMonitorCropTransfers:true,privateRackVariant:true,maxCommands:assembly.maxCommands,maxPixels:20_000_000,denseImmutableAtlas:true,denseImmutableBlossom:true,denseImmutableMonitor:true,monitorRaster:true,boundedLibraryStencilMarks:true,batchedNativeStrokes:true,analyticSingleSpriteClips:true,shapeFactory:(gl,n)=>createLibraryShapeGpuProgram(gl,n,{allowExhaust:true}),maxMeshVertices:2048,enableStencilScopes:true,enableNativeSpriteShadows:true,nativeTargets:{[MONITOR_TARGET]:{width:514,height:191,stencil:false,raster:true}},depthData:prepareDepthOcclusion(map.depthOcclusion,assets.bytes("depthBytes")),privatePackedSkySource:{token:verifiedProjectionBorrow},privateResponsiveProjection:{token:verifiedProjectionBorrow,map,measurement:initialView.authority,manifestBytes:referenceBytes,fetchBytes:async p=>{
+    if(p==="test/rack-variant/table-consolidated-2.webp")return verified(by(p),"2249e092ca03b3de40c211508702c6f277846f5b69393fd2e7d59d6d130fa46c",lifetime.signal);
     const row=rows.get(p);need(row,"Foreign projected source request");return verified(by(p),row.sha256,lifetime.signal);
    }}});
    backend=gpu;if(!gpu.ok)return gpu;
@@ -86,7 +90,7 @@ async function main(){
   const readProfile=()=>{
    const r=runtime.snapshot(),b=backend.snapshot(),v=currentView();
    return {schema:"realm-native-profile-v3",scope:"Scoped native normal route; monotonic CPU phases and successful CPU submission proxies, no GPU elapsed time, display presentation or physical FPS",
-    sourceSeal:{rendererCommit:SOURCE,seatSourceCommit:SEAT_SOURCE,buildCommit:BUILD_COMMIT,buildTree:BUILD_TREE,entryRevision:ENTRY_REVISION,worldMapSHA256:MAP,artManifestSHA256:MANIFEST,packedSkySidecarSHA256:SIDECAR,packedSkyRawSHA256:RAW,scope:scopeText.textContent},fullWorld:r.fullWorld,releaseQualified:false,
+    sourceSeal:{rendererCommit:SOURCE,seatSourceCommit:SEAT_SOURCE,buildCommit:BUILD_COMMIT,buildTree:BUILD_TREE,entryRevision:ENTRY_REVISION,worldMapSHA256:"47f0def69892a18a932815cbc95a3f87143fb358b96663e7fad74ce8a80bb879",canonicalWorldMapSHA256:MAP,rackPlateSHA256:"2249e092ca03b3de40c211508702c6f277846f5b69393fd2e7d59d6d130fa46c",artManifestSHA256:MANIFEST,packedSkySidecarSHA256:SIDECAR,packedSkyRawSHA256:RAW,scope:scopeText.textContent},fullWorld:r.fullWorld,releaseQualified:false,
     device:{userAgent:navigator.userAgent,gpuWitness:witness,devicePixelRatio:devicePixelRatio,visibility:document.visibilityState},
     entryBoot:entryBoot.snapshot(),profiler:r.profiler,eventProfile:r.eventProfile,scheduler:r.scheduler,tabCohort:tabCohort?.snapshot()??null,
     visualCapture:{captures:r.visualCaptures,skippedUndrawn:r.coalescedVisualSteps,pending:r.pendingVisualCapture},
