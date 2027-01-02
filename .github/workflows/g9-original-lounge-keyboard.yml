@@ -1,0 +1,81 @@
+name: G9 original lounge accessible source actions qualification
+on:
+  push:
+    branches: [performance/g9-original-lounge-keyboard-jan2]
+    paths: ['.github/workflows/g9-original-lounge-keyboard.yml','tools/stage-g9-original-lounge-keyboard.py','tools/stage-g9-lounge-keyboard-observer.py','tools/qualify-g9-original-lounge-keyboard.py','tools/qualify-g9-lounge-keyboard-media.py','tools/qualify-g9-lounge-keyboard-mailbox.py']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 376200f9e3d7632ed45df8e2efce58de8cea87c5, path: candidate, persist-credentials: false, fetch-depth: 0}
+      - uses: actions/checkout@v4
+        with: {ref: 7906be3f5bf07f394fe7525b568d51b862a7c9a5, path: prior, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Exact normal product package, 129 unchanged asset files and same-stage observer arms
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18455316770/zip" -o normal.zip
+          (cd prior && npm ci --ignore-scripts)
+          (cd candidate && npm ci --ignore-scripts && node tests/native-mounted-responsive-runtime-source.mjs && node tests/native-world-runtime.mjs)
+          (cd candidate && git diff --name-only HEAD^ HEAD | while read -r f; do if [[ "$f" == *.js ]]; then node --check "$f"; fi; done)
+          python -u harness/tools/stage-g9-original-lounge-keyboard.py
+      - uses: actions/upload-artifact@v4
+        with: {name: g9-lounge-keyboard-normal-private-stage, path: _candidate_normal/, if-no-files-found: error}
+      - uses: actions/upload-artifact@v4
+        with: {name: g9-lounge-keyboard-observer-arms, path: _ab/, if-no-files-found: error}
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/download-artifact@v4
+        with: {name: g9-lounge-keyboard-observer-arms, path: _ab/}
+      - name: Actual Chromium
+        shell: bash
+        run: |
+          python -m pip install -r requirements-dev.txt
+          if [[ "${{ runner.os }}" == Linux ]]; then python -m playwright install --with-deps chromium; else python -m playwright install chromium; fi
+      - name: Original seats normal and reduced, actual glass hit, exact boot and three-view A/B pixels
+        run: python -u tools/qualify-g9-original-lounge-keyboard.py _ab _evidence
+      - name: Existing media controls actual normal reduced resize context
+        if: always()
+        run: python -u tools/qualify-g9-lounge-keyboard-media.py _ab _media
+      - name: Existing mailbox keyboard Enter Space and Escape actual
+        if: always()
+        run: python -u tools/qualify-g9-lounge-keyboard-mailbox.py _ab _mail
+      - name: Actual original speakers, mugs and cat keyboard, negative, resize and context
+        if: always()
+        run: python -u tools/qualify-g9-lounge-keyboard-extra.py _ab _extra
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "g9-lounge-keyboard-extra-${{ matrix.os }}", path: _extra/}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "g9-lounge-keyboard-evidence-${{ matrix.os }}", path: _evidence/}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "g9-lounge-keyboard-media-${{ matrix.os }}", path: _media/}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "g9-lounge-keyboard-mailbox-${{ matrix.os }}", path: _mail/}
