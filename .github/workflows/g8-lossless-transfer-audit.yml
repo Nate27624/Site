@@ -1,0 +1,52 @@
+name: Full76 source-exact lossless transfer feasibility
+on:
+  push:
+    branches: [performance/g8-full76-lossless-asset-transfer-audit-jan2]
+    paths: [.github/workflows/g8-lossless-transfer-audit.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  encode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Exact original pixels and lossless encoding sizes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18450472024/zip" -o normal.zip
+          python -m pip install pillow
+          python -u tools/audit-g8-lossless-transfer.py
+      - uses: actions/upload-artifact@v4
+        with: {name: lossless-source-audit, path: _audit/, if-no-files-found: error}
+  actual:
+    needs: encode
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/download-artifact@v4
+        with: {name: lossless-source-audit, path: _audit/}
+      - shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g8-lossless-transfer.py _audit _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: lossless-decode-evidence-${{ runner.os }}, path: _evidence/, if-no-files-found: warn}
