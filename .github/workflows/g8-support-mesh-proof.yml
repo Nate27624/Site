@@ -1,0 +1,66 @@
+name: Full76 exact two sparse plate scissor qualification
+on:
+  push:
+    branches: [performance/g8-full76-static-scissor-support-proof-jan2]
+    paths: [.github/workflows/g8-support-mesh-proof.yml, tools/stage-g8-support-mesh-proof.py, tools/qualify-g8-support-mesh-quality.py, tools/qualify-g8-support-mesh-performance.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {path: product, ref: e83a61634adeb4ede47cfd32ed144e2ea3667193, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Exact selected source and unchanged guard; local test hardware witness
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18450467355/zip" -o selected.zip
+          (cd product && npm ci --ignore-scripts && node --check labs/world/native-static-scissor-support.js && node --check labs/world/gpu-packed-backend.js && node tests/native-mounted-responsive-runtime-source.mjs)
+          python -u harness/tools/stage-g8-support-mesh-proof.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exact-support-mesh-stage
+          path: _stage/
+          if-no-files-found: error
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+        lane: [quality, performance]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/download-artifact@v4
+        with:
+          name: exact-support-mesh-stage
+          path: _stage/
+      - name: Actual independent hosted raw visual or matched ABBA
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt numpy
+          python -m playwright install chromium
+          python -u tools/qualify-g8-support-mesh-${{ matrix.lane }}.py _stage _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: support-mesh-${{ runner.os }}-${{ matrix.lane }}
+          path: _evidence/
+          if-no-files-found: warn
