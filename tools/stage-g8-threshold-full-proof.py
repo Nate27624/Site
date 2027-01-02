@@ -5,7 +5,7 @@ p=P("labs/world/native-world-runtime.js");s=p.read_text()
 old='require(backend.draw(out.commands,view.projection,view.rects,...(portalOpeningSource?[frame.portalOpening]:[]))===true,"Native GPU submission rejected");'
 assert s.count(old)==1
 s=s.replace(old,old+'''
-  window.__thresholdWitness={portal:frame.portalOpening,revision:frame.revision,player:frame.rooms["player-room"].state.avatarPresented??null};
+  window.__thresholdWitness={portal:frame.portalOpening,revision:frame.revision,t:frame.t,player:frame.rooms["player-room"].state.avatarPresented??null};
   if(globalThis.__coalesceProofMode===true&&frame.revision===30&&!window.__coalesceProofReceipt){
    const canvas=document.querySelector("canvas"),g=canvas.getContext("webgl2"),rgba=new Uint8Array(canvas.width*canvas.height*4);g.readPixels(0,0,canvas.width,canvas.height,g.RGBA,g.UNSIGNED_BYTE,rgba);require(g.getError()===g.NO_ERROR&&!g.isContextLost(),"Idle actual threshold reference");
    const sha=async a=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",a)),x=>x.toString(16).padStart(2,"0")).join("");
@@ -14,6 +14,9 @@ s=s.replace(old,old+'''
    Promise.all([sha(f),sha(c),sha(rgba)]).then(([frameSHA,commandSHA,pixelSHA])=>{window.__coalesceProofReceipt={...window.__coalesceProofReceipt,pending:false,frameSHA,commandSHA,pixelSHA};});
   }
 ''')
+old='if(acted&&arm.hit.owner==="portal-opening")portalOpeningActions++;'
+assert s.count(old)==1
+s=s.replace(old,'if(acted&&arm.hit.owner==="portal-opening"){portalOpeningActions++;(window.__thresholdAccepts??=[]).push({t:c.t,wall:c.portalWall,revision:c.revision});}')
 p.write_text(s)
 p=P("labs/world/gpu-packed-backend.js");s=p.read_text()
 if "thresholdPrepared&&thresholdBoundary.includes(c)" in s:
