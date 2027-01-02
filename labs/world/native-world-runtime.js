@@ -90,7 +90,7 @@ export function createNativeWorldRuntime(options){
  const {fixture:rawFixture=null,owners:rawOwners,effects:rawEffects,hooks:rawHooks,routes:rawRoutes,pointerOwner,registryFactory,backendFactory,readView,projectPointer,
   doc=globalThis.document,request=fn=>requestAnimationFrame(fn),cancel=id=>cancelAnimationFrame(id),
   now=()=>performance.now(),wallNow=()=>Date.now(),reduced=()=>false,isInputBlocked,uiFactory=null,stepMs=1000/60,maxDelta=50,
-  profile=false,eventProfile=false,tabProfile=null,onError=()=>{},debugTrace=false,debugInputQueue=false,maxQueuedInputs=256,independentMonitorClick=false,persistentScreenRaster=false,typedLoungeGestures=false,viewAuthority=null,privatePuppyRuntime=false,privatePortalOpening=false,coalesceVisualCapture=false}=options;
+  profile=false,eventProfile=false,tabProfile=null,onError=()=>{},debugTrace=false,debugInputQueue=false,maxQueuedInputs=256,independentMonitorClick=false,persistentScreenRaster=false,typedLoungeGestures=false,viewAuthority=null,privatePuppyRuntime=false,privatePortalOpening=false,privatePortalPassage=false,coalesceVisualCapture=false}=options;
  const fixture=rawFixture?freeze({...rawFixture,inputKeys:freeze([...rawFixture.inputKeys]),slotKeys:freeze([...rawFixture.slotKeys]),effects:freeze([...(rawFixture.effects??[])]),hooks:freeze([...(rawFixture.hooks??[])]),routes:freeze([...(rawFixture.routes??[])])}):null;
  const copyDecl=table=>freeze(Object.fromEntries(Object.entries(table).map(([id,b])=>[id,freeze({...b,requires:freeze([...b.requires]),assetKeys:freeze([...b.assetKeys])})])));
  const effectDecl=copyDecl(rawEffects),hookDecl=copyDecl(rawHooks),factories=freeze(Object.fromEntries(Object.entries(rawOwners).map(([id,b])=>[id,freeze({create:b.create})]))),routes=freeze(Object.fromEntries(Object.entries(rawRoutes).map(([id,b])=>[id,freeze({...b,assetKeys:freeze([...b.assetKeys])})])));
@@ -101,6 +101,7 @@ export function createNativeWorldRuntime(options){
  if(viewAuthority)require(["measureDesiredView","viewKey","applyBacking","createGeneration","guardFullDraw"].every(k=>typeof viewAuthority[k]==="function"),"Incomplete optional committed view authority");
  require(!privatePuppyRuntime||fixture&&viewAuthority&&typedLoungeGestures&&routes.puppy?.owner==="lab-puppy-room","Private puppy runtime requires original mounted authority");
  require(typeof privatePortalOpening==="boolean"&&(!privatePortalOpening||fixture&&persistentScreenRaster&&typedLoungeGestures&&viewAuthority?.explicitOwnerBarrier===true),"Private portal source requires exact shared screen/view scope");
+ require(typeof privatePortalPassage==="boolean"&&(!privatePortalPassage||privatePortalOpening&&fixture),"Explicit portal passage scope");
  require(typeof coalesceVisualCapture==="boolean"&&(!coalesceVisualCapture||fixture&&privatePortalOpening&&privatePuppyRuntime&&persistentScreenRaster&&typedLoungeGestures&&viewAuthority?.explicitOwnerBarrier===true),"Coalesced visual capture requires exact shared native world scope");
  const hidden=()=>doc.hidden;let profiler=null,eventProbe=null;const tabObserver=profile&&typeof tabProfile==="function"?tabProfile:null;let tabDrawNeeded=!!tabObserver;
  const effects=registrations(effectDecl),hooks=registrations(hookDecl);
@@ -123,7 +124,7 @@ export function createNativeWorldRuntime(options){
  const clock=()=>freeze({revision,t:revision*stepMs/1000,wallMs:wallNow(),reduced:!!reduced(),visible:true,...(privatePortalOpening?{portalWall:now()/1000}:{})});
  function gate(){require(!disposed&&!hidden(),"Native world hidden or disposed");}
  let rackPaintTimestamp=null;
- function context(c,view){return freeze({clock:c,view,frame,worldMap:map,...(assembly.capabilities.includes("native-original-server-rack")?{paintMs:rackPaintTimestamp}:{}),...(ui?{ui:freeze({state:plainFrozen(ui.state()),hitMailbox:ui.hitMailbox,activateMailbox:ui.activateMailbox})}:{})});}
+ function context(c,view){return freeze({clock:c,view,frame,worldMap:map,...(privatePortalPassage&&portalOpeningSource?{portalFlight:portalOpeningSource.flight(c)}:{}),...(assembly.capabilities.includes("native-original-server-rack")?{paintMs:rackPaintTimestamp}:{}),...(ui?{ui:freeze({state:plainFrozen(ui.state()),hitMailbox:ui.hitMailbox,activateMailbox:ui.activateMailbox})}:{})});}
  function blocked(ctx){return !!ui?.blocked()||!!isInputBlocked?.(frame,ctx);}
  const puppyRoom=()=>privatePuppyRuntime?roomInstances["lab-puppy-room"]:null;
  function clearGesture(){candidate=monitorCandidate=speakerIngressGesture=null;queue=[];queuedGesture=false;puppyRoom()?.clear();}
@@ -370,7 +371,7 @@ export function createNativeWorldRuntime(options){
    if(!puppy?.consumed&&!puppyRoom()?.armed()&&arm?.up&&e.pointerId===arm.pointerId&&e.pointerType===arm.pointerType&&e.button===arm.button&&(!arm.implicitLeave||withinDirectCompletion(arm,e))&&matches(arm.hit,hit(p,ctx))){
     // Primary source actions retain the precise pointerdown anchor.
     const journal=eventProbe&&arm.hit.id==="journal"?eventProbe.begin("journal","toggle",e.timeStamp??null,"scene",e.receivedAt,"runtime-handler"):null,actionAt=journal?eventProbe.stamp(journal):null;
-    const acted=arm.hit.owner==="portal-opening"&&portalOpeningSource?portalOpeningSource.activate(p.point,c):roomInstances[arm.hit.owner].activate(arm.hit.id,arm.hit.target,arm.hasPointerBefore?arm.downPoint:p,freeze({...ctx,before:arm.before,...(arm.hasPointerBefore?{pointerBefore:arm.pointerBefore}:null),...(ui?{inputTimestamp:e.timeStamp,...(eventProbe?{inputReceipt:e.receivedAt}:{})}:{})}));
+    const acted=arm.hit.owner==="portal-opening"&&portalOpeningSource?portalOpeningSource.activate(p.point,c,privatePortalPassage&&arm.pointerBefore?(arm.pointerBefore.deskPose?.point??arm.pointerBefore.sipPose?.point??arm.pointerBefore.petPose?.point??arm.pointerBefore.player):null):roomInstances[arm.hit.owner].activate(arm.hit.id,arm.hit.target,arm.hasPointerBefore?arm.downPoint:p,freeze({...ctx,before:arm.before,...(arm.hasPointerBefore?{pointerBefore:arm.pointerBefore}:null),...(ui?{inputTimestamp:e.timeStamp,...(eventProbe?{inputReceipt:e.receivedAt}:{})}:{})}));
      if(acted&&arm.hit.owner==="portal-opening")portalOpeningActions++;
     require(typeof acted==="boolean","Source activation must report accepted state");if(journal){eventProbe.phase(journal,"action",actionAt);if(acted)eventProbe.accept(journal,c.revision);else eventProbe.abort(journal,"canceled");}if(acted)hitActions++;
    }
@@ -506,7 +507,7 @@ export function createNativeWorldRuntime(options){
   try{
    if(viewAuthority)await awaitViewRetirement();gate();if(viewAuthority)require(epoch===bootEpoch,"Visibility invalidated retired view boot");registry=registryFactory({hidden,visibilityTarget:doc});require(registry?.load&&registry?.dispose,"Invalid native asset registry");
    assets=await registry.load(assetRequest());require(epoch===bootEpoch,"Visibility invalidated native boot");gate();
-   require(assets.plan.fullWorld===assembly.fullWorld,"Wrong native asset scope");map=assets.json("worldMap");if(privatePortalOpening)portalOpeningSource=createPrivatePortalOpeningSource(map);
+   require(assets.plan.fullWorld===assembly.fullWorld,"Wrong native asset scope");map=assets.json("worldMap");if(privatePortalOpening)portalOpeningSource=createPrivatePortalOpeningSource(map,{passage:privatePortalPassage});
    const fullPlan=createNativeScenePlan(map),reqs=nativeSceneRequirements(fullPlan);
    require(sameSet(reqs.effects,assembly.capabilities.includes("native-original-server-rack")&&map.serverRackMotion?.hitSha256==="0ccc8b6fba771a7adb901e7aa16b816aaf575a51580c03861337674a8541f140"?[...FULL_NATIVE_EFFECTS,"server-rack"]:FULL_NATIVE_EFFECTS)&&sameSet(reqs.hooks,FULL_NATIVE_HOOKS)&&sameSet(reqs.plates,FULL_NATIVE_PLATES),"Frozen world scene inventory mismatch");
    const plan=fixture?fixturePlan(fullPlan,fixture):fullPlan;
