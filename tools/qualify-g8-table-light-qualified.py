@@ -7,10 +7,13 @@ BASE="834460ab854ff4cb91627a2579e9885f214a9b30"
 CAND="cd6ab2b95127dce83fd30c626a1538f2fbd21abf"
 class Quiet(http.server.SimpleHTTPRequestHandler):
  def log_message(self,*a):pass
+class LoopbackServer(http.server.ThreadingHTTPServer):
+ request_queue_size=32
+ daemon_threads=True
 def main(root,out):
  out.mkdir();report={"scope":"actual hosted software WebGL only; exact outside support, authored source contextual gate, no physical FPS","proofs":[],"behavior":[],"pass":False}
  def save():(out/"report.json").write_text(json.dumps(report,indent=2))
- srv=http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(Quiet,directory=str(root)));threading.Thread(target=srv.serve_forever,daemon=True).start()
+ srv=LoopbackServer(("127.0.0.1",0),functools.partial(Quiet,directory=str(root)));threading.Thread(target=srv.serve_forever,daemon=True).start()
  origin=f"http://127.0.0.1:{srv.server_port}"
  def prof(p):return p.evaluate("__nativeWorldProfile()")
  def open_arm(b,arm,v,dpr,proof=False,reduced=False):
@@ -18,7 +21,8 @@ def main(root,out):
   p.on("requestfailed",lambda req:errors.append({"url":req.url,"failure":req.failure}));p.on("pageerror",lambda e:errors.append({"pageError":str(e)}))
   p.add_init_script(("window.__coalesceProofMode=true;" if proof else "window.__coalesceProofMode=false;")+"""window.__trusted=[];document.addEventListener('click',e=>window.__trusted.push({trust:e.isTrusted,x:e.clientX,y:e.clientY,target:e.target.id}),true);localStorage.setItem("personalrealm.workshop-print.v1",JSON.stringify({index:0,start:1798849990000}));""")
   p.goto(f"{origin}/{arm}/test/g7-coalesce.html?profile=1&softwareCorrectness=1",wait_until="domcontentloaded")
-  wait(p,"window.__NATIVE_READY===true",90000)
+  try:wait(p,"window.__NATIVE_READY===true",90000)
+  except BaseException as e:raise AssertionError((arm,v,dpr,p.evaluate("window.__NATIVE_ERROR??null"),errors)) from e
   q=prof(p);assert q["sourceSeal"]["buildCommit"]==(BASE if arm=="base" else CAND) and q["device"]["gpuWitness"]["correctnessOnly"]
   if arm=="patch":assert q["sourceSeal"]["coffeeTableLightPlateSHA256"]=="f2d228f391664752c0da48e8225993d8dfd3b97333e6eddbc8a9c7787d62bf98"
   return c,p,errors
