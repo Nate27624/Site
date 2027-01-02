@@ -6,7 +6,11 @@ const W=1344,H=756,need=(v,m)=>{if(!v)throw Error("Portal passage HOLD: "+m)};
 const QUAD=`vec2 corner(){int n=gl_VertexID;return vec2(n==1||n==4||n==5?1.:0.,n==2||n==3||n==5?1.:0.);}`;
 const COMMON=`precision highp float;uniform vec4 uPose;uniform float uRy;
 vec2 localPoint(){return (vec2(gl_FragCoord.x,756.-gl_FragCoord.y)-uPose.xy)/uPose.z;}
-float maskAt(vec2 p){float d=1.-length(p/vec2(uPose.w,uRy));return clamp(.5+d/max(fwidth(d),1e-5),0.,1.);}
+// Conservative per-pixel bounds, followed by subpixel area sampling only
+// for the thin original ellipse/point edge. Interior/background is one
+// comparison; tiny vector strokes retain real geometric pixel support.
+float maskAt(vec2 p){vec2 axes=vec2(uPose.w,uRy);float d=length(p/axes),edge=1./(uPose.z*min(axes.x,axes.y));if(d<1.-edge)return 1.;if(d>1.+edge)return 0.;float a=0.;for(int j=0;j<8;j++)for(int i=0;i<8;i++){vec2 v=p+(vec2(float(i),float(j))+.5-4.)/(8.*uPose.z);a+=step(length(v/axes),1.);}return a/64.;}
+float circleCover(vec2 p,vec2 c,float r){vec2 v=p-c;float d=length(v),edge=1./uPose.z;if(d<r-edge)return 1.;if(d>r+edge)return 0.;float a=0.;for(int j=0;j<8;j++)for(int i=0;i<8;i++){vec2 q=v+(vec2(float(i),float(j))+.5-4.)/(8.*uPose.z);a+=step(length(q),r);}return a/64.;}
 vec3 rgb(float r,float g,float b){return vec3(r,g,b)/255.;}
 vec4 over(vec4 a,vec4 b){return a+b*(1.-a.a);}
 vec4 rgba(vec3 c,float a){return vec4(c*a,a);}
@@ -32,7 +36,7 @@ float mountain(float x,float j){return 12.+5.*j+sin(x*.12+j)*4.+sin(x*.37)*1.3-m
 void main(){
  vec2 p=localPoint();float m=maskAt(p),d=length(p-vec2(2.,-12.));
  vec4 c=rgba(rgb(149.,238.,255.),.92*max(0.,1.-d/37.));
- c=over(rgba(rgb(238.,255.,255.),clamp(.5+(10.-d)*uPose.z,0.,1.)),c);
+ c=over(rgba(rgb(238.,255.,255.),circleCover(p,vec2(2.,-12.),10.)),c);
  float x=clamp(p.x,-230.,230.),a=floor((x+230.)*.5)*2.-230.,b=min(230.,a+2.),f=clamp((x-a)*.5,0.,1.),baseline=24.+(x+230.)/460.;
  for(int j=0;j<3;j++){
   float h=mix(mountain(a,float(j)),mountain(b,float(j)),f),lo=min(h,baseline),hi=max(h,baseline);
@@ -51,7 +55,7 @@ void main(){vec2 p=aStar.xy+(corner()*2.-1.)*(aStar.z+1.5/uPose.z);vLocal=p;vCen
 `;
 const STAR_FRAG=`#version 300 es
 ${COMMON}in vec2 vLocal;flat in vec2 vCenter;flat in float vRadius,vAlpha;out vec4 frag;
-void main(){float d=length(vLocal-vCenter);frag=rgba(rgb(214.,255.,255.),vAlpha*maskAt(vLocal)*clamp(.5+(vRadius-d)*uPose.z,0.,1.));}
+void main(){float d=length(vLocal-vCenter);frag=rgba(rgb(214.,255.,255.),vAlpha*maskAt(vLocal)*circleCover(vLocal,vCenter,vRadius));}
 `;
 const LINE_VERT=`#version 300 es
 precision highp float;uniform vec4 uPose;
@@ -62,7 +66,7 @@ void main(){vec2 start=aEnds.xy,end=aEnds.zw,delta=end-start;float len=length(de
 `;
 const LINE_FRAG=`#version 300 es
 ${COMMON}in vec2 vLocal,vSegment;flat in float vLength,vHalf;flat in vec4 vColor;out vec4 frag;
-void main(){float cover=clamp(.5+min(vSegment.x,vLength-vSegment.x)*uPose.z,0.,1.)*clamp(.5+(vHalf-abs(vSegment.y))*uPose.z,0.,1.);frag=rgba(vColor.rgb,vColor.a*cover*maskAt(vLocal));}
+void main(){vec2 dx=dFdx(vSegment),dy=dFdy(vSegment);float cover=0.;for(int j=0;j<8;j++)for(int i=0;i<8;i++){vec2 q=vSegment+dx*((float(i)+.5)/8.-.5)+dy*((float(j)+.5)/8.-.5);cover+=step(0.,q.x)*step(q.x,vLength)*step(abs(q.y),vHalf);}frag=rgba(vColor.rgb,vColor.a*cover/64.*maskAt(vLocal));}
 `;
 const SAMPLE_VERT=`#version 300 es
 precision highp float;uniform vec4 uRect;uniform vec2 uSize;out vec2 uv;
