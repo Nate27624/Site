@@ -1,0 +1,62 @@
+name: Full70 attributed actual GL and raster wait audit
+on:
+  push:
+    branches: [performance/g8-full70-wait-audit-jan2]
+    paths: [.github/workflows/g8-full70-wait-audit.yml, tools/stage-g8-full70-wait-audit.py, tools/qualify-g8-full70-wait-audit.py]
+permissions: {contents: read, actions: read}
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {path: product, ref: 4a367796e1068f6583742a725f5238a834fa59d4, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C product rev-parse HEAD)" = 4a367796e1068f6583742a725f5238a834fa59d4
+          test "$(git -C product rev-parse HEAD^{tree})" = 02210628c12e9d179901b4cc37931862569bf672
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18447096372/zip" -o full70.zip
+          python - <<'PY'
+          import hashlib,pathlib,zipfile,shutil
+          P=pathlib.Path;assert hashlib.sha256(P("full70.zip").read_bytes()).hexdigest()=="23000533358c8f76558f576b76605410041ef5557900b8cfbe1ad0a1f556ad3f"
+          with zipfile.ZipFile("full70.zip") as z:
+              assert all(not P(n).is_absolute() and ".." not in P(n).parts for n in z.namelist());z.extractall("_exact")
+          src=P("_exact/patch");assert hashlib.sha256((src/"test/gear-variant/world.json").read_bytes()).hexdigest()=="3ef88259cdd55f641e26a4552e2da99da017f1236301aa6125273835feac2183"
+          shutil.copytree(src,P("_stage"));P("_stage/test/g7-coalesce.js").unlink()
+          PY
+          (cd product && npm ci --ignore-scripts && python ../harness/tools/stage-g8-full70-wait-audit.py && node_modules/.bin/esbuild labs/world/.g7-audit-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__='"4a367796e1068f6583742a725f5238a834fa59d4"' --define:__G6_BUILD_TREE__='"02210628c12e9d179901b4cc37931862569bf672"' --outfile="../_stage/test/g7-coalesce.js")
+      - uses: actions/upload-artifact@v4
+        with: {name: exact-full70-wait-audit, path: _stage/, if-no-files-found: error}
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/download-artifact@v4
+        with: {name: exact-full70-wait-audit, path: _stage/}
+      - shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g8-full70-wait-audit.py _stage _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "full70-wait-audit-${{ runner.os }}", path: _evidence/, if-no-files-found: warn}
