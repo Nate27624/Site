@@ -1,0 +1,30 @@
+name: Inspect exact native baseline failure receipt
+on:
+  push:
+    branches: [performance/g8-incremental-boot-retry-exact-jan2]
+    paths: [.github/workflows/g8-native-baseline-failure-receipt.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18454326204/zip" -o receipt.zip
+          python - <<'PY'
+          import zipfile,json,hashlib,pathlib
+          p=pathlib.Path("receipt.zip");assert hashlib.sha256(p.read_bytes()).hexdigest()=="7aefeae4e0d0e8080903643c5edbd0bc2a705c0d7053c12194ddf42f3c1c7845"
+          with zipfile.ZipFile(p) as z:
+              print("CONTENTS",z.namelist())
+              report=json.loads(z.read("0-base/report.json"));events=json.loads(z.read("0-base/bridge-events.json"))
+              print("BASEFAIL",json.dumps({"failure":report.get("failure"),"loaded":len(report["loaded"]),"visits":len(report["visits"]),"window":report.get("window")}))
+              for e in events:
+                  q=e.get("profile") or {};print("RECEIPT",json.dumps({"ordinal":e.get("ordinal"),"kind":e.get("kind"),"epoch":e.get("epoch"),"error":e.get("error"),"state":e.get("state"),"authority":q.get("authority"),"cohort":q.get("cohort"),"frames":q.get("frames")}))
+              chrome=z.read("0-base/chrome.log").decode(errors="replace")
+              print("CHROME",chrome[-6000:])
+          PY
