@@ -1,0 +1,47 @@
+name: G8 exact original dial retained parts and clean source plate
+on:
+  push:
+    branches: [performance/g8-star-dial-original-source-jan2]
+    paths: [.github/workflows/g8-star-dial-parts.yml, tools/stage-g8-star-dial-parts.py, tools/g8-star-dial-probe.js, tools/capture-g8-star-dial-parts.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      REALM_RELEASE_PRESENTATION: native-static
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          path: native
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Untouched original then test-only stage
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python -m pip install -r native/requirements-dev.txt
+          (cd native && npm ci --ignore-scripts && python tools/build_site.py --output candidate-site)
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18445576347/zip" -o dial-capture.zip
+          python -u harness/tools/stage-g8-star-dial-parts.py
+          python -u harness/tools/capture-g8-star-dial-parts.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-observatory-dial-parts
+          path: _dial_parts/
+          if-no-files-found: warn
