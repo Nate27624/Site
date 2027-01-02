@@ -309,7 +309,19 @@ const rawMove=emit(stage,"pointermove",{isPrimary:true});assert(rt.snapshot().qu
 
 // Actual original Daily link accepted before a view request. Only old
 // completion is serviced; no new direct click or scene movement can enter.
-trigger.hover=true;click(trigger);assert(dd.open);tick(2);click(game);assert.equal(game.links,1);raw={w:390,h:844,dpr:2};rt.invalidateView();await waitFor(()=>rt.snapshot().viewAuthority.deferred);const old=rt.snapshot();assert(click(game).defaultPrevented);assert.equal(game.links,1);assert.equal(rt.inputIngress.receive(emit(stage,"pointermove"),"scene"),null);runOwnerTimers();settleClose();await Promise.resolve();const beforeService=rt.snapshot();
+// While the browser timer is queued, service the intentional dwell on
+// the original visible frame. Leaving early must cancel both paths.
+function enterDive(){
+ trigger.hover=true;
+ emit(trigger,"pointerenter");
+ emit(trigger,"pointermove");
+}
+enterDive();tick(6);assert(!dd.open);
+trigger.hover=false;emit(trigger,"pointerleave");tick(4);runOwnerTimers();
+assert(!dd.open);
+enterDive();tick(7);assert(!dd.open,"125 ms dwell shortened");
+tick(1);assert(dd.open,"expired hover blocked behind the timer queue");
+runOwnerTimers();tick(2);assert(dd.open);click(game);assert.equal(game.links,1);raw={w:390,h:844,dpr:2};rt.invalidateView();await waitFor(()=>rt.snapshot().viewAuthority.deferred);const old=rt.snapshot();assert(click(game).defaultPrevented);assert.equal(game.links,1);assert.equal(rt.inputIngress.receive(emit(stage,"pointermove"),"scene"),null);runOwnerTimers();settleClose();await Promise.resolve();const beforeService=rt.snapshot();
 if(pending.size)tick();await Promise.resolve();
 assert(!dd.open);await settled();verifyFloor();assert.equal(models[0].snapshot().privateResponsiveAtlas.activeMode,"projected");
 raw={w:1920,h:1080,dpr:1};rt.invalidateView();await settled();verifyFloor();assert.equal(models[0].snapshot().privateResponsiveAtlas.activeMode,"linear");
