@@ -19,10 +19,10 @@ s=s.replace("source=lookup('layered-'+id);","""source=lookup('layered-'+id);
    // Restore the original last authored age immediately, before event loop.
    try{
     for(let i=0;i<=135;i++){
-     repaintFrame(source,'effect',i/60);controller.painted();
+     repaintFrame(source,'effect',i/60);controller.painted();notifyVisualPaint(source);
      cels.push({effect:source.toDataURL().split(',')[1],hit:alpha(visualHitSurface(source))});
     }
-   }finally{repaintFrame(source,'effect');controller.painted();}
+   }finally{repaintFrame(source,'effect');controller.painted();notifyVisualPaint(source);}
    if(source.toDataURL().split(',')[1]!==actualEffect||alpha(visualHitSurface(source))!==actualHit)throw Error('Original probe failed to restore mounted source');
    const stage=source.parentElement,root=stage.getBoundingClientRect(),gear=source.getBoundingClientRect(),blockers=[];
    const excluded=new Set(['library-dust','napping-cat','cat-dreams','portal-return','pond-petals','tree-roots','pond-frog','pond-turtle','dome-crown','dome-harness','deck-underside','lounge-beanbag','lounge-media-bay','lounge-wii-console','lounge-snes-console','cherry-soil','cherry-soil-apron','pond-bank-weathering']);
@@ -33,6 +33,13 @@ s=s.replace("source=lookup('layered-'+id);","""source=lookup('layered-'+id);
     const surface=visualHitSurface(c);
     blockers.push({id:c.id.slice(8),z:+c.style.zIndex,box:[b.x-root.x,b.y-root.y,b.width,b.height],size:[surface.width,surface.height],alpha:alpha(surface)});
    }
-   return {actualEffect,actualHit,part:part.toDataURL().split(',')[1],cels,blockers};
+   return {actualEffect,actualHit,part:part.toDataURL().split(',')[1],front:source.__gearFront?.toDataURL().split(',')[1]??null,cels,blockers};
   };""")
 p.write_text(s)
+
+# Actual source-local foreground is owned by the original compositor. Expose
+# its exact canvas only in the separate diagnostic bundle (no new behavior).
+p=pathlib.Path(sys.argv[1])/"src/engine/render/static-effect-rooms.js"
+s=p.read_text();token="const c=command.el,g=c.getContext('2d');if(!g)throw Error('Direct effect context unavailable');"
+assert s.count(token)==1
+p.write_text(s.replace(token,token+"if(c.id==='layered-lab-gear')c.__gearFront=command.front;"))

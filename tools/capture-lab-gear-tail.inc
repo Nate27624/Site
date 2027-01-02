@@ -109,6 +109,8 @@
     rawPart=Image.open(io.BytesIO(base64.b64decode(rows["part"]))).convert("RGBA");assert rawPart.size==(98,119)
     assert actual.tobytes()==source.tobytes(),"instrumented original rest differs"
     png("gear-part.png",rawPart)
+    front=Image.open(io.BytesIO(base64.b64decode(rows["front"]))).convert("RGBA");assert front.size==(67,91)
+    png("gear-front.png",front);proof["localFrontAlpha"]=front.getchannel("A").getextrema()
     assert len(rows["cels"])==136
     atlas=Image.new("RGBA",(12*69,12*93))
     hitPacked=bytearray();hitCounts=[];activeCount=0;frameHashes=[]
