@@ -69,6 +69,44 @@ with sync_playwright() as pw:
   if i in [1,4,7]:assets.append(emit("glass-active-"+str(i)+".png",a))
  p.wait_for_timeout(1350);end=png(e.evaluate("e=>e.toDataURL()"));assert end.tobytes()==idle.tobytes(),"glass did not settle to idle"
  assert sum(x["changed"] is not None for x in times)>=2,"actual source motion missing"
+ # Source full body and original front blockers: force only the original
+ # registered controller's diagnostic restoration after trusted witnesses.
+ p.evaluate("""()=>{window.stopFrames=true;document.getAnimations().forEach(a=>a.pause())}""")
+ sources=p.evaluate("""()=>{const s=document.querySelector('#layered-stage'),stage=s.getBoundingClientRect(),g=document.querySelector('#layered-garden-glass'),q=g.getBoundingClientRect();const out=[];
+ for(const e of s.children){if(!e.id.startsWith('layered-')||e.hidden||e.id==='layered-player'||e.id==='layered-pointer'||!e.getBoundingClientRect)continue;
+ const r=e.getBoundingClientRect(),z=+getComputedStyle(e).zIndex;if(e!==g&&z<=580||r.right<=q.left||r.left>=q.right||r.bottom<=q.top||r.top>=q.bottom)continue;
+ if(!e.width||!e.height)continue;
+ if(e.authoredEffectController?.isActive())e.authoredEffectController.restore();
+ const c=document.createElement('canvas');c.width=e.width;c.height=e.height;const ctx=c.getContext('2d',{willReadFrequently:true});try{ctx.drawImage(e,0,0)}catch(err){continue}
+ out.push({id:e.id,z,box:[r.x-stage.x,r.y-stage.y,r.width,r.height],size:[c.width,c.height],hidden:e.hidden,transform:getComputedStyle(e).transform,png:c.toDataURL()});
+ }return out;}""")
+ source=next(r for r in sources if r["id"]=="layered-garden-glass");assert source["size"]==[281,196] and png(source["png"]).getbbox(),source
+ originalBody=png(source["png"]); assets.append(emit("glass-original-body.png",originalBody))
+ blockers=[]
+ for r in sources:
+  a=png(r.pop("png"));r["extent"]=a.getchannel("A").getbbox()
+  if r["id"]!="layered-garden-glass" and r["extent"]:
+   blockers.append({**r,"alpha":a.getchannel("A")})
+   assets.append(emit(r["id"]+"-hit.png",a.getchannel("A")))
+ # Register exact source hit and original higher-layer rejection in authored
+ # world pixels. Current original art snapshots provide the actual mask.
+ # Remaining dynamic blockers must be separately proven by live native routes.
+ excluded={"layered-library-dust","layered-napping-cat","layered-cat-dreams","layered-portal-return","layered-pond-petals","layered-tree-roots","layered-pond-frog","layered-pond-turtle","layered-dome-crown","layered-dome-harness","layered-deck-underside","layered-lounge-beanbag","layered-lounge-media-bay","layered-lounge-wii-console","layered-lounge-snes-console","layered-cherry-soil","layered-cherry-soil-apron","layered-pond-bank-weathering"}
+ def hit(a,b,wx,wy):
+  x,y,w,h=b;u=(wx-x)/w;v=(wy-y)/h
+  if not (0<=u<=1 and 0<=v<=1):return False
+  ix=int(u*a.width);iy=int(v*a.height);rad=3*a.width/w
+  box=(max(0,int(ix-rad)),max(0,int(iy-rad)),min(a.width,int(ix+rad+1)),min(a.height,int(iy+rad+1)))
+  return box[2]>box[0] and box[3]>box[1] and a.crop(box).getextrema()[1]>20
+ mask=Image.new("L",(281,196));a=originalBody.getchannel("A")
+ for yy in range(196):
+  for xx in range(281):
+   wx,wy=x+xx+.5,y+yy+.5
+   if hit(a,source["box"],wx,wy) and not any(r["id"] not in excluded and hit(r["alpha"],r["box"],wx,wy) for r in blockers):mask.putpixel((xx,yy),255)
+ assets.append(emit("glass-hit.png",mask))
+ for w in witnesses:
+  wx,wy=w["world"];pred=mask.getpixel((int(wx-x),int(wy-y)))>0;actual=w["hit"]["id"]=="garden-glass";assert pred==actual,("original hit mask disagreement",w,pred)
+ print("HIT_SUPPORT",json.dumps({"source":source,"blockers":[{k:v for k,v in r.items() if k!="alpha"} for r in blockers],"allowed":sum(x>0 for x in mask.getdata())}),flush=True)
  report={"registration":meta,"originalRow":row,"hit":good,"candidates":witnesses,"deviceBox":box,"actualPhases":times,"artifacts":assets}
  (out/"manifest.json").write_text(json.dumps(report,separators=(",",":"))+"\n")
  print("FINAL",json.dumps(report),flush=True);b.close()
