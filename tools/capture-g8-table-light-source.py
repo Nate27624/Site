@@ -56,7 +56,9 @@ with sync_playwright() as pw:
  box=diffbox(before,after);assert box
  x,y,w,h=data["light"]["device"]
  from math import floor,ceil
- full=(floor(x)-2,floor(y)-2,ceil(x+w)+2,ceil(y+h)+2)
+ whole=(floor(x)-2,floor(y)-2,ceil(x+w)+2,ceil(y+h)+2)
+ # Original tableLightDirtyRect = [50,0,225,120], in intrinsic 300x216.
+ full=(floor(x+50*w/300)-2,floor(y)-2,ceil(x+275*w/300)+2,ceil(y+120*h/216)+2)
  assert full[0]<=box[0]<box[2]<=full[2] and full[1]<=box[1]<box[3]<=full[3],(box,full)
  # Complete original effect envelope: all table light art clipped to canvas;
  # take full world registered projection plus transparent gutter.
@@ -77,5 +79,17 @@ with sync_playwright() as pw:
  # Exact clean patch requires no other moving art in envelope. All remaining
  # original art must already be absent; otherwise do not blindly clear.
  assert not src.getchannel("A").getbbox() and not others.getchannel("A").getbbox(),"Nonempty clean crop needs independent overlap reconstruction"
+ # The canonical/rack outside original effect envelope within its complete
+ # source box must be exactly the reconstructed native no-light image.
+ oldFull=prior.crop((whole[0]-px,whole[1]-py,whole[2]-px,whole[3]-py))
+ cleanFull=after.crop(whole)
+ inner=(full[0]-whole[0],full[1]-whole[1],full[2]-whole[0],full[3]-whole[1])
+ oldFull.paste((0,0,0,0),inner);cleanFull.paste((0,0,0,0),inner)
+ assert ImageChops.difference(oldFull,cleanFull).getextrema()==((0,0),)*4,"Original unrelated overlap changed"
+ result=prior.copy();result.paste((0,0,0,0),region);dst=out/"table-consolidated-2-clean.webp";result.save(dst,lossless=True,method=2,exact=True)
+ dec=Image.open(dst).convert("RGBA");assert ImageChops.difference(result,dec).getextrema()==((0,0),)*4
+ compare=dec.copy();compare.paste(prior.crop(region),region);assert ImageChops.difference(compare,prior).getextrema()==((0,0),)*4
+ report.update({"cleanPlateBytes":dst.stat().st_size,"cleanPlateSHA256":hashlib.sha256(dst.read_bytes()).hexdigest(),"outsideWholeNativeExact":True,"outsidePlateExact":True})
+ (out/"capture-summary.json").write_text(json.dumps(report,indent=2));print("QUALIFIED",json.dumps(report),flush=True)
  b.close()
  server.shutdown();server.server_close()
