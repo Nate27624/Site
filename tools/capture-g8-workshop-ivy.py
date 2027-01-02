@@ -216,7 +216,12 @@ with sync_playwright() as pw:
  p.add_style_tag(content="html,body,body *:has(#layered-stage),#layered-stage{background:transparent!important}")
  reduced_ivy=capture([ivy["id"]]);reduced_ivy.save(out/"ivy-reduced-screenshot.png");raw_reduced=Image.open(io.BytesIO(base64.b64decode(before["canvas"].split(",",1)[1]))).convert("RGBA");raw_reduced.save(out/"ivy-reduced-raw.png")
  print("REDUCED_WITNESS",json.dumps({"sameRaw":before["canvas"]==zeroCanvas,"reducedBox":before["box"],"normalBox":state["box"],"screenshotBounds":reduced_ivy.getchannel("A").getbbox(),"sourceBounds":am.getbbox(),"outsidePixels":sum(x!=0 for x in ImageChops.multiply(reduced_ivy.getchannel("A"),am.point(lambda x:255-x)).getdata())}),flush=True)
- if before["canvas"]==zeroCanvas and before["box"]==state["box"]:reduced_ivy=frames[0]
+ # Reduced retained presentation can contain unrelated baked layers in the screenshot. The original room frame loop freezes logical time at zero, so prove the exact authored source at that actual clock and age, not the retained compositing artifact.
+ assert before["clock"]==0 and before["at"]==-100 and before["box"]==state["box"],before
+ p.evaluate("x=>__ivyOriginalCapture.step(x.clock,x.clock-x.at)",{"clock":before["clock"],"at":before["at"]})
+ forced=p.evaluate("__ivyOriginalCapture.state().canvas");fz=Image.open(io.BytesIO(base64.b64decode(forced.split(",",1)[1]))).convert("RGBA");nz=Image.open(io.BytesIO(base64.b64decode(zeroCanvas.split(",",1)[1]))).convert("RGBA")
+ assert fz.tobytes()==nz.tobytes(),"Actual reduced clock original authored source differs from zero-angle original capture"
+ report["reduced"]["originalZeroClockSourceExact"]=True;report["reduced"]["originalZeroSourceRGBA256"]=sha(fz.tobytes());reduced_ivy=frames[0]
  assert ImageChops.multiply(reduced_ivy.getchannel("A"),am.point(lambda x:255-x)).getbbox() is None,"Reduced source escapes exact clean mask"
  reduced_cell=reduced_ivy.crop(tight);direct_cells.append(reduced_cell);j=count;x=(j%cols)*stride[0]+pad;y=(j//cols)*stride[1]+pad;cw,ch=cell
  direct.paste(reduced_cell,(x,y));direct.paste(reduced_cell.crop((0,0,1,ch)).resize((pad,ch)),(x-pad,y));direct.paste(reduced_cell.crop((cw-1,0,cw,ch)).resize((pad,ch)),(x+cw,y))
