@@ -106,13 +106,15 @@ export function transformProjectedStaticCommands(commands,plan,maxCommands){
 // verifies bytes independently before decoding, with no retained byte/bitmap
 // cache. Browser decoding can finish after cancel; close that stale image.
 const defaultSHA=async b=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",b)),x=>x.toString(16).padStart(2,"0")).join("");
-export async function createVerifiedPlateAcquirer({manifestBytes,fetchBytes,decode=(b,path)=>createImageBitmap(new Blob([b],{type:"image/webp"}),{premultiplyAlpha:"premultiply",colorSpaceConversion:"default"}),sha=defaultSHA,hidden=()=>false,privateRackVariant=false}){
+export async function createVerifiedPlateAcquirer({manifestBytes,fetchBytes,decode=(b,path)=>createImageBitmap(new Blob([b],{type:"image/webp"}),{premultiplyAlpha:"premultiply",colorSpaceConversion:"default"}),sha=defaultSHA,hidden=()=>false,privateRackVariant=false,privateWorkshopVariant=false}){
  require(typeof fetchBytes==="function"&&typeof decode==="function"&&typeof sha==="function"&&!hidden(),"missing or hidden source acquisition");
  require(await sha(manifestBytes)===C75_MANIFEST_SHA&&!hidden(),"exact frozen manifest drift");
  const m=JSON.parse(new TextDecoder().decode(manifestBytes));require(m.files.length===83,"canonical art count");
  const rows=new Map();
  for(const id of NATIVE_PLATES){const path=NATIVE_ASSET_ALIASES[id].path,found=m.files.filter(r=>r.destination===path);require(found.length===1&&/^[a-f0-9]{64}$/.test(found[0].sha256)&&positiveInt(found[0].bytes)&&found[0].dimensions?.length===2&&found[0].dimensions.every(positiveInt),"missing verified plate row");rows.set(id,F({...found[0]}));}
+ if(privateWorkshopVariant&&!privateRackVariant)throw Error("Workshop plate requires rack predecessor");
  if(privateRackVariant){const base=rows.get("table-consolidated-2");require(base?.sha256==="7ce457cd2820383513842c34cdf34fd3faf6e18e0c05f60f4d81394563efd425"&&eq(base.dimensions,[1793,957]),"exact canonical rack predecessor");rows.set("table-consolidated-2",F({...base,destination:"test/rack-variant/table-consolidated-2.webp",bytes:594260,sha256:"2249e092ca03b3de40c211508702c6f277846f5b69393fd2e7d59d6d130fa46c"}));}
+ if(privateWorkshopVariant){const base=rows.get("table-consolidated-2");require(base?.sha256==="2249e092ca03b3de40c211508702c6f277846f5b69393fd2e7d59d6d130fa46c","exact clean workshop predecessor");rows.set("table-consolidated-2",F({...base,destination:"test/workshop-variant/table-consolidated-2.webp",bytes:593876,sha256:"7f7156fd2b262a6fdb94b1f9ed2ae75976d51c97d783849050c4fba4731e2ba7"}));}
  return async function acquire(id,{signal}={}){
   const row=rows.get(id);require(row,"foreign reacquisition "+id);
   const gate=()=>require(!hidden()&&!signal?.aborted,"hidden or canceled plate source");

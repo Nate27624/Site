@@ -20,9 +20,9 @@ const sourceCapture=freeze({id:"layered-server-rack",z:930,order:146,originalBan
 function checkMap(map){
  const r=map.serverRackMotion,g=map.staticMerge?.groups?.find(x=>x.name==="table-consolidated-2");
  need(r?.native===RACK_NATIVE&&eq(r.box,RACK_BOX)&&eq(r.hitSize,RACK_HIT_SIZE)&&eq(r.sourceRect,RACK_SOURCE)&&eq(r.nativeSourceSize,[98,126])&&r.hitSha256===RACK_MASK_SHA&&r.z===930&&r.order===146&&r.period===RACK_PERIOD&&r.offset===RACK_OFFSET&&r.captureArtifact===18297887301&&r.nativeRegistryPhaseQualified===false&&r.mailTransientOverlapQualified===false&&eq(map.boxes[RACK_ID],RACK_BOX),"Exact optional original rack map required");
- need(eq(map.captureMembers.find(x=>x.id==="layered-server-rack"),sourceCapture)&&g?.sha256===RACK_NEW_PLATE&&g.nativeServerRack?.parentSha256===RACK_OLD_PLATE&&g.nativeServerRack.captureArtifact===18297887301&&g.nativeServerRack.support?.length===12,"Exact original rack support needed");
+ need(eq(map.captureMembers.find(x=>x.id==="layered-server-rack"),sourceCapture)&&(g?.sha256===RACK_NEW_PLATE||g?.sha256==="7f7156fd2b262a6fdb94b1f9ed2ae75976d51c97d783849050c4fba4731e2ba7"&&g.nativeWorkshopDisplayScope?.parentSha256===RACK_NEW_PLATE&&map.workshopDisplayScopeMotion?.captureRun===53240370213)&&g.nativeServerRack?.parentSha256===RACK_OLD_PLATE&&g.nativeServerRack.captureArtifact===18297887301&&g.nativeServerRack.support?.length===12,"Exact original rack support needed");
  const slots=map.painterBands.table,i=slots.findIndex(x=>x.plate==="table-consolidated-2");
- need(i>=0&&eq(slots.slice(i+1,i+3),[{effect:RACK_ID},{effect:"lab-puppy"}]),"Wrong original painter placement");
+ need(i>=0&&eq(slots.slice(i+1,i+(map.workshopDisplayScopeMotion?5:3)),[{effect:RACK_ID},...(map.workshopDisplayScopeMotion?[{effect:"lab-displays"},{effect:"lab-scope"}]:[]),{effect:"lab-puppy"}]),"Wrong original painter placement");
  return r;
 }
 export function verifyRackMapPair(canonical,variant){
