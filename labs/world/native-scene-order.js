@@ -111,6 +111,7 @@ function compilePlan(map,plan,{textureSizes,effects={},hooks={},capabilities=["s
    for(const [sourceIndex,c] of emitted.entries()){
     if(!c||typeof c!=="object")throw Error("Invalid native draw at "+s.key);
     parentClip(c,s);
+    if(c.portalFlight!==undefined&&!(c.portalFlight===true&&s.kind==="hook"&&s.id==="avatar"&&s.band==="front"&&state.portalOpening?.flight&&Object.isFrozen(c)&&[undefined,"sprite","shape"].includes(c.kind)))throw Error("Undeclared portal flight painter receipt");
     if(c.kind==="native-sprite-shadow-group"){
      if(s.kind!=="effect"||!caps.has(NATIVE_SHADOW_CAP)||!s.requires?.includes(NATIVE_SHADOW_CAP)||!s.requires.includes("native-ordered-compound-stencil"))throw Error("Undeclared native sprite shadow at "+s.key);
      validateNativeShadowGroup(c);

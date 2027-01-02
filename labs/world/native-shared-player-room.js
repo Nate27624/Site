@@ -203,6 +203,26 @@ export function createSharedPlayerRoom({map,assets,capabilities,roomId="player-r
    check(fill&&typeof fill==="object","Invalid shared special painter");
    for(const [k,v] of Object.entries(fill)){check(slots[k]?.held&&v&&Array.isArray(v.commands)&&(v.commands.length||typeof v.inactive==="string"),"Invalid or duplicate special painter "+k);slots[k]=v;}
   }
+  // Portal flight is a presentation-only transform of the same original
+  // pointer controller. No teleport, no additional pointer, no new actor
+  // state or input route. The intended doorway animation is topmost just
+  // like the original native player DOM, above the passage overlay.
+  if(f.portalFlight&&f.visiblePlayer&&!f.menuOpen){
+   const q=f.portalFlight,anchor=f.visiblePlayer,pivot=[anchor[0],anchor[1]-10];
+   check(point(q.translate)&&Number.isFinite(q.scale)&&q.scale>=.06&&q.scale<=1&&Number.isFinite(q.opacity)&&q.opacity>=0&&q.opacity<=1,"Invalid admitted portal flight pose");
+   for(const [k,v] of Object.entries(slots)){
+    if(k.startsWith("hook:avatar/")||k.startsWith("hook:avatar-locator/")){slots[k]=inactive("original passage flight owns player body");continue;}
+    const riderCommand=c=>c.key==="playerCompact"||c.kind==="avatar-depth"||c.kind==="projected-authored-gesture";
+    if(!v.commands?.some(riderCommand))continue;
+    const remain=v.commands.filter(c=>!riderCommand(c));slots[k]=remain.length?row(remain):inactive("original passage flight owns player body");
+   }
+   const flight=rec(g=>{g.translate(pivot[0]+q.translate[0],pivot[1]+q.translate[1]);g.scale(q.scale,q.scale);g.translate(-pivot[0],-pivot[1]);g.globalAlpha=q.opacity;
+    if(f.ordinary)paintDriveAvatar(g,sprites,anchor,f.heading,f.t,!f.reduced,f.drive);
+    else drawHeading(g,f.petPose?.seated||f.petPose?.wii?sprites.seated:sprites.headings,anchor,f.petPose?.heading??f.heading,f.t,!f.reduced);
+   }).map(c=>({...c,portalFlight:true}));
+   check(flight.length&&flight.filter(c=>c.key==="playerCompact").length===1&&slots["hook:avatar/front"],"Exact single original portal flight body");
+   slots["hook:avatar/front"]=row(flight);
+  }
   // Original CSS effect surface is above the authored scene, below the
   // ordinary front avatar. Reuse that existing final painter band once.
   if(exhaust&&f.exhaust.length){
@@ -246,7 +266,7 @@ export function createSharedPlayerRoom({map,assets,capabilities,roomId="player-r
   const treeMask=ordinary&&!fallbackFront&&(band==="tree"||continuousCustomPointer&&(band==="sofa"||band==="table"))&&active.length&&staticTreeMask?staticTreeMask(player,ctx.view,{skipDesk,skipBag}):null;
   check(treeMask===null||typeof treeMask==="boolean","Invalid optional tree mask decision");
   const f=freeze({revision:c.revision,t:c.t,reduced:c.reduced,unit:u,overlay,menuOpen,player,heading:heading.angle,travel:heading.travel,lastTravelAt,
-   petPose,sipPose,deskPose,deskAngle:deskFrame.angle,deskCoasting:deskFrame.coasting,wii,stools,bagScale,catLayer,bagLayer,ordinary,visiblePlayer,band,drive:d,...(exhaust?{exhaust:trail}:{}),
+   petPose,sipPose,deskPose,deskAngle:deskFrame.angle,deskCoasting:deskFrame.coasting,wii,stools,bagScale,catLayer,bagLayer,ordinary,visiblePlayer,band,drive:d,...(ctx.portalFlight?{portalFlight:ctx.portalFlight}:{}),...(exhaust?{exhaust:trail}:{}),
    skipDesk,skipBag,depthActive:!fallbackFront&&(active.length>0||dynamicLab)&&treeMask!==false,...(fallbackFront?{cursorDepthFallback:"held-dynamic-lab-bench"}:{}),...(treeMask!==null?{staticTreeMask:treeMask}:{}),depthIds:[...new Set([...active.map(a=>a.id),...(dynamicLab?["lab-bench"]:[])])],hand:petGeometry(petPose,map.boxes.cat,c.reduced)});
   lastT=c.t;lastRevision=c.revision;advances++;
   latest=freeze({...f,...buildSlots(f,deskFrame),advances,revisionActions,wiiWake});
