@@ -1,5 +1,6 @@
 import {isCabinetDrawerMap} from "./native-cabinet-drawers.js";
 import {reverseRuntimeGearMap} from "./native-original-lab-gear.js";
+import {reverseSakuraMap} from "./native-sakura-isle-room.js";
 // Private atlas-generation transaction owner. Its public surface exposes only
 // frozen measurement plans and opaque prepared tokens, never GL or bitmaps.
 // No entry or DOM adapter is wired by this module.
@@ -22,12 +23,13 @@ function exactMeasurement(m){
 // The backend supplies the exact preflight-verified dense atlas, original
 // frozen map and synchronous borrowed boot plan. Internal callbacks are
 // owner-scoped; write cannot be called from the returned publicPort.
-export function createPrivateResponsiveAtlasOwner({map,atlas,initialMeasurement,initialPlan,manifestBytes,fetchBytes,hidden,write,guard,maxCommands,privateRackVariant=false,privateStudyBooksVariant=false,privateWorkshopVariant=false,privateStarBeam=false,privateTableLightVariant=false,privateStudyVaultVariant=false,privateStarProjector=false,privateCabinetDrawers=false,privateGearVariant=false,privateStarDial=false}){
+export function createPrivateResponsiveAtlasOwner({map,atlas,initialMeasurement,initialPlan,manifestBytes,fetchBytes,hidden,write,guard,maxCommands,privateRackVariant=false,privateStudyBooksVariant=false,privateWorkshopVariant=false,privateStarBeam=false,privateTableLightVariant=false,privateStudyVaultVariant=false,privateStarProjector=false,privateCabinetDrawers=false,privateGearVariant=false,privateStarDial=false,privateSakura=false}){
  need(Object.isFrozen(map)&&atlas.locations.size===55&&atlas.pages.length===2&&atlas.pixels===17777160&&atlas.sourcePixels===16697299&&typeof fetchBytes==="function"&&typeof hidden==="function"&&typeof write==="function"&&typeof guard==="function","exact combined53 source/atlas");
  need(manifestBytes instanceof Uint8Array&&manifestBytes.length>0,"pinned manifest bytes missing");
- const dialPredecessor=privateStarDial?reverseStarDialMap(map):map;need(!privateStarDial||privateStudyVaultVariant,"exact original dial predecessor");
+ const sakuraPredecessor=privateSakura?reverseSakuraMap(map):map;const dialPredecessor=privateStarDial?reverseStarDialMap(sakuraPredecessor):sakuraPredecessor;need(!privateStarDial||privateStudyVaultVariant,"exact original dial predecessor");
  need(!privateStarProjector||privateStarBeam&&privateStudyVaultVariant&&map.starProjectorMotion?.cleanPlateSha256==="ca844363f5dfe1be20cffaa954d8cc2b76eec086cd3857675b16f020048c6873","exact final overlapping projector composition");
  need(!privateCabinetDrawers||privateStarProjector&&privateStudyVaultVariant&&privateStarBeam&&privateTableLightVariant&&isCabinetDrawerMap(map),"exact original cabinet source");
+ need(!privateSakura||privateStarProjector&&privateStudyVaultVariant&&map.sakuraMotion?.cleanPlateSha256==="aef1f7d3c17f9ee72d7b25748dde2f808e661f6b25db85d38a9d4c7109dcef05"&&map.sakuraMotion.vaultOverlap===0&&map.sakuraMotion.dishOverlap===0,"exact selected island source");
  need(!privateStarBeam||privateRackVariant&&map.starBeamMotion?.cleanPlateSha256==="e1afd64cb00001709b7a9ff307a1b4fb0b26aa63bc3197a7d6896dfc9fad4aed","exact beam source");
  need(!privateRackVariant||map.serverRackMotion?.hitSha256==="0ccc8b6fba771a7adb901e7aa16b816aaf575a51580c03861337674a8541f140","exact verified rack variant");
  if(privateStudyBooksVariant&&privateWorkshopVariant)assertComposedTableSeal(privateGearVariant?reverseRuntimeGearMap(dialPredecessor):dialPredecessor);
@@ -60,7 +62,7 @@ export function createPrivateResponsiveAtlasOwner({map,atlas,initialMeasurement,
   token.promise=(async()=>{
    let stage=null;
    try{
-    gate();const acquire=await createVerifiedPlateAcquirer({manifestBytes:manifest,fetchBytes,privateRackVariant,privateStudyBooksVariant,privateWorkshopVariant,privateStarBeam,privateTableLightVariant,privateStudyVaultVariant,privateStarProjector,privateGearVariant,privateStarDial,hidden:()=>hidden()||closed||invalid||controller.signal.aborted});
+    gate();const acquire=await createVerifiedPlateAcquirer({manifestBytes:manifest,fetchBytes,privateRackVariant,privateStudyBooksVariant,privateWorkshopVariant,privateStarBeam,privateTableLightVariant,privateStudyVaultVariant,privateStarProjector,privateGearVariant,privateStarDial,privateSakura,hidden:()=>hidden()||closed||invalid||controller.signal.aborted});
     gate();stage=await prepareStaticPlateGeneration(next,{acquire,gate,signal:controller.signal});gate();
     validatePreparedStaticPlateGeneration(stage,next);const opaque=F({});stageOwner={opaque,plan,stage,controller,signal,cancel};stage=null;return opaque;
    }finally{stage?.dispose();if(stageOwner?.controller!==controller)signal?.removeEventListener("abort",cancel);if(inFlight===token)inFlight=null;}

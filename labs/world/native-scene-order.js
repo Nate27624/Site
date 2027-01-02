@@ -10,6 +10,7 @@ import {ownsTableConstellation,TABLE_CONSTELLATION_CAP} from "./native-coffee-ta
 import {ownsShoreRaster,SHORE_CAP,SHORE_KEYS} from "./native-shore-raster.js";
 import {ownsCatDreamRaster,CAT_DREAM_RASTER_CAP} from "./native-cat-dream-raster.js";
 import {ownsStarDial,DIAL_CAP} from "./native-star-dial-room.js";
+import {ownsSakura,SAKURA_CAP,SAKURA_KEYS} from "./native-sakura-isle-room.js";
 import {ownsStarProjector,PROJECTOR_CAP,PROJECTOR_IDS} from "./native-star-projector-room.js";
 import {ownsStarBeam,BEAM_CAP} from "./native-star-beam-room.js";
 import {ownsStudyVault,VAULT_CAP} from "./native-study-vault-room.js";
@@ -135,6 +136,7 @@ function compilePlan(map,plan,{textureSizes,effects={},hooks={},capabilities=["s
     if(c.kind===PRINTER_RASTER_CAP&&!(s.kind==="effect"&&s.id==="printer"&&s.band==="table"&&sourceIndex===0&&emitted.length===1&&caps.has(PRINTER_RASTER_CAP)&&s.requires?.includes(PRINTER_RASTER_CAP)&&ownsPrinterRaster(c,state.revision,state.t,state.reduced)))throw Error("Original current printer painter witness");
     if(c.kind===DIAL_CAP&&!(s.kind==="effect"&&s.id==="star-dial"&&s.band==="house"&&sourceIndex===0&&emitted.length===1&&caps.has(DIAL_CAP)&&s.requires?.includes(DIAL_CAP)&&ownsStarDial(c,state.revision,state.t,state.reduced)))throw Error("Original current star dial painter witness");
     if(c.kind===PROJECTOR_CAP&&!(s.kind==="effect"&&PROJECTOR_IDS.includes(s.id)&&s.band==="house"&&sourceIndex===0&&emitted.length===1&&caps.has(PROJECTOR_CAP)&&s.requires?.includes(PROJECTOR_CAP)&&ownsStarProjector(c,s.id,state.revision,state.t,state.reduced)))throw Error("Original current projector painter witness");
+    if(c.kind===SAKURA_CAP&&!(s.kind==="effect"&&s.id==="sakura-isle"&&s.band==="base"&&emitted.length===2&&SAKURA_KEYS[sourceIndex]===c.key&&caps.has(SAKURA_CAP)&&s.requires?.includes(SAKURA_CAP)&&ownsSakura(c,state.revision,state.t,state.reduced)))throw Error("Original current sakura island painter witness");
     if(c.kind===BEAM_CAP&&!(s.kind==="effect"&&s.id==="star-beam"&&s.band==="house"&&sourceIndex===0&&emitted.length===1&&caps.has(BEAM_CAP)&&s.requires?.includes(BEAM_CAP)&&ownsStarBeam(c,state.revision,state.t,state.reduced)))throw Error("Original current star beam painter witness");
     if(c.kind===CABINET_CAP&&!(s.kind==="effect"&&s.id==="cabinet-drawers"&&s.band==="table"&&sourceIndex===0&&emitted.length===1&&caps.has(CABINET_CAP)&&s.requires?.includes(CABINET_CAP)&&ownsCabinetCel(c,state.revision,state.t,state.reduced)))throw Error("Original current cabinet painter witness");
     if(c.kind===TABLE_CONSTELLATION_CAP&&!(s.kind==="effect"&&s.id==="coffee-table"&&s.band==="table"&&sourceIndex>0&&["coffee-table","table-clean-left","table-clean-right"].includes(emitted[sourceIndex-1]?.key)&&caps.has(TABLE_CONSTELLATION_CAP)&&s.requires?.includes(TABLE_CONSTELLATION_CAP)&&ownsTableConstellation(c,state.revision,state.reduced)))throw Error("Original current table constellation painter witness");
