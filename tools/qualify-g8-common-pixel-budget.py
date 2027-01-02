@@ -43,14 +43,17 @@ def main(root,out):
     for arm in ("base","patch"):
      c,p=open_arm(b,arm,v,dpr,proof=True)
      try:
-      p.wait_for_function("()=>window.__pixelReceipt&&!window.__pixelReceipt.pending",timeout=90000)
-      q=p.evaluate("__pixelReceipt");assert q["revision"]==30;q["profileViewport"]=prof(p)["viewport"]
+      try:p.wait_for_function("()=>(window.__pixelReceipt&&!window.__pixelReceipt.pending)||window.__NATIVE_ERROR",timeout=45000)
+      except BaseException:
+       print("PIXEL_RECEIPT_DIAGNOSTIC",p.evaluate("()=>({ready:window.__NATIVE_READY,error:window.__NATIVE_ERROR??null,receipt:window.__pixelReceipt??null,stop:window.__pixelStop??false,profile:typeof __nativeWorldProfile==='function'?{actions:__nativeWorldProfile().actions,authority:__nativeWorldProfile().authority,viewport:__nativeWorldProfile().viewport}:null})"),flush=True);raise
+      assert not p.evaluate("window.__NATIVE_ERROR??null"),p.evaluate("window.__NATIVE_ERROR??null")
+      q=p.evaluate("__pixelReceipt");assert q["revision"]>=30;q["profileViewport"]=prof(p)["viewport"]
       (out/f"{label}-{arm}-state.json").write_text(q.pop("stateJSON"));rows[arm]=q
       for scale in ("css","device"):
        p.screenshot(path=str(out/f"{label}-{arm}-{scale}.png"),scale=scale,timeout=90000)
      finally:c.close()
     scales={k:metrics(out/f"{label}-base-{k}.png",out/f"{label}-patch-{k}.png") for k in ("css","device")}
-    sameState=rows["base"]["stateSHA"]==rows["patch"]["stateSHA"]
+    sameState=rows["base"]["revision"]==rows["patch"]["revision"] and rows["base"]["stateSHA"]==rows["patch"]["stateSHA"]
     backing=[rows[x]["viewport"][0]*rows[x]["viewport"][1] for x in ("base","patch")]
     if label=="native-css":ok=backing[0]==backing[1] and sameState and all(x["exact"] for x in scales.values())
     else:
