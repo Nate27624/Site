@@ -1,0 +1,128 @@
+name: G8 original joint dome and rail actual qualification
+on:
+  push:
+    branches: [performance/g8-observatory-roof-runtime-portal-jan2]
+    paths: [.github/workflows/g8-observatory-roof-runtime.yml, tools/stage-g8-observatory-roof-runtime.py, tools/qualify-g8-observatory-roof-runtime.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 0f1f84d8085e003bd2b261ea6f8508c5ff3c9e30
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 2e2960cca60ec64cbfee80e6243677d76020e5d5
+          path: patch
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          path: native
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Pin enhanced67 and exact original star dial source
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C base rev-parse HEAD)" = 0f1f84d8085e003bd2b261ea6f8508c5ff3c9e30
+          test "$(git -C patch rev-parse HEAD)" = 2e2960cca60ec64cbfee80e6243677d76020e5d5
+          test "$(git -C patch rev-parse HEAD^{tree})" = ec1f6c33987e6b4b4ea7a2fe80ee5937e06bb3d0
+          git -C patch merge-base --is-ancestor 0f1f84d8085e003bd2b261ea6f8508c5ff3c9e30 HEAD
+          diff -u <(printf '%s\n' labs/world/art/optional-observatory-roof/manifest.json labs/world/gpu-packed-backend.js labs/world/gpu-scoped-command-pass.js labs/world/native-asset-contract.js labs/world/native-asset-registry.js labs/world/native-observatory-roof-motion.js labs/world/native-packed-sky-regression-normal-entry.js labs/world/native-private-responsive-atlas.js labs/world/native-scene-order.js labs/world/native-world-runtime.js labs/world/painter-slots.js tools/build-observatory-roof-mask-atlas.py tools/g8-observatory-rail-probe.js tools/prove-g8-dome-rail-endpoints.py) <(git -C patch diff --name-only 0f1f84d8085e003bd2b261ea6f8508c5ff3c9e30 HEAD | sort)
+          test "$(git -C native rev-parse HEAD:assets/layered/accent-atlas.webp)" = e85217abfd95851d59e2efdf0e16197958f74587
+          test "$(git -C native rev-parse HEAD:src/rooms/observatory/star-dial-motion.js)" = "$(git -C patch rev-parse HEAD:src/rooms/observatory/star-dial-motion.js)"
+          python -m pip install pillow==13.0.0
+          (cd patch && npm ci --ignore-scripts && node tests/native-mounted-responsive-runtime-source.mjs && node tests/native-world-runtime.mjs)
+          (cd base && npm ci --ignore-scripts)
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18447437441/zip" -o enhanced67.zip
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18447688973/zip" -o roof-source.zip
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18448777535/zip" -o roof-mask.zip
+          python - <<'PY'
+          import hashlib,pathlib,shutil,zipfile
+          P=pathlib.Path;sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          assert sha(P("enhanced67.zip"))=="aade36684b4e34c8ff11a3e36edd1d762e7c8b3abd0ee740564c59efa4317ce3"
+          zipfile.ZipFile("enhanced67.zip").extractall("_enhanced")
+          r=P("_enhanced/patch/test")
+          for file,pin in [("dial-variant/house-consolidated-1.webp","5abdae5ac8570e5ee4f9219ef39e3796545012c30c02fb564a852f6f6e8ed8db"),("base-consolidated-0.webp","9e59ed9db971ce8520e76303c9c9ef44200d59c557fcadc9f201efb9645af1b3"),("projector-variant/house-3.webp","ca844363f5dfe1be20cffaa954d8cc2b76eec086cd3857675b16f020048c6873"),("threshold-cels/threshold-pulse-0.webp","f5bbfb1242a9f82a4f80d39c3aeb2095991edd6dd4af8c209060baac335b7b12"),("gear-variant/table-consolidated-2.webp","09afbf3a6dc43fba88d803d65e6de5e3efa4a0df9e99196bae5de0cd710e6430"),("gear-variant/world.json","3ef88259cdd55f641e26a4552e2da99da017f1236301aa6125273835feac2183"),("cabinet-cels/cabinet-cels.webp","0669360a7a01b55e6874d69f9b835951b40c14b7cb5b717e00a3d95a1ce250c7"),("cabinet-cels/cabinet-hit.bin","5a9690d2646c56aadfb88f6d65111ca7d8272af7af69e16d7b0113184c090eb2")]:
+              assert sha(r/file)==pin,file
+          for a in ("base","patch"):
+              d=P("_ab")/a;shutil.copytree(P("_enhanced/patch"),d)
+              html=P(a,"labs/world/native-packed-sky-regression-normal.html").read_text()
+              (d/"test/g8-dial.html").write_text(html.replace("native-packed-sky-regression-normal-entry.js","g8-dial.js"))
+          patch=P("_ab/patch/test")
+          assert sha(P("roof-source.zip"))=="859cabb251e44692ea09be4c88e0a052bd083f57fe68bf2b64131c2cb5464a34"
+          zipfile.ZipFile("roof-source.zip").extractall("_roof")
+          proof=P("_roof")
+          assert sha(proof/"dome-rail-endpoints.webp")=="b721f57ae3a68f9b5605352f1956566881f42d366c83f2463202055d8b146c9b" and (proof/"dome-rail-endpoints.webp").stat().st_size==624358
+          (patch/"roof-variant").mkdir()
+          assert sha(P("roof-mask.zip"))=="70136399c3cc85eb553cff51f528822a436d63cab05618608ca5594ec32f95c0"
+          zipfile.ZipFile("roof-mask.zip").extractall("_roofmask")
+          masked=P("_roofmask/dome-rail-endpoints.webp")
+          assert sha(masked)=="5c6b26cb08ceb2d69184d1fcb28e117d352eb8907d74ec30d93692d0426a8537" and masked.stat().st_size==626002
+          shutil.copyfile(masked,patch/"roof-variant/dome-rail-endpoints.webp")
+          (patch/"roof-proof").mkdir()
+          for n in ("mask.png","source-0-0.52.png","source-0-0.6.png","source-4000-0.52.png","source-4000-0.6.png"):shutil.copyfile(proof/n,patch/"roof-proof"/n)
+          from PIL import Image
+          Image.open(patch/"base-consolidated-0.webp").convert("RGBA").crop((750,54,1466,481)).save(patch/"roof-proof/canonical.png")
+          PY
+          for arm in base patch; do
+            (
+              cd "$arm"
+              COMMIT=$(git rev-parse HEAD);TREE=$(git rev-parse HEAD^{tree})
+              python ../harness/tools/stage-g8-observatory-roof-runtime.py
+              node_modules/.bin/esbuild labs/world/.g8-dial-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__="\"$COMMIT\"" --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile="../_ab/$arm/test/g8-dial.js"
+            )
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-g8-observatory-roof-ab
+          path: _ab/
+          if-no-files-found: error
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-g8-observatory-roof-ab
+          path: _ab/
+      - name: Original contextual source and actual normal lifecycle
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g8-observatory-roof-runtime.py _ab _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-observatory-roof-evidence-${{ runner.os }}
+          path: _evidence/
+          if-no-files-found: warn
