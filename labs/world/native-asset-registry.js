@@ -7,6 +7,7 @@ import {drawNativePuppy} from "./native-small-motion.js";
 const puppyConsumers=new WeakSet();
 export const isVerifiedPuppyConsumer=value=>puppyConsumers.has(value);
 import {PACKED_SKY_RAW,prepareVerifiedPackedSkySource,readBoundedPackedSkyPayload,consumePackedSkySource} from "./native-packed-sky-raw-source.js";
+const TABLE_LIGHT_PLATE=Object.freeze({destination:"test/table-light-variant/table-consolidated-2.webp",bytes:581504,sha256:"f2d228f391664752c0da48e8225993d8dfd3b97333e6eddbc8a9c7787d62bf98"});
 const freeze=Object.freeze;
 const own=(o,k)=>Object.hasOwn(o,k);
 const fail=(ok,why)=>{if(!ok)throw Error(why);};
@@ -87,7 +88,7 @@ const defaultDecode=(bytes,path)=>{const type=mime(path);fail(type,"Unsupported 
 // Glyph URLs are relative to the separate supplemental root, never c75.
 export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fetchBytes=async(url,{signal})=>{
  const r=await fetch(url,{signal,credentials:"same-origin",cache:"force-cache",redirect:"error"});fail(r.ok,"Asset HTTP "+r.status);return new Uint8Array(await r.arrayBuffer());
-},decode=defaultDecode,hidden=()=>document.hidden,visibilityTarget=globalThis.document,base=globalThis.location?.href,decodeStrategy="eager",measureBoot=false,privateProjectionBorrow=false,privatePackedSkySourceProbe=false,privatePackedSkyBootInventory=false,privatePackedSkyShaderQualification=false,privatePackedSkyRuntime=false,privatePuppyRuntime=false,privateParallelVerifiedFetch=false,privateRackVariant=false,privateShoreRaster=false}={}){
+},decode=defaultDecode,hidden=()=>document.hidden,visibilityTarget=globalThis.document,base=globalThis.location?.href,decodeStrategy="eager",measureBoot=false,privateProjectionBorrow=false,privatePackedSkySourceProbe=false,privatePackedSkyBootInventory=false,privatePackedSkyShaderQualification=false,privatePackedSkyRuntime=false,privatePuppyRuntime=false,privateParallelVerifiedFetch=false,privateRackVariant=false,privateShoreRaster=false,privateTableLightVariant=false}={}){
  fail(["eager","stream"].includes(decodeStrategy),"Unknown native decode strategy");
  const streaming=decodeStrategy==="stream";
  fail(typeof privatePackedSkySourceProbe==="boolean"&&typeof privatePackedSkyBootInventory==="boolean"&&typeof privatePackedSkyShaderQualification==="boolean"&&typeof privatePackedSkyRuntime==="boolean"&&(!privatePackedSkySourceProbe||!streaming&&decode===defaultDecode&&!privateProjectionBorrow&&!privatePackedSkyBootInventory)&&(!privatePackedSkyBootInventory||!streaming&&decode===defaultDecode&&privateProjectionBorrow)&&(!privatePackedSkyShaderQualification||!streaming&&decode===defaultDecode&&!privateProjectionBorrow&&!privatePackedSkySourceProbe&&!privatePackedSkyBootInventory&&!privatePackedSkyRuntime)&&(!privatePackedSkyRuntime||!streaming&&decode===defaultDecode&&privateProjectionBorrow&&!privatePackedSkySourceProbe&&!privatePackedSkyBootInventory&&!privatePackedSkyShaderQualification),"RAW sky source-only registry mode");
@@ -95,6 +96,7 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
  fail(typeof privateParallelVerifiedFetch==="boolean"&&(!privateParallelVerifiedFetch||privatePackedSkyRuntime&&privatePuppyRuntime&&privateProjectionBorrow&&!streaming&&decode===defaultDecode),"Private exact eager verified fetch option only");
  fail(typeof privateRackVariant==="boolean"&&(!privateRackVariant||privatePuppyRuntime&&privatePackedSkyRuntime&&privateProjectionBorrow&&!streaming),"Exact private clean rack asset scope");
  fail(typeof privateShoreRaster==="boolean"&&(!privateShoreRaster||privateRackVariant&&privatePuppyRuntime&&privatePackedSkyRuntime&&privateProjectionBorrow&&!streaming),"Exact original shoreline scope");
+ fail(typeof privateTableLightVariant==="boolean"&&(!privateTableLightVariant||privateShoreRaster&&privateRackVariant&&privatePackedSkyRuntime&&privatePuppyRuntime&&privateProjectionBorrow&&!streaming),"Exact original table-light source variant");
  const shoreKey=k=>privateShoreRaster&&own(SHORE_PINS,k);
  const rawMode=privatePackedSkySourceProbe||privatePackedSkyBootInventory||privatePackedSkyShaderQualification||privatePackedSkyRuntime;
  fail(typeof privateProjectionBorrow==="boolean"&&(!privateProjectionBorrow||!streaming&&decode===defaultDecode),"Private plate projection requires verified eager default source decode");
@@ -141,6 +143,7 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
    if(privatePackedSkyBootInventory)fail(plan.mode==="fixture"&&plan.id==="packed-yuv-sky-boot-inventory"&&plan.inputKeys.includes("worldMap")&&plan.inputKeys.includes("sky")&&plan.inputKeys.length===56&&plan.inputKeys.filter(k=>NATIVE_ASSET_ALIASES[k].kind==="texture").length===55,"RAW full55 boot inventory source-only fixture");
    if(privatePackedSkyShaderQualification){fail(plan.mode==="fixture"&&plan.id==="packed-yuv-sky-actual-shader"&&plan.inputKeys.length===2&&plan.inputKeys.includes("worldMap")&&plan.inputKeys.includes("sky")&&options.capabilities.length===1&&options.capabilities[0]==="sprite","Exact private sky shader fixture only");rawShaderSizes=freeze(Object.fromEntries(["sky",...NATIVE_PLATES].map(id=>{const row=rows.get(NATIVE_ASSET_ALIASES[id].path);fail(row?.dimensions?.length===2,"Missing pinned static root dimension");return [id,freeze([...row.dimensions])];})));}
    if(privatePackedSkyRuntime){
+    const table=options.effects?.["coffee-table"];if(privateTableLightVariant)fail(table?.maxCommands===93&&["shape","native-ordered-compound-stencil","native-round-segment-stroke-union"].every(k=>table.requires.includes(k)),"Exact original table-light owner capacity");
     const fixture=options.fixture,printer=options.capabilities.includes("native-original-printer-raster"),dreams=options.capabilities.includes("native-original-cat-dream-raster"),rack=options.capabilities.includes("native-original-server-rack");
     const shore=options.capabilities.includes(SHORE_CAP);fail(shore===privateShoreRaster,"Exact original shore capability");
     const extra=Number(printer)+Number(dreams)+Number(rack)+4*Number(shore);
@@ -200,7 +203,7 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
     const nextMap=deepFreeze(decodeJSON(await verifyRow({destination:"test/rack-variant/world.json",bytes:131934,sha256:"47f0def69892a18a932815cbc95a3f87143fb358b96663e7fad74ce8a80bb879"},stage)));
     const {verifyRackMapPair}=await import("./native-server-rack-source.js");gate();verifyRackMapPair(data.worldMap,nextMap);data.worldMap=nextMap;
     const clean=await verifyRow({destination:"test/rack-variant/table-consolidated-2.webp",bytes:594260,sha256:"2249e092ca03b3de40c211508702c6f277846f5b69393fd2e7d59d6d130fa46c"},stage);gate();
-    verified.set(assetURL(stage,"test/table-consolidated-2.webp").href,clean);
+    verified.set(assetURL(stage,"test/table-consolidated-2.webp").href,privateTableLightVariant?await verifyRow(TABLE_LIGHT_PLATE,stage):clean);gate();
    }
    if(privatePackedSkyBootInventory||privatePackedSkyRuntime){const {planDenseImmutableTexturePages}=await import("./gpu-dense-immutable-atlas.js");gate();rawBootAtlas=planDenseImmutableTexturePages(sizes,{includeBlossom:true,includeMonitor:true});}
    if(rawMode){

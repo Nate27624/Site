@@ -17,9 +17,10 @@ function exactMeasurement(m){
 // The backend supplies the exact preflight-verified dense atlas, original
 // frozen map and synchronous borrowed boot plan. Internal callbacks are
 // owner-scoped; write cannot be called from the returned publicPort.
-export function createPrivateResponsiveAtlasOwner({map,atlas,initialMeasurement,initialPlan,manifestBytes,fetchBytes,hidden,write,guard,maxCommands,privateRackVariant=false}){
+export function createPrivateResponsiveAtlasOwner({map,atlas,initialMeasurement,initialPlan,manifestBytes,fetchBytes,hidden,write,guard,maxCommands,privateRackVariant=false,privateTableLightVariant=false}){
  need(Object.isFrozen(map)&&atlas.locations.size===55&&atlas.pages.length===2&&atlas.pixels===17777160&&atlas.sourcePixels===16697299&&typeof fetchBytes==="function"&&typeof hidden==="function"&&typeof write==="function"&&typeof guard==="function","exact combined53 source/atlas");
  need(manifestBytes instanceof Uint8Array&&manifestBytes.length>0,"pinned manifest bytes missing");
+ need(typeof privateTableLightVariant==="boolean"&&(!privateTableLightVariant||privateRackVariant),"Exact table-light responsive source");
  need(!privateRackVariant||map.serverRackMotion?.hitSha256==="0ccc8b6fba771a7adb901e7aa16b816aaf575a51580c03861337674a8541f140","exact verified rack variant");
  const manifest=Uint8Array.from(manifestBytes),plans=new WeakMap();
  let closed=false,invalid=false,active=null,pending=null,inFlight=null,stageOwner=null,drawing=false,retirement=Promise.resolve(),attemptedWrites=0,driverWrites=0,acceptedWrites=0,attemptedPixels=0,acceptedPixels=0,presentations=0,failures=0,zeroWritePresents=0;
@@ -47,7 +48,7 @@ export function createPrivateResponsiveAtlasOwner({map,atlas,initialMeasurement,
   token.promise=(async()=>{
    let stage=null;
    try{
-    gate();const acquire=await createVerifiedPlateAcquirer({manifestBytes:manifest,fetchBytes,privateRackVariant,hidden:()=>hidden()||closed||invalid||controller.signal.aborted});
+    gate();const acquire=await createVerifiedPlateAcquirer({manifestBytes:manifest,fetchBytes,privateRackVariant,privateTableLightVariant,hidden:()=>hidden()||closed||invalid||controller.signal.aborted});
     gate();stage=await prepareStaticPlateGeneration(next,{acquire,gate,signal:controller.signal});gate();
     validatePreparedStaticPlateGeneration(stage,next);const opaque=F({});stageOwner={opaque,plan,stage,controller,signal,cancel};stage=null;return opaque;
    }finally{stage?.dispose();if(stageOwner?.controller!==controller)signal?.removeEventListener("abort",cancel);if(inFlight===token)inFlight=null;}

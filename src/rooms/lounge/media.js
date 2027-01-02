@@ -324,11 +324,10 @@ art('lounge-books','Lounge • stacked novels',[619,425,52,43],[778,510,67,55],(
 });
 }
 
-export function registerLoungeTable({registerSprite,getContext,stage,cyan,gold,path,halo,star,oval}) {
- const {sin,cos,PI}=Math;let g;
- const enter=context=>{g=context;};
- const sprite=bindDrawRegistration(registerSprite,3,getContext,enter);
-sprite('table-light','',[0,0,300,216],(t,a)=>{
+// Pure original table-light artwork. Both native room and GPU owner retain
+// these exact source-local motions and lifted-mug suppression.
+export function drawLoungeTableLight(g,t,a,{cyan,gold,path,halo,star,oval},liftedMug=null){
+ const {sin,cos,PI}=Math;
  // Draw a small revolving constellation above the table on activation.
  if(a<3.6){
   const f=a/3.6,open=Math.min(1,a/.48,(3.6-a)/.8);
@@ -345,12 +344,17 @@ sprite('table-light','',[0,0,300,216],(t,a)=>{
  halo(164,58,58,'#49eeff',.24+.42*Math.exp(-a));
  for(let i=0;i<3;i++)oval(164,43,Math.abs(39*cos(t*.55+i*PI/3)),39,null,'#d2ffffbf',1.55);
  for(let i=0;i<2;i++){
-  if(stage.dataset.loungeLiftedMug===(i?'right':'left'))continue;
+  if(liftedMug===(i?'right':'left'))continue;
   const x=i?239:74;
   for(let k=0;k<19;k++){
    const f=(k/19+t*.36+i*.35)%1;
    oval(x+sin(f*7-t*2)*5,62-f*48,2+4*f,4,'rgba(255,247,237,'+.14*sin(f*PI)+')');
   }
  }
-},'coffee-table',{dirtyRect:tableLightDirtyRect});
+}
+export function registerLoungeTable({registerSprite,getContext,stage,cyan,gold,path,halo,star,oval}) {
+ let g;
+ const enter=context=>{g=context;};
+ const sprite=bindDrawRegistration(registerSprite,3,getContext,enter);
+ sprite('table-light','',[0,0,300,216],(t,a)=>drawLoungeTableLight(g,t,a,{cyan,gold,path,halo,star,oval},stage.dataset.loungeLiftedMug),'coffee-table',{dirtyRect:tableLightDirtyRect});
 }
