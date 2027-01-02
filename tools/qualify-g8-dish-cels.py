@@ -42,7 +42,7 @@ REF_JS="""async ({layer,manifest})=>{
   const canvas=new OffscreenCanvas(w,h),gl=canvas.getContext("webgl2",{alpha:false,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:true,failIfMajorPerformanceCaveat:false});
   if(!gl||bitmap.width!==a[0]||bitmap.height!==a[1])throw Error("Independent source texture decode");
   const vert='#version 300 es\\nvoid main(){vec2 a[3]=vec2[3](vec2(-1.,-1.),vec2(3.,-1.),vec2(-1.,3.));gl_Position=vec4(a[gl_VertexID],0.,1.);}';
-  const frag='#version 300 es\\nprecision highp float;uniform sampler2D s,d;uniform vec4 crop,cell;uniform vec2 size,asize;out vec4 color;void main(){vec2 point=vec2(gl_FragCoord.x,size.y-gl_FragCoord.y);vec2 uv=(cell.xy+(point-crop.xy)/crop.zw*cell.zw)/asize;vec4 v=texture(s,uv),u=texelFetch(d,ivec2(gl_FragCoord.xy),0);color=v+u*(1.-v.a);}';
+  const frag='#version 300 es\\nprecision highp float;uniform sampler2D s,d;uniform int phase;uniform vec4 crop,cell;uniform vec2 size,asize;out vec4 color;void main(){vec2 point=vec2(gl_FragCoord.x,size.y-gl_FragCoord.y);vec2 uv=(cell.xy+(point-crop.xy)/crop.zw*cell.zw)/asize;color=phase==0?texelFetch(d,ivec2(gl_FragCoord.xy),0):texture(s,uv);}';
   const shader=(kind,source)=>{const q=gl.createShader(kind);gl.shaderSource(q,source);gl.compileShader(q);if(!gl.getShaderParameter(q,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(q));return q;};
   const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vert));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,frag));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
   const tex=(unit,filter)=>{const q=gl.createTexture();gl.activeTexture(unit);gl.bindTexture(gl.TEXTURE_2D,q);for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,filter);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);return q;};
@@ -55,7 +55,7 @@ REF_JS="""async ({layer,manifest})=>{
  gl.viewport(0,0,w,h);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,src);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,dst);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,raw(layer.before));gl.useProgram(program);gl.bindVertexArray(vao);
  const u=(n,...v)=>gl["uniform"+v.length+"f"](gl.getUniformLocation(program,n),...v);const [x,y,bw,bh]=layer.box;u("crop",x-l,y-t,bw,bh);u("cell",(idx%manifest.cols)*sw+pad,Math.floor(idx/manifest.cols)*sh+pad,cw,ch);u("size",w,h);u("asize",...a);
- gl.disable(gl.BLEND);gl.drawArrays(gl.TRIANGLES,0,3);const rgba=new Uint8Array(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,rgba);if(gl.getError()!==gl.NO_ERROR)throw Error("Independent reference GPU draw");
+ gl.disable(gl.BLEND);gl.uniform1i(gl.getUniformLocation(program,"phase"),0);gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.uniform1i(gl.getUniformLocation(program,"phase"),1);gl.drawArrays(gl.TRIANGLES,0,3);const rgba=new Uint8Array(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,rgba);if(gl.getError()!==gl.NO_ERROR)throw Error("Independent reference GPU draw");
  return encode(rgba);
 }"""
 def compare_gpu(p,layer,manifest):
@@ -63,7 +63,7 @@ def compare_gpu(p,layer,manifest):
  actual=base64.b64decode(layer["after"]);assert len(reference)==len(actual)
  e=sorted(abs(a-b) for i,(a,b) in enumerate(zip(reference,actual)) if i%4!=3)
  mean=sum(e)/len(e);p95=e[int(.95*(len(e)-1))];maximum=max(e)
- assert mean<=1 and p95<=2 and maximum<=4,(mean,p95,maximum)
+ assert mean<=1 and p95<=2 and maximum<=4,(mean,p95,maximum,layer["index"],layer["inside"],sum(x>4 for x in e))
  return {"independentGPUmean":mean,"independentGPUp95":p95,"independentGPUmax":maximum}
 def main(root,out):
  out.mkdir();report={"scope":"Hosted software browser original source cel, exact unaffected scene, actual trusted click; no hardware FPS","proof":[],"behavior":[],"pass":False}
