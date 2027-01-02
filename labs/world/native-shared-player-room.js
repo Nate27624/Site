@@ -6,6 +6,7 @@ import {createWorldDrive,paintDriveAvatar,paintDriveShadow} from "./player-drive
 import {createLoungeCat,petGeometry} from "./lounge-cat.js";
 import {mugs,mugPose} from "./mug-motion.js";
 import {cushionAt,beanbagSeat,seats} from "../../src/player/interactions/seats.js";
+import {sourceKeyboardSeat} from "./native-media-keyboard-focus.js";
 import {spriteHit} from "./sprite-hit.js";
 import {createNativeDeskController,deskAvatarEmission,DESK_EFFECT_SLOT,DESK_OCCLUDED_SLOT} from "./native-desk-provider.js";
 import {createSceneGeometry} from "../../src/engine/scene/placement-data.js";
@@ -147,6 +148,25 @@ export function createSharedPlayerRoom({map,assets,capabilities,roomId="player-r
   }
   if(accepted){parkTransientEffects();revisionActions++;}return accepted;
  }
+ // The stable source registers seat focus as sitAt(place), not a pointer
+ // click. The keyboard anchor is the exact authored seat origin; use the
+ // previous visible player pose for landing, with no pointer state mutation.
+ function activateKeyboardSeat(id,ctx){
+  const c=time(ctx);if(!includeOriginalSeatActions||overlay)return false;
+  const place=sourceKeyboardSeat(id,map);if(!place)return false;
+  check(ctx.pointerBefore&&Object.hasOwn(ctx.pointerBefore,"player"),"Keyboard seat requires shared prior pose");
+  const q=[place.x,place.y],before=visibleOrigin(ctx.pointerBefore)??q;
+  let accepted=false;
+  if(place.desk){
+   accepted=desk.start({previous:ctx.pointerBefore,anchor:q,heading:heading.angle,travel:heading.travel,lastTravelAt,t:c.t,reduced:c.reduced});
+   if(accepted)seat.leave();
+  }else{
+   desk.detach(c.t);
+   accepted=seat.sitAt(place,q,heading.angle,c.t,c.reduced,false,before);
+  }
+  if(accepted){mug=null;parkTransientEffects();revisionActions++;}
+  return accepted;
+ }
  function openOverlay(kind,ctx){
   const c=time(ctx);check(kind==="dailyDive"||kind==="mailbox","Unknown original UI overlay");
   if(overlay===kind)return false;check(!overlay,"Concurrent original overlay ownership");
@@ -278,6 +298,6 @@ export function createSharedPlayerRoom({map,assets,capabilities,roomId="player-r
   return freeze({...latest,slots});
  }
  function wantsFrame(){return !!latest&&(heading.turning||!!desk.active||!!mug||!!petPose||!!player);}
- return Object.freeze({initialize:advance,advance,pointer,captureBefore,hit,activate,openOverlay,closeOverlay,resumePointer,uiPort,
+ return Object.freeze({initialize:advance,advance,pointer,captureBefore,hit,activate,...(includeOriginalSeatActions?{activateKeyboardSeat}:{}),openOverlay,closeOverlay,resumePointer,uiPort,
   snapshot:()=>latest,runtimeSnapshot,wantsFrame,...(exhaust?{parkTransientEffects}:{}),get state(){return latest;},get overlay(){return overlay;}});
 }

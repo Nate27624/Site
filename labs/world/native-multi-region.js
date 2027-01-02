@@ -1,3 +1,4 @@
+import {sourceKeyboardSeat} from "./native-media-keyboard-focus.js";
 // Integrated native world diagnostic: kitchen, observatory and desk, one
 // actual shared c75 player/desk/seat owner and original static painter order.
 // The full-world gate is not relaxed. Unported rooms/effects remain listed.
@@ -182,6 +183,16 @@ function scopedPlayer(setup,{includeUi=false,includeProjectedCat=false,includePr
   return route==="lounge-seats"&&!STOOLS.includes(target)&&!(includeProjectedCat&&target==="sofa")?null:target;
  }
  function activate(route,target,p,ctx){if(target!==hit(route,p,ctx))return false;return shared.activate(route,target,p,ctx);}
+ function activateKeyboardSeat(id,ctx){
+  if(!includeOriginalSeatActions||typeof shared.activateKeyboardSeat!=="function")return false;
+  const place=sourceKeyboardSeat(id,map);if(!place)return false;
+  const p={point:[place.x,place.y],unit:ctx.view.unit};
+  // Focus targets use their explicit source constructors, not the pointer
+  // pixel hit. Retain the existing scoped paint/owner gate for each target.
+  if(place.beanbag||place.greenhouse){if(!ordinaryWorldPoint(p.point)||!depthReady(p,shared.state))return false;}
+  else if(!allowed(p,ctx))return false;
+  return shared.activateKeyboardSeat(id,ctx);
+ }
  function snapshot(){
   const s=shared.runtimeSnapshot(slotKeys["player-room"]);if(typed)typed.seal(s);const {slots,...state}=s;
   return {slots,avatarPresented:s.avatarPresented,state:{...state,unsupportedPointer:blocked,lastUnsupportedPoint:lastHold}};
@@ -194,7 +205,7 @@ function scopedPlayer(setup,{includeUi=false,includeProjectedCat=false,includePr
  // guard and actual cursor witness: an avatar held at the prior point must
  // never hide the native cursor at a different unsupported pointer.
  const uiPort=freeze({...shared.uiPort,resume(p,ctx){const q=Array.isArray(p)?p:p?.point;if(!motionAllowed({point:q,unit:ctx.view.unit},ctx)){if(includeOrdinaryWorldPointer)shared.pointer({type:"pointerleave"},null,ctx);pointerInScope=false;blocked++;lastHold=q?.slice()??null;return false;}shared.uiPort.resume(p,ctx);pointerInScope=true;return true;},avatarPresented:frame=>pointerInScope&&shared.uiPort.avatarPresented(frame)});
- return {initialize:shared.initialize,advance:shared.advance,pointer,captureBefore:shared.captureBefore,hit,activate,snapshot,wantsFrame,uiPort,...(includePlayerExhaust?{parkTransientEffects:shared.parkTransientEffects}:{}),...(typed?{typedGestureProvider:typed.port,dispose:typed.dispose}:{})};
+ return {initialize:shared.initialize,advance:shared.advance,pointer,captureBefore:shared.captureBefore,hit,activate,...(includeOriginalSeatActions?{activateKeyboardSeat}:{}),snapshot,wantsFrame,uiPort,...(includePlayerExhaust?{parkTransientEffects:shared.parkTransientEffects}:{}),...(typed?{typedGestureProvider:typed.port,dispose:typed.dispose}:{})};
 }
 function kitchenRoom({map,assets,slotKeys}){
  const actor=createKitchenActors(map.kitchenActors),tokens=spriteTokens(assets.textureSizes),g=createSpriteRecorder(tokens);
