@@ -7,7 +7,7 @@ export function literalGlass(g,a){const f=Math.min(a/1.2,1);if(f<1){g.save();g.c
 // Exact small authored source alpha transfer, only during the original click.
 // No Canvas TexImageSource interop, no GPU readback, no full source upload.
 export function createGlassAlphaSource(){
- const c=document.createElement('canvas');c.width=281;c.height=196;const g=c.getContext('2d',{alpha:true,willReadFrequently:false}),pixels=new Uint8Array(96*176);
+ const c=document.createElement('canvas');c.width=281;c.height=196;const g=c.getContext('2d',{alpha:true,willReadFrequently:true}),pixels=new Uint8Array(96*176);
  let last=null;
  function paint(age){
   if(!Number.isFinite(age)||age<0||age>1.2)throw Error('Original glass age');
