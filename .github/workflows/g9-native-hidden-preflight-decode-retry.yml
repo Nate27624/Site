@@ -1,4 +1,4 @@
-name: G9 native preflight decoded-image hide: isolated same-stage retry
+name: "G9 native preflight decoded-image hide: isolated same-stage retry"
 on:
   push:
     branches: [performance/g9-visible-preflight-native-hidden-decode-retry-jan2]
