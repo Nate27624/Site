@@ -3,14 +3,17 @@ import functools,http.server,threading,json,pathlib,sys,time
 from playwright.sync_api import sync_playwright
 P=pathlib.Path
 out=P(sys.argv[2]);out.mkdir(parents=True)
-handler=functools.partial(http.server.SimpleHTTPRequestHandler,directory=str(P(sys.argv[1]).resolve()))
+class Handler(http.server.SimpleHTTPRequestHandler):
+ protocol_version='HTTP/1.1'
+ def log_message(self,*args):pass
+handler=functools.partial(Handler,directory=str(P(sys.argv[1]).resolve()))
 class Server(http.server.ThreadingHTTPServer):request_queue_size=128
 server=Server(("127.0.0.1",0),handler);threading.Thread(target=server.serve_forever,daemon=True).start()
 url=f"http://127.0.0.1:{server.server_port}"
 def new(b,arm,dim,reduced="no-preference",fixed=False):
  w,h,dpr=dim;p=b.new_page(viewport={"width":w,"height":h},device_scale_factor=dpr,reduced_motion=reduced)
  if fixed:p.add_init_script("window.__fixedGlassIdle=true;")
- errors=[];p.on("pageerror",lambda e:errors.append(str(e)))
+ errors=[];p.on("pageerror",lambda e:errors.append(str(e)));p.on("requestfailed",lambda r:print("REQUEST_FAILED",r.url,r.failure,flush=True))
  p.goto(f"{url}/{arm}/test/g8-glass-actual.html?softwareCorrectness=1&profile=1",timeout=120000)
  p.wait_for_function("window.__NATIVE_READY===true||!!window.__NATIVE_ERROR",timeout=120000)
  assert p.evaluate("window.__NATIVE_READY===true"),p.evaluate("window.__NATIVE_ERROR")
