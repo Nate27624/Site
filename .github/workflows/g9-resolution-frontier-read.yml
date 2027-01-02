@@ -1,0 +1,39 @@
+name: Summarize exact desktop raster frontier timing receipts
+on:
+  push:
+    branches: [performance/g9-resolution-frontier-read-jan2]
+    paths: [.github/workflows/g9-resolution-frontier-read.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18453764539/zip" -o win.zip
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18453563953/zip" -o linux.zip
+          python - <<'PY'
+          import json,zipfile,hashlib,pathlib,statistics
+          for host,pin in (("win","d1081e55e036c86cfe807f6e3acf04aeb4b75a27f40f4efb8ed3ecd1b00f19bf"),("linux","34fd1636b08d7b8adfc85d2a2ed1094ad18614767f08af8b4d802b1a61070a3a")):
+              f=pathlib.Path(host+".zip");assert hashlib.sha256(f.read_bytes()).hexdigest()==pin
+              with zipfile.ZipFile(f) as z:
+                  names=[n for n in z.namelist() if n.endswith("report.json")];assert len(names)==1,names;d=json.loads(z.read(names[0]))
+              vals={"serial":[],"parallel":[]}
+              for tr in d["trials"]:
+                  s=tr["end"];pr=s["profiler"];gpu=s["gpuElapsed"];arm=tr["arm"]
+                  assert tr["pass"] and s["sourceSeal"]["buildCommit"]=="27640ac3cdb54f716be814176faacb468944d128"
+                  row={"arm":arm,"boot":tr["navigationToReadyWallMs"],"callback":pr.get("callbackGapMs"),"submission":pr.get("successfulSubmissionGapMs"),"render":pr.get("renderAttemptCpuMs"),"gpu":gpu.get("wholeFrameGpuElapsedMs"),"phase":tr["phases"]}
+                  vals[arm].append(row);print("TRIAL",host,json.dumps(row,separators=(",",":")))
+              summary={}
+              for arm,rows in vals.items():
+                  summary[arm]={k:{p:statistics.median(r[k][p] for r in rows) for p in ("p50","p95","p99") if all(r[k] and p in r[k] and r[k][p] is not None for r in rows)} for k in ("callback","submission","render","gpu")}
+                  summary[arm]["boot"]=statistics.median(r["boot"] for r in rows)
+                  summary[arm]["phases"]={phase:{"wallMs":statistics.median(r["phase"][phase]["wallMs"] for r in rows),"submitsPerSecond":statistics.median(1000*r["phase"][phase]["drawCallbacks"]/r["phase"][phase]["wallMs"] for r in rows)} for phase in rows[0]["phase"]}
+              print("SUMMARY",host,json.dumps(summary,separators=(",",":")))
+          PY
