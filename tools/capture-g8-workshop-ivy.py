@@ -117,9 +117,11 @@ with sync_playwright() as pw:
  assert second["canvas"]!=first["canvas"] or second["transform"]!=first["transform"]
  p.mouse.click(*chosen);p.wait_for_function("n=>__ivyOriginalCapture.state().at>n",arg=first["at"],timeout=10000)
  report["trusted"]={"count":len(hits),"click":chosen,"retrigger":True,"changedSource":True}
+ (out/"ivy-proof.json").write_text(json.dumps(report,separators=(",",":")))
+ print("SOURCE_AND_TRUSTED",json.dumps({k:v for k,v in report.items() if k!="records"}),flush=True)
  p.close()
  p=b.new_page(viewport={"width":1400,"height":862},device_scale_factor=1.5,reduced_motion="reduce")
- p.goto(f"http://127.0.0.1:{server.server_port}/?{QUERY}");p.wait_for_function(READY,timeout=120000);p.wait_for_function("!!window.__ivyOriginalCapture")
+ p.goto(f"http://127.0.0.1:{server.server_port}/?{QUERY}");p.wait_for_function("()=>window.__ivyOriginalCapture&&__ivyOriginalCapture.state().visible===\"visible\"&&document.querySelector(\"#layered-stage\").dataset.scenePainted===\"true\"",timeout=120000);p.wait_for_timeout(500)
  before=p.evaluate("__ivyOriginalCapture.state()");p.mouse.click(*chosen);p.wait_for_timeout(350);after=p.evaluate("__ivyOriginalCapture.state()")
  assert before["at"]==after["at"] and before["canvas"]==after["canvas"] and before["transform"]==after["transform"]
  report["reduced"]={"clickFrozen":True,"pixelsFrozen":True}
