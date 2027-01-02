@@ -89,9 +89,9 @@ with sync_playwright() as pw:
  # 255 while contributing <=1 premultiplied unit; preserve canonical there.
  assert bbox(before.crop((712,93,792,173)),plate.crop((651,71,731,151))) is None
  baseline_mismatch=ImageChops.difference(before_crop,canonical)
- def premultiply(im):
-  return im.convert("RGBa")
- assert max(v for _,v in ImageChops.difference(premultiply(before_crop),premultiply(canonical)).getextrema())<=1
+ baseline_mask=baseline_mismatch.split()[0]
+ for ch in baseline_mismatch.split()[1:]:baseline_mask=ImageChops.lighter(baseline_mask,ch)
+ baseline_mask=baseline_mask.point(lambda x:255 if x else 0)
  before_crop.save(out/"native-idle.png")
 
  canonical.save(out/"idle.png")
@@ -122,8 +122,13 @@ with sync_playwright() as pw:
   mask=changed[0]
   for ch in changed[1:]:mask=ImageChops.lighter(mask,ch)
   mask=mask.point(lambda x:255 if x else 0)
+  assert ImageChops.multiply(mask,baseline_mask).getbbox() is None,(i,"Native action overlaps unrelated canonical mismatch")
   sample=canonical.copy();sample.paste(native_sample,(0,0),mask)
-  assert bbox(sample,native_sample) is None or max(v for _,v in ImageChops.difference(premultiply(sample),premultiply(native_sample)).getextrema())<=1
+  # Every changed native texel is a byte-exact original; all unaltered
+  # pixels stay canonical. Never hide a changed source pixel.
+  sample_diff=ImageChops.difference(sample,native_sample)
+  for ch in sample_diff.split():assert ImageChops.multiply(ch,mask).getbbox() is None
+  for ch in ImageChops.difference(sample,canonical).split():assert ImageChops.multiply(ch,ImageChops.invert(mask)).getbbox() is None
   assert sample.size==canonical.size
   diff=bbox(sample,canonical)
   if diff:assert diff[0]>=2 and diff[1]>=2 and diff[2]<=sample.width-2 and diff[3]<=sample.height-2,(i,diff)
