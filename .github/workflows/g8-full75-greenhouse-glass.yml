@@ -1,0 +1,76 @@
+name: Full75 original glass actual combined qualification
+on:
+  push:
+    branches: [performance/g8-full74-greenhouse-glass-product-jan2]
+    paths: [.github/workflows/g8-full75-greenhouse-glass.yml, tools/stage-g8-full75-greenhouse-glass.py, tools/qualify-g8-full75-greenhouse-glass.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {path: product, ref: ef5caaa2745c1ad86a6e995ebba9198a11fc55bc, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {path: base, ref: 93502ca285d20709e72a91a2f384bb5ac38265b3, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Exact source and selected stage
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C product rev-parse HEAD)" = ef5caaa2745c1ad86a6e995ebba9198a11fc55bc
+          test "$(git -C product rev-parse HEAD^{tree})" = 54f354a7e3dc328e46c1c5a0794c6f7ba3731def
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18448439417/zip" -o exact74.zip
+          python - <<'PY'
+          import hashlib,pathlib,shutil,zipfile
+          p=pathlib.Path("exact74.zip");assert hashlib.sha256(p.read_bytes()).hexdigest()=="ab8fdb409469009a069ca3702050cab2391dd376d93b0773d6d29addcd8c2c51"
+          with zipfile.ZipFile(p) as z:
+            assert all(not pathlib.Path(n).is_absolute() and ".." not in pathlib.Path(n).parts for n in z.namelist());z.extractall("_exact")
+          patch=pathlib.Path("_exact/patch");assert (patch/"test/gear-variant/table-consolidated-2.webp").exists(),list(pathlib.Path("_exact").iterdir())
+          shutil.copytree(patch,"_stage/base");shutil.copytree(patch,"_stage/patch")
+          src=pathlib.Path("product/labs/world/art/optional-greenhouse-glass");dest=pathlib.Path("_stage/patch/test/greenhouse-glass");shutil.copytree(src,dest)
+          assert hashlib.sha256((dest/"foreground-color.png").read_bytes()).hexdigest()=="6fcfacc03267a491744ae5872a03612fff8065365dbfffda5ef26d8033c9e092"
+          assert hashlib.sha256((dest/"glass-hit.bin").read_bytes()).hexdigest()=="8538d54fb7fb22a56ef68250a33426acf346ed928b873d9101a7d909c2fcfd06"
+          PY
+          (cd base && npm ci --ignore-scripts && python ../harness/tools/stage-g8-full75-greenhouse-glass.py && node_modules/.bin/esbuild labs/world/.g8-glass-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__='"93502ca285d20709e72a91a2f384bb5ac38265b3"' --define:__G6_BUILD_TREE__='"bb882c8cf2dde49157d895a0a882a0f40e34b1b0"' --outfile=../_stage/base/test/g8-glass-actual.js)
+          (cd product && npm ci --ignore-scripts && python ../harness/tools/stage-g8-full75-greenhouse-glass.py && node_modules/.bin/esbuild labs/world/.g8-glass-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__='"ef5caaa2745c1ad86a6e995ebba9198a11fc55bc"' --define:__G6_BUILD_TREE__='"54f354a7e3dc328e46c1c5a0794c6f7ba3731def"' --outfile=../_stage/patch/test/g8-glass-actual.js)
+          python - <<'PY'
+          import pathlib
+          P=pathlib.Path
+          for arm,s in [("base","base"),("patch","product")]:
+            P(f"_stage/{arm}/test/g8-glass-actual.html").write_text(P(f"{s}/labs/world/native-packed-sky-regression-normal.html").read_text().replace("native-packed-sky-regression-normal-entry.js","g8-glass-actual.js"))
+          PY
+      - uses: actions/upload-artifact@v4
+        with: {name: exact-full75-glass-stage, path: _stage/, if-no-files-found: error}
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/download-artifact@v4
+        with: {name: exact-full75-glass-stage, path: _stage/}
+      - shell: bash
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g8-full75-greenhouse-glass.py _stage _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "g8-full75-glass-${{ runner.os }}", path: _evidence/, if-no-files-found: warn}
