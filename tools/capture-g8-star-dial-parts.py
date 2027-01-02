@@ -29,6 +29,10 @@ try:
   p.wait_for_timeout(1200);q=p.evaluate("__nativeDialPartsProof()");assert q and q["sourceCount"]==660 and len(q["statics"])==11 and not errors,(q and {k:v for k,v in q.items() if k!="statics"},errors)
   b.close()
 finally:server.shutdown();server.server_close()
+diag=q.get("peakDiagnostic");
+if diag:
+ for name in ("reference","retained"):
+  (out/("peak-"+name+".png")).write_bytes(base64.b64decode(diag.pop(name)))
 # Pack exact original source tiles with transparent one-pixel guard in one
 # small resident texture; independently verify every tile round trip.
 atlas=Image.new("RGBA",(512,256),(0,0,0,0));x=y=1;rowh=0;rows=[]
