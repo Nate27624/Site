@@ -1,0 +1,139 @@
+name: Exact incremental boot retirement peak and transaction qualification
+on:
+  push:
+    branches: [performance/g8-incremental-boot-retry-exact-jan2]
+    paths: [.github/workflows/g8-incremental-boot-retirement.yml, tools/qualify-g8-incremental-startup.py, tools/qualify-g8-incremental-native-win32.py, tools/qualify-g8-incremental-native-macos.py, tools/qualify-g8-incremental-recovery.py, tools/g8-memory-ledger.js, tools/stage-g8-full77-memory.py, tools/stage-g8-full77-independent-proof.py, tools/qualify-g8-full77-independent-quality.py, tools/qualify-g8-full77-independent-portal.py, tools/qualify-g8-full77-independent-daily.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {path: base, ref: 27640ac3cdb54f716be814176faacb468944d128, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {path: patch, ref: a243fa2a52652c7f24bb9e457c1e0076ef24b420, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C base rev-parse HEAD)" = 27640ac3cdb54f716be814176faacb468944d128
+          test "$(git -C base rev-parse HEAD^{tree})" = 1980850a4d04fdab654d94080635dab3a8955728
+          test "$(git -C patch rev-parse HEAD)" = a243fa2a52652c7f24bb9e457c1e0076ef24b420
+          test "$(git -C patch rev-parse HEAD^{tree})" = 68389cf397873c484bf543e7d0d51bcc89f3bfe3
+          git -C patch fetch --no-tags origin 27640ac3cdb54f716be814176faacb468944d128
+          diff -u <(printf '%s\n' labs/world/native-asset-registry.js labs/world/native-static-projected-boot.js labs/world/gpu-packed-backend.js labs/world/native-packed-sky-regression-normal-entry.js | sort) <(git -C patch diff --name-only 27640ac3cdb54f716be814176faacb468944d128 HEAD | sort)
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18452972335/zip" -o exact.zip
+          python - <<'PY'
+          import hashlib,pathlib,zipfile,shutil
+          P=pathlib.Path
+          assert hashlib.sha256(P("exact.zip").read_bytes()).hexdigest()=="ddfc6e6bc27938d4775e5bbec616c16b071d8e64f6b68876832aeba7f417131f"
+          with zipfile.ZipFile("exact.zip") as z:
+              assert all(not P(n).is_absolute() and ".." not in P(n).parts for n in z.namelist());z.extractall("_exact")
+          src=P("_exact/stage");assert len([x for x in src.rglob("*") if x.is_file()])==130
+          for a in ("base","patch"):
+              d=P("_ab")/a;shutil.copytree(src,d)
+              html=P(a,"labs/world/native-packed-sky-regression-normal.html").read_text()
+              (d/"test/g7-coalesce.html").write_text(html.replace("native-packed-sky-regression-normal-entry.js","g7-coalesce.js"))
+              normal=html.replace("native-packed-sky-regression-normal-entry.js","normal.js")
+              (d/"test/normal.html").write_text(normal)
+              (d/"test/memory.html").write_text(normal.replace('<script type="module"',"<script src='g8-memory-ledger.js'></script>"+'<script type="module"',1))
+              shutil.copyfile(P("harness/tools/g8-memory-ledger.js"),d/"test/g8-memory-ledger.js")
+          PY
+          for arm in base patch; do
+            (
+              cd "$arm"
+              COMMIT=$(git rev-parse HEAD);TREE=$(git rev-parse HEAD^{tree})
+              npm ci --ignore-scripts
+              if [[ "$arm" == patch ]]; then node tests/native-mounted-responsive-runtime-source.mjs; fi
+              python ../harness/tools/stage-g8-full77-memory.py
+              node_modules/.bin/esbuild labs/world/.g8-memory-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__="\"$COMMIT\"" --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile="../_ab/$arm/test/normal.js"
+              python ../harness/tools/stage-g8-full77-independent-proof.py
+              node_modules/.bin/esbuild labs/world/.g7-coalesce-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__="\"$COMMIT\"" --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile="../_ab/$arm/test/g7-coalesce.js"
+            )
+          done
+      - uses: actions/upload-artifact@v4
+        with: {name: exact-incremental-boot-ab, path: _ab/, if-no-files-found: error}
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+        lane: [startup, quality, portal, daily, recovery]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/download-artifact@v4
+        with: {name: exact-incremental-boot-ab, path: _ab/}
+      - shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          lane="${{ matrix.lane }}"
+          if [[ "$lane" == startup || "$lane" == recovery ]]; then
+            python -u tools/qualify-g8-incremental-$lane.py _ab _evidence
+          elif [[ "$lane" == quality ]]; then
+            python -u tools/qualify-g8-full77-independent-quality.py _ab _evidence quality
+          else
+            python -u tools/qualify-g8-full77-independent-$lane.py _ab _evidence
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "incremental-boot-${{ runner.os }}-${{ matrix.lane }}", path: _evidence/, if-no-files-found: warn}
+  native:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            harness: win32
+          - os: macos-15
+            harness: macos
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/download-artifact@v4
+        with: {name: exact-incremental-boot-ab, path: _ab/}
+      - shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt pyautogui==0.9.54 pyperclip==1.9.0
+          if [[ "${{ matrix.harness }}" == macos ]]; then python -m pip install pyobjc-framework-Quartz pyobjc-framework-Cocoa; fi
+          python -m playwright install chromium
+          mkdir _native
+          for a in base patch; do
+            python -u tools/qualify-g8-incremental-native-${{ matrix.harness }}.py _ab _native/$a $a
+          done
+          python - <<'PY'
+          import json,pathlib,statistics
+          P=pathlib.Path
+          vals={}
+          for a in ("base","patch"):
+              q=json.loads(P("_native",a,"report.json").read_text());assert q["pass"]
+              delays=[v["profile"]["cohort"]["lastReturn"]["delayMs"] for v in q["visits"]];assert all(v["profile"]["cohort"]["lastReturn"]["warm"] and v["profile"]["cohort"]["lastReturn"]["zeroObservedWork"] for v in q["visits"])
+              vals[a]={"median":statistics.median(delays),"max":max(delays),"count":len(delays)}
+          print("NATIVE_MATCHED",json.dumps(vals))
+          assert vals["patch"]["median"]<=vals["base"]["median"]*1.2 and vals["patch"]["max"]<=max(vals["base"]["max"]*1.25,250),vals
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "incremental-boot-native-${{ matrix.harness }}", path: _native/, if-no-files-found: warn}
