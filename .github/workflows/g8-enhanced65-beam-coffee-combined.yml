@@ -1,0 +1,125 @@
+name: G8 enhanced65 beam and coffee table composition and original contextual qualification
+on:
+  push:
+    branches: [performance/g8-enhanced65-beam-coffee-combined-jan2]
+    paths: [.github/workflows/g8-enhanced65-beam-coffee-combined.yml, tools/qualify-g8-enhanced65-beam-coffee-combined.py, tools/stage-g8-enhanced65-beam-coffee-combined-proof.py, tools/test-g8-table-light-source.mjs]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 4e66142e7acb20ad4325d3a9a982ae9539ff5860
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: d77ca1004aa4238ffec88a4cff2146203b99529f
+          path: patch
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Pin exact enhanced65 and local coffee-table source only
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C base rev-parse HEAD)" = 4e66142e7acb20ad4325d3a9a982ae9539ff5860
+          test "$(git -C patch rev-parse HEAD)" = d77ca1004aa4238ffec88a4cff2146203b99529f
+          git -C patch merge-base --is-ancestor 4e66142e7acb20ad4325d3a9a982ae9539ff5860 HEAD
+          diff -u <(printf '%s\n' labs/world/gpu-packed-backend.js labs/world/gpu-scoped-command-pass.js labs/world/native-asset-registry.js labs/world/native-coffee-table-composed-source.js labs/world/native-coffee-table-light.js labs/world/native-packed-sky-regression-normal-entry.js labs/world/native-private-responsive-atlas.js labs/world/native-scene-order.js labs/world/native-static-projected-plates.js src/rooms/lounge/media.js tools/generate-g8-table-light-clean.py tools/stage-g8-table-light-composed-source.py) <(git -C patch diff --name-only 4e66142e7acb20ad4325d3a9a982ae9539ff5860 HEAD | sort)
+          (cd patch && npm ci --ignore-scripts && node tests/native-mounted-responsive-runtime-source.mjs && node tests/native-world-runtime.mjs)
+          (cd base && npm ci --ignore-scripts)
+          python -m pip install pillow==13.0.0
+          cp harness/tools/test-g8-table-light-source.mjs patch/tools/
+          (cd patch && node tools/test-g8-table-light-source.mjs)
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18442774782/zip" -o full64.zip
+          python - <<'PY'
+          import hashlib,pathlib,shutil,zipfile
+          P=pathlib.Path;sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          assert sha(P("full64.zip"))=="dc931211310d3762f9d27a4b0b6f14e4ffbeeac1ff774af69e155b3e6fa94a6a"
+          zipfile.ZipFile("full64.zip").extractall("_full64")
+          n=P("_full64/patch")
+          assert sha(n/"frozen-art-manifest.json")=="2662c414a513a902d4f039a6708715f03e03b0d529cc1c98e5c50bca37e64630"
+          assert sha(n/"test/study-workshop-variant/world.json")=="3385a2965a16fd751eefeb93563ba3eff0c2399fe4e7dfbb145d3e1418efae73"
+          assert sha(n/"test/study-workshop-variant/table-consolidated-2.webp")=="2b8de19c588235db6b7c07c5fb0048938c26fbd21630926723efa9af71736450"
+          for a in ("base","patch"):
+              d=P("_ab")/a;shutil.copytree(n,d)
+              html=P(a,"labs/world/native-packed-sky-regression-normal.html").read_text()
+              (d/"test/g7-coalesce.html").write_text(html.replace("native-packed-sky-regression-normal-entry.js","g7-coalesce.js"))
+          PY
+          for arm in base patch; do
+            python "$arm/tools/build-star-beam-variant.py" "$arm" "_ab/$arm/test/beam-variant"
+            test "$(sha256sum _ab/$arm/test/beam-variant/house-3.webp | cut -d\  -f1)" = e1afd64cb00001709b7a9ff307a1b4fb0b26aa63bc3197a7d6896dfc9fad4aed
+            rm -f "_ab/$arm/test/house-3.webp"
+          done
+          python patch/tools/stage-g8-table-light-composed-source.py patch _coffee
+          python - <<'PY'
+          import pathlib,hashlib,shutil
+          P=pathlib.Path;sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          s=P("_coffee/test/study-workshop-variant");d=P("_ab/patch/test/study-workshop-variant")
+          assert sha(s/"world.json")=="6fa2cac56ecfff138d78080450cffbe350a1656b089e08f49d810cf72edb766e"
+          assert sha(s/"table-consolidated-2.webp")=="ec6f9428859762dbae427d9f25b25750de8d1fdaadd802b47acb527d92116cce"
+          for p in s.iterdir():
+              if p.name in ("world.json","table-consolidated-2.webp"):shutil.copy2(p,d/p.name)
+              else:assert sha(p)==sha(d/p.name)
+          for p in [P("_ab/patch/test/table-consolidated-2.webp"),P("_ab/patch/test/rack-variant/table-consolidated-2.webp")]:p.unlink(missing_ok=True)
+          assert len(list(P("_ab/patch").rglob("table-consolidated-2.webp")))==1
+          assert len(list(P("_ab/base").rglob("house-3.webp")))==len(list(P("_ab/patch").rglob("house-3.webp")))==1
+          PY
+          for arm in base patch; do
+            (
+              cd "$arm"
+              COMMIT=$(git rev-parse HEAD);TREE=$(git rev-parse HEAD^{tree})
+              python ../harness/tools/stage-g8-enhanced65-beam-coffee-combined-proof.py
+              node_modules/.bin/esbuild labs/world/.g7-coalesce-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__="\"$COMMIT\"" --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile="../_ab/$arm/test/g7-coalesce.js"
+            )
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-g8-enhanced65-beam-coffee-combined-ab
+          path: _ab/
+          if-no-files-found: error
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-g8-enhanced65-beam-coffee-combined-ab
+          path: _ab/
+      - name: Actual four-viewport source proof and trusted original behavior
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g8-enhanced65-beam-coffee-combined.py _ab _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-enhanced65-beam-coffee-combined-evidence-${{ runner.os }}
+          path: _evidence/
+          if-no-files-found: warn
