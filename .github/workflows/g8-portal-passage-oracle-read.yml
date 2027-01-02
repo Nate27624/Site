@@ -1,0 +1,30 @@
+name: Recover original native portal passage oracle evidence
+on:
+  push:
+    branches: [performance/g8-portal-passage-jan1]
+    paths: [.github/workflows/g8-portal-passage-oracle-read.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Recover pinned original source oracle without changing prior red
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18300236561/zip" -o native.zip
+          python - <<'PY'
+          import hashlib,pathlib,zipfile,json
+          p=pathlib.Path('native.zip');assert hashlib.sha256(p.read_bytes()).hexdigest()=="71d1f5269cc2d9d71aa24403f8588cf38c16461abbac41e2c482e70d0d6334db"
+          z=zipfile.ZipFile(p);k=next(n for n in z.namelist() if n.endswith('report.json'));q=json.loads(z.read(k))
+          print('ORACLE',json.dumps({k:q[k] for k in ('diagnosticPass','failures','errors','nativeBuild') if k in q}))
+          for r in q.get('samples',[]):
+            a=r['actual'];print('SAMPLE',json.dumps({'viewport':r['viewport'],'ms':r['ms'],'pixels':r['pixels'],'errors':r['errors'],'model':r['model'],'css':a['css'],'rect':a['rect'],'offset':a['offset'],'passage':a['passage'],'geometry':r['geometry'],'clickBefore':{k:r['clickTime']['before'][k] for k in ('rect','offset','css','data','parent','parentRect','parentOffset','parentTransform')}}))
+          for k,v in q.get('behaviors',{}).items():
+            print('BEHAVIOR',k,json.dumps({j:{p:r.get(p) for p in ('hidden','visible','rect','offset','css','data','animation','passage','documentHidden')} for j,r in v.items() if isinstance(r,dict) and 'rect' in r}))
+          PY
