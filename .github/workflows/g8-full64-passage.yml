@@ -1,0 +1,102 @@
+name: G8 full64 common-budget profile portal passage qualification
+on:
+  push:
+    branches: [performance/g8-full64-budget-profile-passage-jan2]
+    paths: [.github/workflows/g8-full64-passage.yml, tools/qualify-g8-full64-passage.py, tools/stage-g8-full64-passage-proof.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e62e0ec6ca581d5c69a01b96c74d1c61629586ad
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 15be53f44f9992ff1a7929e4c1f0f6e9839636a1
+          path: patch
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Pin exact G7 source and fixed-step selective capture candidate
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C base rev-parse HEAD)" = e62e0ec6ca581d5c69a01b96c74d1c61629586ad
+          test "$(git -C patch rev-parse HEAD)" = 15be53f44f9992ff1a7929e4c1f0f6e9839636a1
+          git -C patch merge-base --is-ancestor e62e0ec6ca581d5c69a01b96c74d1c61629586ad HEAD
+          diff -u <(printf '%s\n' labs/world/gpu-packed-backend.js labs/world/gpu-portal-passage.js labs/world/native-packed-sky-regression-normal-entry.js labs/world/native-portal-opening-owner.js labs/world/native-portal-passage-art.js labs/world/native-scene-order.js labs/world/native-shared-player-room.js labs/world/native-world-runtime.js) <(git -C patch diff --name-only e62e0ec6ca581d5c69a01b96c74d1c61629586ad HEAD -- labs/world src/rooms | sort)
+          (cd patch && npm ci --ignore-scripts && node tests/native-mounted-responsive-runtime-source.mjs && node tests/native-world-runtime.mjs)
+          (cd base && npm ci --ignore-scripts)
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18442774782/zip" -o g7.zip
+          python - <<'PY'
+          import hashlib,pathlib,shutil,zipfile
+          P=pathlib.Path;sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          assert sha(P("g7.zip"))=="dc931211310d3762f9d27a4b0b6f14e4ffbeeac1ff774af69e155b3e6fa94a6a"
+          with zipfile.ZipFile("g7.zip") as z: z.extractall("_full64")
+          stage=P("_full64/patch")
+          assert sha(stage/"test/study-workshop-variant/table-consolidated-2.webp")=="2b8de19c588235db6b7c07c5fb0048938c26fbd21630926723efa9af71736450"
+          assert sha(stage/"test/study-workshop-variant/world.json")=="3385a2965a16fd751eefeb93563ba3eff0c2399fe4e7dfbb145d3e1418efae73"
+          for arm in ("base","patch"):
+              d=P("_ab")/arm;shutil.copytree(stage,d)
+              html=P(arm,"labs/world/native-packed-sky-regression-normal.html").read_text()
+              (d/"test/g7-coalesce.html").write_text(html.replace("native-packed-sky-regression-normal-entry.js","g7-coalesce.js"))
+          PY
+          for arm in base patch; do
+            (
+              cd "$arm"
+              COMMIT=$(git rev-parse HEAD);TREE=$(git rev-parse HEAD^{tree})
+              python ../harness/tools/stage-g8-full64-passage-proof.py
+              node_modules/.bin/esbuild labs/world/.g7-coalesce-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__="\"$COMMIT\"" --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile="../_ab/$arm/test/g7-coalesce.js"
+            )
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-g8-full64-passage-ab
+          path: _ab/
+          if-no-files-found: error
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-g8-full64-passage-ab
+          path: _ab/
+      - name: Controlled final state/pixel equivalence then real input and CPU measurement
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g8-full64-passage.py _ab _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-full64-passage-evidence-${{ runner.os }}
+          path: _evidence/
+          if-no-files-found: warn
