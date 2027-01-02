@@ -5,6 +5,7 @@ import {validateNativeShadowGroup,NATIVE_SHADOW_CAP} from "./gpu-native-sprite-s
 import {ownsHeldPuppyEffect,PUPPY_SOURCE_CAP} from "./native-puppy-source.js";
 import {ownsPrinterRaster,PRINTER_RASTER_CAP} from "./native-printer-raster.js";
 import {ownsCatDreamRaster,CAT_DREAM_RASTER_CAP} from "./native-cat-dream-raster.js";
+import {ownsStudyBooks,STUDY_CAP} from "./native-study-books-room.js";
 import {painterSlots} from "./painter-slots.js";
 const freeze=Object.freeze;
 const packedSkyRoots=new WeakMap();
@@ -122,7 +123,8 @@ function compilePlan(map,plan,{textureSizes,effects={},hooks={},capabilities=["s
     }
     if(c.kind===PRINTER_RASTER_CAP&&!(s.kind==="effect"&&s.id==="printer"&&s.band==="table"&&sourceIndex===0&&emitted.length===1&&caps.has(PRINTER_RASTER_CAP)&&s.requires?.includes(PRINTER_RASTER_CAP)&&ownsPrinterRaster(c,state.revision,state.t,state.reduced)))throw Error("Original current printer painter witness");
     if(c.kind===CAT_DREAM_RASTER_CAP&&!(s.kind==="effect"&&s.id==="cat-dreams"&&s.band==="sofa"&&sourceIndex===0&&emitted.length===1&&caps.has(CAT_DREAM_RASTER_CAP)&&s.requires?.includes(CAT_DREAM_RASTER_CAP)&&ownsCatDreamRaster(c,state.revision,state.t,state.reduced)))throw Error("Original current cat dream painter witness");
-    if(c.kind==="native-owned-puppy-raster"){if(s.kind!=="effect"||s.id!=="lab-puppy"||s.band!=="table"||sourceIndex!==0||emitted.length!==1||!caps.has(PUPPY_SOURCE_CAP)||!s.requires?.includes(PUPPY_SOURCE_CAP)||!ownsHeldPuppyEffect(c,state.revision,state.t,state.reduced))throw Error("Original current puppy painter witness");}
+    if(c.kind===STUDY_CAP&&!(s.kind==="effect"&&s.id==="study-books"&&s.band==="table"&&sourceIndex===0&&emitted.length===1&&caps.has(STUDY_CAP)&&s.requires?.includes(STUDY_CAP)&&ownsStudyBooks(c,state.revision,state.t,state.reduced)))throw Error("Original current study bookshelf painter witness");
+     if(c.kind==="native-owned-puppy-raster"){if(s.kind!=="effect"||s.id!=="lab-puppy"||s.band!=="table"||sourceIndex!==0||emitted.length!==1||!caps.has(PUPPY_SOURCE_CAP)||!s.requires?.includes(PUPPY_SOURCE_CAP)||!ownsHeldPuppyEffect(c,state.revision,state.t,state.reduced))throw Error("Original current puppy painter witness");}
     if(c.kind==="avatar-depth"){
      if(c.flags?.labPuppy&&(!caps.has(PUPPY_SOURCE_CAP)||!["front","rails"].includes(s.band)||c.flags.frameRevision!==state.revision))throw Error("Original current puppy depth group witness");
      if(s.kind!=="hook"||s.id!=="avatar"||!caps.has("avatar-depth")||!s.requires?.includes("avatar-depth"))throw Error("Undeclared native avatar-depth capability at "+s.key);

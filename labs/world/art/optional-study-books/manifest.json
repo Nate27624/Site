@@ -1,0 +1,56 @@
+{
+  "schema": "original-study-books-clean-source-v1",
+  "reference": "465a3e0416a4e32a55339a77a1b290f27d6ffcc1",
+  "cleanCaptureRun": 53240242369,
+  "sourceCaptureRun": 53240417813,
+  "canonicalRackPlate": {
+    "sha256": "2249e092ca03b3de40c211508702c6f277846f5b69393fd2e7d59d6d130fa46c",
+    "bytes": 594260,
+    "size": [
+      1793,
+      957
+    ]
+  },
+  "cleanPlate": {
+    "sha256": "0175ddc75687ef1499a4052f54c63860fe11fbdef8e15fd8be2b3c6f63841682",
+    "bytes": 585058,
+    "size": [
+      1793,
+      957
+    ],
+    "patchRect": [
+      1228,
+      262,
+      1352,
+      335
+    ],
+    "affectedPixels": 6169
+  },
+  "sources": [
+    {
+      "name": "study-source.png",
+      "bytes": 33144,
+      "sha256": "85b15169e8890fe03782565399982f7868b2cb7f6693944fbb46c876e5318db6"
+    },
+    {
+      "name": "study-clean-patch.png",
+      "bytes": 3272,
+      "sha256": "19539d5dced19c37fb4ac88c5063449ec0d2cde4650356a3127442b29edc7502"
+    },
+    {
+      "name": "study-clean-mask.png",
+      "bytes": 340,
+      "sha256": "48b1280dfa44a1d37a87209062904efc152ef398f4102dbd4dcdad3c175d3b32"
+    },
+    {
+      "name": "study-native-reference.png",
+      "bytes": 16096,
+      "sha256": "3932dec2013d1e940323ee39d926f08a928a57de9ac9794288826bbf376031c2"
+    },
+    {
+      "name": "study-native-clean.png",
+      "bytes": 3278,
+      "sha256": "b8a9421c572283de6f8acd4541614f71db098846b5f99a75c8ab0d8834d2bf77"
+    }
+  ]
+}
