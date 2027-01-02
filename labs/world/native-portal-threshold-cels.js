@@ -20,7 +20,7 @@ const VERT=`#version 300 es
 precision highp float;uniform vec4 uRect,uUv;uniform vec2 uSize;out vec2 uv;
 void main(){int i=gl_VertexID;vec2 p=vec2(i==1||i==4||i==5?1.:0.,i==2||i==3||i==5?1.:0.);uv=uUv.xy+p*uUv.zw;gl_Position=vec4((uRect.xy+p*uRect.zw)/uSize*vec2(2.,-2.)+vec2(-1.,1.),0.,1.);}`;
 const FRAG=`#version 300 es
-precision highp float;uniform sampler2D uTexture;in vec2 uv;out vec4 color;void main(){color=texture(uTexture,uv);}`;
+precision highp float;uniform sampler2D uTexture;uniform vec4 uMapping;uniform vec2 uSheet;in vec2 uv;out vec4 color;void main(){color=texture(uTexture,(uv*uMapping.xy+uMapping.zw)/uSheet); }`;
 export function createThresholdCelOwner(gl,images,original,{hidden=()=>false}={}){
  let program=null,vao=null,rows=[],closed=false,prepared=null,uploads=0,projectedUploads=0,projectedPixels=0,maxProjectedPixels=0,samples=0,local=null,scratch=null,projected=null,projectedKey=null;
  const loc={};
@@ -30,7 +30,7 @@ export function createThresholdCelOwner(gl,images,original,{hidden=()=>false}={}
  function dispose(){if(closed)return;closed=true;park();for(const r of rows)if(r.sheet)gl.deleteTexture(r.sheet);if(local)local.width=local.height=1;if(vao)gl.deleteVertexArray(vao);if(program)gl.deleteProgram(program);rows=[];}
  try{
   need(!hidden()&&original?.width===956&&original?.height===650&&Array.isArray(images)&&images.length===2,"exact original plate and two verified source sheets");
-  program=createSceneProgram(gl,VERT,FRAG);vao=gl.createVertexArray();need(program&&vao,"cel program");for(const k of ["uRect","uUv","uSize","uTexture"]){loc[k]=gl.getUniformLocation(program,k);need(loc[k]!==null,"source ABI");}
+  program=createSceneProgram(gl,VERT,FRAG);vao=gl.createVertexArray();need(program&&vao,"cel program");for(const k of ["uRect","uUv","uSize","uTexture","uMapping","uSheet"]){loc[k]=gl.getUniformLocation(program,k);need(loc[k]!==null,"source ABI");}
   for(let i=0;i<2;i++){
    const meta=THRESHOLD_CEL_ASSETS[i],image=images[i];need(eq(meta.dimensions,[image?.width,image?.height]),"verified cel dimensions");
    const r={meta,image,sheet:null};rows.push(r);
@@ -58,18 +58,18 @@ export function createThresholdCelOwner(gl,images,original,{hidden=()=>false}={}
      const c=scratch.getContext("2d",{alpha:true});c.resetTransform();c.clearRect(0,0,cw,ch);c.setTransform(sx,0,0,sy,ox-clip[0],oy-clip[1]);c.drawImage(local,...HOUSE3_BOX);
      projected??=texture();upload(projected,scratch);need(gl.getError()===gl.NO_ERROR&&!gl.isContextLost(),"bounded projected cel upload");projectedKey=key;projectedUploads++;projectedPixels+=cw*ch;maxProjectedPixels=Math.max(maxProjectedPixels,cw*ch);
     }
-    pieces.push({clip,tex:projected,uv:[0,0,1,1],dest:[clip[0],clip[1],clip[2]-clip[0],clip[3]-clip[1]]});
+    pieces.push({clip,tex:projected,uv:[0,0,1,1],mapping:[1,1,0,0],sheet:[1,1],dest:[clip[0],clip[1],clip[2]-clip[0],clip[3]-clip[1]]});
    }
   }else for(const r of rows){
    const {meta}=r,[w,h]=meta.size,[sw,sh]=meta.dimensions,box=project(sourceBox(meta.rect),projection);
-   const clip=intersect([Math.ceil(box[0]+sx/1.5-.5),Math.ceil(box[1]+sy/1.5-.5),Math.ceil(box[0]+box[2]-sx/1.5-.5),Math.ceil(box[1]+box[3]-sy/1.5-.5)],[0,0,width,height]);if(clip)pieces.push({clip,tex:r.sheet,uv:[index%8*w/sw,Math.floor(index/8)*h/sh,w/sw,h/sh],dest:box});
+   const clip=intersect([Math.ceil(box[0]+sx/1.5-.5),Math.ceil(box[1]+sy/1.5-.5),Math.ceil(box[0]+box[2]-sx/1.5-.5),Math.ceil(box[1]+box[3]-sy/1.5-.5)],[0,0,width,height]);if(clip)pieces.push({clip,tex:r.sheet,uv:[0,0,1,1],mapping:[956,650,index%8*w-meta.rect[0],Math.floor(index/8)*h-meta.rect[1]],sheet:[sw,sh],dest:project(HOUSE3_BOX,projection)});
   }
   need(pieces.length<3&&(pieces.length!==2||!intersect(pieces[0].clip,pieces[1].clip)),"disjoint original reflection regions");
   prepared={index,pieces,projection:[...projection],width,height,mode};return prepared;
  }
  function sample(receipt){
   need(!closed&&!hidden()&&receipt===prepared&&prepared.index>0,"current prepared original threshold");gl.useProgram(program);gl.bindVertexArray(vao);gl.uniform1i(loc.uTexture,0);gl.uniform2f(loc.uSize,receipt.width,receipt.height);
-  for(const p of receipt.pieces){const [l,t,r,b]=p.clip;gl.enable(gl.SCISSOR_TEST);gl.scissor(l,receipt.height-b,r-l,b-t);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,p.tex);gl.uniform4f(loc.uRect,...p.dest);gl.uniform4f(loc.uUv,...p.uv);gl.drawArrays(gl.TRIANGLES,0,6);samples++;}
+  for(const p of receipt.pieces){const [l,t,r,b]=p.clip;gl.enable(gl.SCISSOR_TEST);gl.scissor(l,receipt.height-b,r-l,b-t);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,p.tex);gl.uniform4f(loc.uRect,...p.dest);gl.uniform4f(loc.uUv,...p.uv);gl.uniform4f(loc.uMapping,...p.mapping);gl.uniform2f(loc.uSheet,...p.sheet);gl.drawArrays(gl.TRIANGLES,0,6);samples++;}
   gl.disable(gl.SCISSOR_TEST);need(gl.getError()===gl.NO_ERROR&&!gl.isContextLost(),"ordered threshold sample");return receipt.pieces.length;
  }
  return F({prepare,sample,park,dispose,snapshot:()=>F({uploads,projectedUploads,projectedPixels,maxProjectedPixels,samples,active:!!prepared,sheetPixels:closed?0:THRESHOLD_CEL_ASSETS.reduce((n,a)=>n+a.dimensions[0]*a.dimensions[1],0),residentProjected:projected?1:0,retainedCpuSourcePixels:closed?0:956*650,closed})});
