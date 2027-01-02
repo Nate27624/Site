@@ -1,0 +1,61 @@
+name: Original east authored-density premultiplied source intermediate
+on:
+  push:
+    branches: [performance/g8-east-author-fbo-source-jan2]
+    paths: [.github/workflows/g8-east-author-fbo-source.yml, tools/east-isle-fbo-source-proof.js, tools/qualify-g8-east-author-fbo.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  source:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      REALM_RELEASE_PRESENTATION: native-static
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          path: native
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 60a77cee1c847e51ab5928d48e7802d53a93a797
+          path: capture
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(cd native && git rev-parse HEAD)" = "465a3e0416a4e32a55339a77a1b290f27d6ffcc1"
+          test "$(cd capture && git rev-parse HEAD)" = "60a77cee1c847e51ab5928d48e7802d53a93a797"
+          test "$(cd harness && git rev-parse HEAD^)" = "cb32a668030b67c8d506b1e27d89f0acac59473d"
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18450467355/zip" -o stage.zip
+          python -c "import pathlib,hashlib,zipfile; p=pathlib.Path('stage.zip'); assert hashlib.sha256(p.read_bytes()).hexdigest()=='87a3f17d04d4c3c1ccc1fa26f00cca8e44a356b1359bae3ed54ff336da3a6abf'; z=zipfile.ZipFile(p); rows=[n for n in z.namelist() if n.endswith('/test/west-isle-variant/base-0.webp')]; assert rows and all(hashlib.sha256(z.read(n)).hexdigest()=='4a9e24d7e288032d15fedd862ce4dba73942bb1423e04a39fbedb8748f824129' for n in rows); print('Exact current selected west plate:',rows)"
+          python -m pip install -r native/requirements-dev.txt
+          python -m playwright install chromium
+          python -c "import pathlib; p=pathlib.Path('native/src/rooms/exterior/exterior.js'); s=p.read_text(); q='drift(t,a,phase);cut(shape);cascade(...water,t);painted=true;'; assert s.count(q)==1; p.write_text(s.replace(q,q+'if(id===\"east-isle\")globalThis.__eastPose={time:t,age:a,drift:islandDrift(t,a,phase)};'))"
+          (cd native && npm ci --ignore-scripts && python tools/build_site.py --output candidate-site)
+          python -c "import pathlib,hashlib,shutil; p=pathlib.Path('capture/labs/world/art/optional-outer-isles'); d=pathlib.Path('native/candidate-site/east-proof'); d.mkdir(); files={'body':'d8594ba8b943a8d2a5f88eb9bbead47770ee15931076f81c5ae8f968b89ef7ed','water':'4f3cf08076578803013541f3f37c6c5f595ebc521f53924e381ad84f3fbc4b36'}; [(hashlib.sha256((p/('east-isle-'+k+'-source.png')).read_bytes()).hexdigest()==v or (_ for _ in ()).throw(AssertionError(k)),shutil.copy2(p/('east-isle-'+k+'-source.png'),d/(k+'.png'))) for k,v in files.items()]"
+          python -u harness/tools/qualify-g8-east-author-fbo.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: east-author-fbo-${{ matrix.os }}
+          path: _east-proof/
+          if-no-files-found: warn
