@@ -3,6 +3,17 @@ import pathlib
 P=pathlib.Path
 runtime=P("labs/world/native-world-runtime.js")
 s=runtime.read_text()
+# Controlled visual clock is deliberately separate from genuine DOM input
+# chronology: keep the original ingress freshness/receipt checks, but feed
+# them the actual browser monotonic clock used by trusted Event.timeStamp.
+# Otherwise a fixed synthetic 10s floor rejects every real test action.
+for before,after in [
+ ("eventClock:now,", "eventClock:()=>globalThis.__dishProofMode===true?performance.now():now(),"),
+ ("const stamp=event.timeStamp,received=now();", "const stamp=event.timeStamp,received=globalThis.__dishProofMode===true?performance.now():now();"),
+ ("const receivedAt=now(),inputTime=", "const receivedAt=globalThis.__dishProofMode===true?performance.now():now(),inputTime=")
+]:
+ assert s.count(before)==1
+ s=s.replace(before,after)
 needle='require(backend.draw(out.commands,view.projection,view.rects,...(portalOpeningSource?[frame.portalOpening]:[]))===true,"Native GPU submission rejected");'
 assert s.count(needle)==1
 s=s.replace(needle,needle+'''
