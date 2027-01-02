@@ -17,7 +17,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 6f5968c123f095d966e4ee59cf1f399d2de8c715
+          ref: 84336e8d06983dce2da38550f44fa1951ebb53d1
           path: base
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -35,10 +35,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          test "$(git -C base rev-parse HEAD)" = 6f5968c123f095d966e4ee59cf1f399d2de8c715
+          test "$(git -C base rev-parse HEAD)" = 84336e8d06983dce2da38550f44fa1951ebb53d1
           test "$(git -C patch rev-parse HEAD)" = 6f5968c123f095d966e4ee59cf1f399d2de8c715
-          git -C patch merge-base --is-ancestor 6f5968c123f095d966e4ee59cf1f399d2de8c715 HEAD
-          diff -u <(printf '%s\n' labs/world/native-asset-registry.js labs/world/native-packed-sky-regression-normal-entry.js) <(git -C patch diff --name-only 6f5968c123f095d966e4ee59cf1f399d2de8c715 HEAD -- labs/world src/rooms | sort)
+          git -C patch merge-base --is-ancestor 84336e8d06983dce2da38550f44fa1951ebb53d1 HEAD
+          diff -u <(printf '%s\n' labs/world/native-asset-registry.js labs/world/native-packed-sky-regression-normal-entry.js) <(git -C patch diff --name-only 84336e8d06983dce2da38550f44fa1951ebb53d1 HEAD -- labs/world src/rooms | sort)
           (cd patch && npm ci --ignore-scripts && node tests/native-mounted-responsive-runtime-source.mjs)
           (cd base && npm ci --ignore-scripts)
           curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18437160132/zip" -o g7.zip
