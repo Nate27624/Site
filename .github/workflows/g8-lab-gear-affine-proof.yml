@@ -1,0 +1,62 @@
+name: G8 lab gear exact source composition and GPU transform/cels comparison
+on:
+  push:
+    branches: [performance/g8-lab-gear-affine-proof-jan2]
+    paths: [.github/workflows/g8-lab-gear-affine-proof.yml, labs/world/native-gear-affine-probe.js, labs/world/.gear-affine-actual.js, tools/qualify-g8-lab-gear-affine.py, tools/stage-g8-lab-gear-composed.py]
+permissions: {contents: read, actions: read}
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Pin original capture and selected composed predecessor
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          npm ci --ignore-scripts
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18446125776/zip" -o capture.zip
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18444099245/zip" -o composed.zip
+          python - <<'PY'
+          import hashlib,pathlib,zipfile
+          for n,h in [('capture','ad55fc61eec9ab6a6901be353eed967db48dd01e6e78a72df50262381348120c'),('composed','fba253f650613db8ac3fc87753a29fef0fad27faa9d539bf491d1b646be5e5c0')]:
+              p=pathlib.Path(n+".zip");assert hashlib.sha256(p.read_bytes()).hexdigest()==h
+              zipfile.ZipFile(p).extractall("_"+n)
+          PY
+          python tools/stage-g8-lab-gear-composed.py _capture _composed/patch/test/study-workshop-variant labs/world/art/optional-server-rack/table-consolidated-2.webp _stage
+          node_modules/.bin/esbuild labs/world/.gear-affine-actual.js --bundle --format=esm --target=es2022 --platform=browser --outfile=_stage/gear.js
+          printf '%s\n' '<!doctype html><html><head><meta charset="utf-8"></head><body><canvas width="67" height="91"></canvas><script type="module" src="./gear.js"></script></body></html>' > _stage/index.html
+      - uses: actions/upload-artifact@v4
+        with: {name: private-g8-gear-composed-source, path: _stage/, if-no-files-found: error}
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/download-artifact@v4
+        with: {name: private-g8-gear-composed-source, path: _stage}
+      - name: Real WebGL original 136 native raster source and immutable cel samples
+        shell: bash
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g8-lab-gear-affine.py _stage _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'g8-gear-affine-evidence-${{ runner.os }}', path: _evidence/, if-no-files-found: warn}
