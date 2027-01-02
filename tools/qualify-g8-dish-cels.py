@@ -34,15 +34,15 @@ def compare_source(layer,atlas,manifest):
  # original pass/fail visible, use separately authored browser GPU
  # reference below, with tighter per-channel bounds, as exact oracle.
  return {"index":idx,"cpuOraclePass":mean<=1.5 and p95<=4,"sourceRGBAmean":mean,"sourceRGBAp95":p95,"sourceRGBAmax":maximum,"painted":changed}
-REF_JS="""async ({layer,manifest})=>{
- const [l,t,r,b]=layer.inside,w=r-l,h=b-t,a=manifest.atlasSize,[cw,ch]=manifest.cell,[sw,sh]=manifest.stride,pad=manifest.padding,idx=layer.index;
+REF_JS="""async ({layer,manifest,view})=>{
+ const [l,t,r,b]=layer.inside,w=r-l,h=b-t,[vw,vh]=view,a=manifest.atlasSize,[cw,ch]=manifest.cell,[sw,sh]=manifest.stride,pad=manifest.padding,idx=layer.index;
  const raw=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),encode=a=>{let s="";for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode(...a.subarray(i,i+8192));return btoa(s);};
  if(!window.__dishReference){
   const bitmap=await createImageBitmap(await (await fetch("./dish-cels/dish-cels.webp",{cache:"force-cache"})).blob(),{premultiplyAlpha:"premultiply",colorSpaceConversion:"default"});
-  const canvas=new OffscreenCanvas(w,h),gl=canvas.getContext("webgl2",{alpha:false,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:true,failIfMajorPerformanceCaveat:false});
+  const canvas=new OffscreenCanvas(vw,vh),gl=canvas.getContext("webgl2",{alpha:false,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:true,failIfMajorPerformanceCaveat:false});
   if(!gl||bitmap.width!==a[0]||bitmap.height!==a[1])throw Error("Independent source texture decode");
-  const vert='#version 300 es\\nvoid main(){vec2 a[3]=vec2[3](vec2(-1.,-1.),vec2(3.,-1.),vec2(-1.,3.));gl_Position=vec4(a[gl_VertexID],0.,1.);}';
-  const frag='#version 300 es\\nprecision highp float;uniform sampler2D s,d;uniform int phase;uniform vec4 crop,cell;uniform vec2 size,asize;out vec4 color;void main(){vec2 point=vec2(gl_FragCoord.x,size.y-gl_FragCoord.y);vec2 uv=(cell.xy+(point-crop.xy)/crop.zw*cell.zw)/asize;color=phase==0?texelFetch(d,ivec2(gl_FragCoord.xy),0):texture(s,uv);}';
+  const vert='#version 300 es\\nprecision highp float;uniform int phase;uniform vec4 crop,cell;uniform vec2 size,asize;out vec2 uv;void main(){if(phase==0){vec2 a[3]=vec2[3](vec2(-1.,-1.),vec2(3.,-1.),vec2(-1.,3.));gl_Position=vec4(a[gl_VertexID],0.,1.);uv=vec2(0.);}else{vec2 q=vec2(float(gl_VertexID&1),float(gl_VertexID>>1));vec2 v=crop.xy+q*crop.zw;gl_Position=vec4(v/size*vec2(2.,-2.)+vec2(-1.,1.),0.,1.);uv=cell.xy+q*cell.zw;}}';
+  const frag='#version 300 es\\nprecision highp float;uniform sampler2D s,d;uniform int phase;uniform vec2 origin;in vec2 uv;out vec4 color;void main(){color=phase==0?texelFetch(d,ivec2(gl_FragCoord.xy-origin),0):texture(s,uv);}';
   const shader=(kind,source)=>{const q=gl.createShader(kind);gl.shaderSource(q,source);gl.compileShader(q);if(!gl.getShaderParameter(q,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(q));return q;};
   const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vert));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,frag));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
   const tex=(unit,filter)=>{const q=gl.createTexture();gl.activeTexture(unit);gl.bindTexture(gl.TEXTURE_2D,q);for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,filter);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);return q;};
@@ -51,20 +51,19 @@ REF_JS="""async ({layer,manifest})=>{
   gl.uniform1i(gl.getUniformLocation(program,"s"),0);gl.uniform1i(gl.getUniformLocation(program,"d"),1);
   window.__dishReference={canvas,gl,program,src,dst,vao};
  }
- const {canvas,gl,program,src,dst,vao}=window.__dishReference;if(canvas.width!==w||canvas.height!==h)throw Error("Unexpected independent reference resize");
- gl.viewport(0,0,w,h);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,src);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,dst);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+ const {canvas,gl,program,src,dst,vao}=window.__dishReference;if(canvas.width!==vw||canvas.height!==vh)throw Error("Unexpected independent reference resize");
+ gl.viewport(0,0,vw,vh);gl.enable(gl.SCISSOR_TEST);gl.scissor(l,vh-b,w,h);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,src);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,dst);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,raw(layer.before));gl.useProgram(program);gl.bindVertexArray(vao);
- const u=(n,...v)=>gl["uniform"+v.length+"f"](gl.getUniformLocation(program,n),...v);const [x,y,bw,bh]=layer.box;u("crop",x-l,y-t,bw,bh);u("cell",(idx%manifest.cols)*sw+pad,Math.floor(idx/manifest.cols)*sh+pad,cw,ch);u("size",w,h);u("asize",...a);
- gl.disable(gl.BLEND);gl.uniform1i(gl.getUniformLocation(program,"phase"),0);gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.uniform1i(gl.getUniformLocation(program,"phase"),1);gl.drawArrays(gl.TRIANGLES,0,3);const rgba=new Uint8Array(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,rgba);if(gl.getError()!==gl.NO_ERROR)throw Error("Independent reference GPU draw");
+ const u=(n,...v)=>gl["uniform"+v.length+"f"](gl.getUniformLocation(program,n),...v);const [x,y,bw,bh]=layer.box;u("crop",x,y,bw,bh);u("cell",((idx%manifest.cols)*sw+pad)/a[0],(Math.floor(idx/manifest.cols)*sh+pad)/a[1],cw/a[0],ch/a[1]);u("size",vw,vh);u("asize",...a);u("origin",l,vh-b);
+ gl.disable(gl.BLEND);gl.uniform1i(gl.getUniformLocation(program,"phase"),0);gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.uniform1i(gl.getUniformLocation(program,"phase"),1);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);const rgba=new Uint8Array(w*h*4);gl.readPixels(l,vh-b,w,h,gl.RGBA,gl.UNSIGNED_BYTE,rgba);if(gl.getError()!==gl.NO_ERROR)throw Error("Independent reference GPU draw");
  return encode(rgba);
 }"""
-def compare_gpu(p,layer,manifest):
- reference=base64.b64decode(p.evaluate(REF_JS,{"layer":layer,"manifest":{k:v for k,v in manifest.items() if k!="records"}}))
+def compare_gpu(p,layer,manifest,view):
+ reference=base64.b64decode(p.evaluate(REF_JS,{"layer":layer,"manifest":{k:v for k,v in manifest.items() if k!="records"},"view":view}))
  actual=base64.b64decode(layer["after"]);assert len(reference)==len(actual)
  e=sorted(abs(a-b) for i,(a,b) in enumerate(zip(reference,actual)) if i%4!=3)
  mean=sum(e)/len(e);p95=e[int(.95*(len(e)-1))];maximum=max(e)
- assert mean<=1 and p95<=2 and maximum<=4,(mean,p95,maximum,layer["index"],layer["inside"],sum(x>4 for x in e))
- return {"independentGPUmean":mean,"independentGPUp95":p95,"independentGPUmax":maximum}
+ return {"independentGPUPass":mean<=1 and p95<=2 and maximum<=4,"independentGPUmean":mean,"independentGPUp95":p95,"independentGPUmax":maximum,"independentGPUAbove4":sum(x>4 for x in e)}
 def main(root,out):
  out.mkdir();report={"scope":"Hosted software browser original source cel, exact unaffected scene, actual trusted click; no hardware FPS","proof":[],"behavior":[],"pass":False}
  def save():(out/"report.json").write_text(json.dumps(report,indent=2))
@@ -135,7 +134,7 @@ def main(root,out):
       refs={}
       if arm=="patch":
        for i,w in enumerate(active):
-        if w["dish"]["index"]>0:refs[i]={**compare_source(w["layer"],atlas,manifest),**compare_gpu(p,w["layer"],manifest)}
+        if w["dish"]["index"]>0:refs[i]={**compare_source(w["layer"],atlas,manifest),**compare_gpu(p,w["layer"],manifest,w["view"])}
       sides[arm]=(idle,active,again,refs)
       # Later source expiration is tested in the real-clock path; no
       # 53-frame software readback loop wastes cycles here.
@@ -143,18 +142,17 @@ def main(root,out):
     a,z=sides["base"],sides["patch"]
     def same(v,w):
      q={k:v[k]==w[k] for k in ("revision","t","rect","view","frameSHA","commandSHA","pixelSHA")}
-     assert all(q.values()),q
      return q
-    idle=same(a[0],z[0]);assert a[0]["crop"]==z[0]["crop"]
-    rows=[]
+    idle=same(a[0],z[0]);idle["innerPixels"]=a[0]["crop"]==z[0]["crop"]
+    rows=[];nonActive=[]
     for i,(v,w) in enumerate(zip(a[1],z[1])):
      same_row=same(v,w)
      if w["dish"]["index"]>0:
       assert w["layer"] and w["layer"]["index"]==w["dish"]["index"] and v["crop"]!=w["crop"]
-      rows.append({"frame":i,**z[3][i]})
-     else:assert v["crop"]==w["crop"]
-    same(a[2],z[2]);assert len(rows)>=5
-    report["proof"].append({"label":label,"idle":idle,"activeFrames":rows,"retriggerSerial":z[2]["dish"]["serial"]});save()
+      rows.append({"frame":i,"sameOutsideAndState":same_row,**z[3][i]})
+     else:nonActive.append({**same_row,"innerPixels":v["crop"]==w["crop"]})
+    again=same(a[2],z[2]);assert len(rows)>=5
+    report["proof"].append({"label":label,"idle":idle,"activeFrames":rows,"nonActiveFrames":nonActive,"retriggerSame":again,"retriggerSerial":z[2]["dish"]["serial"]});save()
    # Ordinary real-clock path, actual pointer trust; no raw proof readback.
    c,p=open_arm(b,"patch",{"width":1536,"height":791},2.5)
    try:
@@ -184,7 +182,7 @@ def main(root,out):
     report["behavior"].append({"reducedNoDishAnimation":True});save()
    finally:c.close()
    b.close()
-  report["pass"]=len(report["proof"])==3 and len(report["behavior"])==2;save();print(json.dumps(report,indent=2));assert report["pass"]
+  report["pass"]=len(report["proof"])==3 and len(report["behavior"])==2 and all(all(r["idle"].values()) and all(r["retriggerSame"].values()) and all(all(x.values()) for x in r["nonActiveFrames"]) and all(x["independentGPUPass"] and all(x["sameOutsideAndState"].values()) for x in r["activeFrames"]) for r in report["proof"]);save();print(json.dumps(report,indent=2));assert report["pass"]
  except BaseException as e:report["failure"]=str(e);report["trace"]=traceback.format_exc();save();raise
  finally:srv.shutdown();srv.server_close()
 if __name__=="__main__":main(P(sys.argv[1]),P(sys.argv[2]))
