@@ -181,7 +181,7 @@ with sync_playwright() as pw:
  # canonical table replacement. All later gear cels remain separate.
  reconstructed_diffs=[]
  for j,own in enumerate(atlas_frames):
-  q=clean_local.copy();q.alpha_composite(own);a=q.crop(tight);b=cells[j];d=ImageChops.difference(a,b)
+  q=clean_local.copy();q.alpha_composite(own);a=q.crop(tight);expected=cells[j];d=ImageChops.difference(a,expected)
   reconstructed_diffs.append(max(max(ch.getextrema()) for ch in d.split()))
  assert max(reconstructed_diffs)==0,reconstructed_diffs
  report["directExperiment"]={"cleanPlateSHA256":sha(clean_path.read_bytes()),"cleanPlateBytes":clean_path.stat().st_size,"cleanPlateDecodedSHA256":sha(clean.tobytes()),"directAtlasSHA256":sha(direct_path.read_bytes()),"directAtlasBytes":direct_path.stat().st_size,"directCellSHA256":[sha(im.tobytes()) for im in direct_cells],"selectedGearParentSHA256":sha(selected_path.read_bytes()),"maskSupportPixels":sum(x!=0 for x in am.getdata()),"changedPixels":diff_pixels(clean,selected),"outsideChanged":0,"all138DirectRecompositionMax":max(reconstructed_diffs)}
