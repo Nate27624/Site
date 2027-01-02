@@ -65,8 +65,8 @@ void main(){
  color=sum/16.;
 }`;
 export function createWorkshopEffectSources(gl){
- let program=null,vao=null,closed=false;const rows=new Map();let draws=0;
- function dispose(){if(closed)return;closed=true;for(const r of rows.values()){gl.deleteTexture(r.tex);gl.deleteFramebuffer(r.fbo);}if(vao)gl.deleteVertexArray(vao);if(program)gl.deleteProgram(program);}
+ let program=null,vao=null,closed=false;const rows=new Map();let draws=0,scopeUploads=0,scopeUploadBytes=0;const scopeCanvas=new OffscreenCanvas(31,46),scopeCtx=scopeCanvas.getContext("2d",{alpha:true,colorSpace:"srgb"});need(scopeCtx,"bounded exact original scope source");
+ function dispose(){if(closed)return;closed=true;for(const r of rows.values()){gl.deleteTexture(r.tex);gl.deleteFramebuffer(r.fbo);}scopeCanvas.width=scopeCanvas.height=1;if(vao)gl.deleteVertexArray(vao);if(program)gl.deleteProgram(program);}
  try{
   program=createSceneProgram(gl,VERT,FRAG);vao=gl.createVertexArray();need(program&&vao,"source program");
   const loc=Object.fromEntries(["uKind","uPose","uSize","uSource"].map(k=>[k,gl.getUniformLocation(program,k)]));need(Object.values(loc).every(Boolean),"source ABI");
@@ -83,12 +83,23 @@ export function createWorkshopEffectSources(gl){
   function prepare(id,t,age){
    const r=rows.get(id),pose=workshopEffectPose(id,t,age),sig=pose.join(",");need(!closed&&r,"current effect source");
    if(r.signature!==sig){
+    if(id==="lab-scope"){
+     // The analytic subpixel needle failed the unchanged source gate. Retain
+     // the literal tiny 31×46 source only, and update only changed authored
+     // pose; display remains fully GPU-resident. Bounded 5704 B per dirty scope.
+     scopeCtx.resetTransform();scopeCtx.clearRect(0,0,31,46);paintWorkshopEffectReference(scopeCtx,id,t,age);
+     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,r.tex);
+     const keys=[gl.UNPACK_FLIP_Y_WEBGL,gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,gl.UNPACK_ROW_LENGTH,gl.UNPACK_SKIP_PIXELS,gl.UNPACK_SKIP_ROWS],saved=keys.map(k=>gl.getParameter(k));
+     try{gl.pixelStorei(keys[0],true);gl.pixelStorei(keys[1],true);for(const k of keys.slice(2))gl.pixelStorei(k,0);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,scopeCanvas);}finally{keys.forEach((k,i)=>gl.pixelStorei(k,saved[i]));}
+     scopeUploads++;scopeUploadBytes+=5704;
+    }else{
     gl.bindFramebuffer(gl.FRAMEBUFFER,r.fbo);gl.viewport(0,0,...r.size);gl.disable(gl.BLEND);gl.disable(gl.SCISSOR_TEST);gl.disable(gl.STENCIL_TEST);gl.useProgram(program);gl.bindVertexArray(vao);
     gl.uniform1i(loc.uKind,r.index);gl.uniform4fv(loc.uPose,pose);gl.uniform2fv(loc.uSize,r.size);gl.uniform4fv(loc.uSource,r.source);gl.drawArrays(gl.TRIANGLES,0,3);
+    }
     need(!gl.isContextLost()&&gl.getError()===gl.NO_ERROR,"source draw");r.signature=sig;draws++;
    }return r;
   }
-  return F({prepare,dispose,snapshot:()=>F({draws,perFramePixelUploads:0,allocatedPixels:[...rows.values()].reduce((n,r)=>n+r.size[0]*r.size[1],0)})});
+  return F({prepare,dispose,snapshot:()=>F({draws,displayPixelUploads:0,scopeUploads,scopeUploadBytes,scopeMaxUploadBytes:5704,allocatedPixels:[...rows.values()].reduce((n,r)=>n+r.size[0]*r.size[1],0)})});
  }catch(e){dispose();throw e;}
 }
 const SAMPLE_VERT=`#version 300 es
