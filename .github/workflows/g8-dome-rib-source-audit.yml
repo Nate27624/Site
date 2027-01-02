@@ -1,0 +1,39 @@
+name: Original dome rib trusted hit and source active support audit
+on:
+  push:
+    branches: [performance/g8-dome-rib-original-source-audit-jan2]
+    paths: [.github/workflows/g8-dome-rib-source-audit.yml]
+permissions:
+  contents: read
+jobs:
+  original:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          path: native
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r native/requirements-dev.txt
+          (cd native && npm ci --ignore-scripts && REALM_RELEASE_PRESENTATION=native-static python tools/build_site.py --output candidate-site)
+          python -u harness/tools/prove-g8-dome-rib-original-hit.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-dome-rib-original-hit-source
+          path: _audit/
+          if-no-files-found: warn
