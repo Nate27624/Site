@@ -46,6 +46,16 @@ vec4 effect(vec2 p){
 }
 void main(){
  vec2 p=vec2(gl_FragCoord.x,uSize.y-gl_FragCoord.y),ratio=uSource.zw/uSize;vec4 sum=vec4(0);
+ if(uKind==1){
+  // Canvas antialiases every source draw before source-over, not a final
+  // subpixel composite. Integrate per-primitive coverage in source order.
+  vec3 cover=vec3(0);
+  for(int y=0;y<8;y++)for(int x=0;x<8;x++){
+   vec2 q=uSource.xy+(p+(vec2(float(x),float(y))+.5)/8.-.5)*ratio;
+   float d=sd(q,vec2(327.,98.),uPose.xy);cover+=vec3(step(d,.775),step(d,.385),step(length(q-vec2(327.,98.)),1.1));
+  }
+  cover/=64.;color=over(paint(rgb(203.,255.,255.),cover.z),over(paint(rgb(147.,250.,255.),cover.y*174./255.),paint(rgb(35.,73.,92.),cover.x)));return;
+ }
  // Bounded physical source-grid antialiasing of original thin round strokes,
  // clipped scan and radial halo. No repeated CPU source raster/transfer.
  for(int y=0;y<4;y++)for(int x=0;x<4;x++){
