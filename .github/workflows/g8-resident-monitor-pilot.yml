@@ -1,0 +1,64 @@
+name: GPU resident monitor exact literal pilot
+on:
+  push:
+    branches: [performance/g8-full70-resident-monitor-pilot-jan2]
+    paths: [.github/workflows/g8-resident-monitor-pilot.yml, labs/world/native-resident-monitor-raster.js, labs/world/monitor-resident-proof.js, tools/qualify-g8-resident-monitor-pilot.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: pinned source and exact monitor image only
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin 4a367796e1068f6583742a725f5238a834fa59d4
+          test "$(git rev-parse 4a367796e1068f6583742a725f5238a834fa59d4^{tree})" = 02210628c12e9d179901b4cc37931862569bf672
+          mkdir _stage
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18447096372/zip" -o exact70.zip
+          python - <<'PY'
+          import pathlib,hashlib,zipfile
+          P=pathlib.Path;p=P("exact70.zip");assert hashlib.sha256(p.read_bytes()).hexdigest()=="23000533358c8f76558f576b76605410041ef5557900b8cfbe1ad0a1f556ad3f"
+          with zipfile.ZipFile(p) as z:
+            r=z.read("patch/test/desk-monitors.webp")
+          assert hashlib.sha256(r).hexdigest()=="37bb7fcfc6e94d6186592321972b5a2440eab5ae8fb34829a6590c00b2ecea82";P("_stage/desk-monitors.webp").write_bytes(r)
+          PY
+          npm ci --ignore-scripts
+          node_modules/.bin/esbuild labs/world/monitor-resident-proof.js --bundle --format=esm --platform=browser --target=es2022 --outfile=_stage/monitor-proof.js
+          printf '%s' '<!doctype html><script type="module" src="monitor-proof.js"></script>' > _stage/monitor-proof.html
+      - uses: actions/upload-artifact@v4
+        with: {name: g8-monitor-pilot, path: _stage/, if-no-files-found: error}
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/download-artifact@v4
+        with: {name: g8-monitor-pilot, path: _stage/}
+      - shell: bash
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g8-resident-monitor-pilot.py _stage _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "monitor-pilot-${{ runner.os }}", path: _evidence/, if-no-files-found: warn}
