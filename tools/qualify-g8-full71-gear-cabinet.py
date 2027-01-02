@@ -78,8 +78,8 @@ def main(root,out):
   assert prof(p)["sourceSeal"]["buildCommit"]==(BASE if arm=="base" else CAND)
   assert prof(p)["sourceSeal"]["worldMapSHA256"]=="3ef88259cdd55f641e26a4552e2da99da017f1236301aa6125273835feac2183" and prof(p)["sourceSeal"]["composedTableSHA256"]=="09afbf3a6dc43fba88d803d65e6de5e3efa4a0df9e99196bae5de0cd710e6430"
   if arm=="patch":assert prof(p)["sourceSeal"]["buildTree"]==TREE
-  assert any(x.endswith("/test/projector-variant/house-3.webp") for x in requests) and any(x.endswith("/test/study-workshop-variant/table-consolidated-2.webp") for x in requests),requests
-  assert not any(x.endswith(("/test/house-3.webp","/test/beam-variant/house-3.webp","/test/table-consolidated-2.webp","/test/rack-variant/table-consolidated-2.webp")) for x in requests),requests
+  assert any(x.endswith("/test/projector-variant/house-3.webp") for x in requests) and any(x.endswith("/test/gear-variant/table-consolidated-2.webp") for x in requests),requests
+  assert not any(x.endswith(("/test/house-3.webp","/test/beam-variant/house-3.webp","/test/table-consolidated-2.webp","/test/rack-variant/table-consolidated-2.webp","/test/study-workshop-variant/table-consolidated-2.webp")) for x in requests),requests
   if arm=="patch":assert sum(x.endswith("/test/cabinet-cels/cabinet-cels.webp") for x in requests)==1 and sum(x.endswith("/test/cabinet-cels/cabinet-hit.bin") for x in requests)==1,requests
   return c,p
  def world(p,point):
