@@ -8,7 +8,7 @@ void main(){vec2 p=gl_VertexID==0?vec2(-1,-1):gl_VertexID==1?vec2(3,-1):vec2(-1,
 `;
 const FRAG=`#version 300 es
 precision highp float;
-uniform sampler2D uMask;uniform float uTime,uPull;uniform vec4 uStars[74];out vec4 outColor;
+uniform sampler2D uMask;uniform float uTime,uPull;uniform vec4 uStars[74];uniform highp uvec3 uStarTileMasks[105];out vec4 outColor;
 const float PI=3.141592653589793,TAU=6.283185307179586;
 vec3 rgb(float r,float g,float b){return vec3(r,g,b)/255.;}
 float cov(float d,float r){float a=max(fwidth(d)*.5,.12);return 1.-smoothstep(r-a,r+a,d);}
@@ -43,9 +43,18 @@ void main(){
  vec2 p=vec2(q.x,(q.y+.19*q.x)/1.72);
  float r=length(p),bg=step(abs(p.x),48.)*step(abs(p.y),60.);
  vec3 c=sky(r)*bg;float alpha=bg;
- for(int i=0;i<74;i++){
-  vec4 star=uStars[i];float d=length(p-star.xy);
-  float a=star.w*cov(d,star.z);c+=rgb(187.,234.,255.)*a;alpha+=a;
+ // 16x16 framebuffer-aligned tiles keep every derivative quad in the
+ // same control-flow path. Only stars with conservative coverage in this
+ // tile are visited, in their exact original ascending blend order.
+ ivec2 tile=pixel/16;uvec3 tileMasks=uStarTileMasks[tile.y*7+tile.x];
+ for(int group=0;group<3;group++){
+  uint bits=tileMasks[group];
+  for(int j=0;j<32;j++){
+   if(bits==0u)break;
+   int i=group*32+findLSB(bits);bits=bits&(bits-1u);
+   vec4 star=uStars[i];float d=length(p-star.xy);
+   float a=star.w*cov(d,star.z);c+=rgb(187.,234.,255.)*a;alpha+=a;
+  }
  }
  for(int j=0;j<3;j++){
   float phase=uTime*.34+float(j)*TAU/3.+uPull*.9,d=spiralDistance(p,phase);
@@ -64,8 +73,8 @@ export function createGpuResidentPortalPrototype(gl){
  function dispose(){if(closed)return;closed=true;if(fbo)gl.deleteFramebuffer(fbo);if(tex)gl.deleteTexture(tex);if(mask)gl.deleteTexture(mask);if(vao)gl.deleteVertexArray(vao);if(program)gl.deleteProgram(program);}
  try{
  if(!program||!vao||!mask||!tex||!fbo)throw Error("GPU portal prototype allocation");
- const starData=new Float32Array(74*4),uMask=gl.getUniformLocation(program,"uMask"),uTime=gl.getUniformLocation(program,"uTime"),uPull=gl.getUniformLocation(program,"uPull"),uStars=gl.getUniformLocation(program,"uStars[0]");
- if(!uMask||!uTime||!uPull||!uStars)throw Error("GPU portal prototype shader ABI");
+ const starData=new Float32Array(74*4),starTiles=new Uint32Array(7*15*3),uStarTileMasks=gl.getUniformLocation(program,"uStarTileMasks[0]"),uMask=gl.getUniformLocation(program,"uMask"),uTime=gl.getUniformLocation(program,"uTime"),uPull=gl.getUniformLocation(program,"uPull"),uStars=gl.getUniformLocation(program,"uStars[0]");
+ if(!uMask||!uTime||!uPull||!uStars||!uStarTileMasks)throw Error("GPU portal prototype shader ABI");
  const maskCanvas=new OffscreenCanvas(W,H),g=maskCanvas.getContext("2d");g.setTransform(1.55,0,0,1.55,-30,-42);g.fillStyle="#fff";g.fill(new Path2D(OPENING));
  const keys=[gl.UNPACK_FLIP_Y_WEBGL,gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,gl.UNPACK_ROW_LENGTH,gl.UNPACK_SKIP_PIXELS,gl.UNPACK_SKIP_ROWS],saved=keys.map(k=>gl.getParameter(k));
  gl.activeTexture(gl.TEXTURE0);
@@ -76,11 +85,24 @@ export function createGpuResidentPortalPrototype(gl){
  let frames=0;
  function draw(t,pull=0){
   if(closed||!Number.isFinite(t)||t<0||!Number.isFinite(pull)||pull<0||pull>1)throw Error("Portal source clock");
-  for(let i=0;i<74;i++){const b=i*2.4+t*.09,r=3+(i*17.31+t*.9)%49;starData.set([r*Math.cos(b),r*Math.sin(b),i%9?.29:.62,.42+.33*Math.sin(t*1.15+i)],i*4);}
+  starTiles.fill(0);
+  for(let i=0;i<74;i++){
+   const b=i*2.4+t*.09,r=3+(i*17.31+t*.9)%49;
+   starData.set([r*Math.cos(b),r*Math.sin(b),i%9?.29:.62,.42+.33*Math.sin(t*1.15+i)],i*4);
+   const x=starData[i*4],y=starData[i*4+1],rad=starData[i*4+2];
+   // d(x,y) is 1-Lipschitz; the derivative half-width is at most
+   // (.65+.38)/2 < .52 in source space. A full 1.0 extra radius is
+   // therefore conservative for every AA sample, including helpers.
+   const m=rad+1,px=(x+55)*1.55-30,py=239-((y*1.72-.19*x+98)*1.55-42);
+   const dx=1.55*m,dy=1.55*(1.72+.19)*m;
+   const l=Math.max(0,Math.floor((px-dx)/16)),right=Math.min(6,Math.floor((px+dx)/16));
+   const down=Math.max(0,Math.floor((py-dy)/16)),up=Math.min(14,Math.floor((py+dy)/16));
+   for(let ty=down;ty<=up;ty++)for(let tx=l;tx<=right;tx++)starTiles[(ty*7+tx)*3+(i>>>5)]|=1<<(i&31);
+  }
   gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,W,H);gl.disable(gl.BLEND);gl.disable(gl.SCISSOR_TEST);gl.disable(gl.STENCIL_TEST);gl.useProgram(program);gl.bindVertexArray(vao);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,mask);
-  gl.uniform1i(uMask,0);gl.uniform1f(uTime,t);gl.uniform1f(uPull,pull);gl.uniform4fv(uStars,starData);gl.drawArrays(gl.TRIANGLES,0,3);frames++;
+  gl.uniform1i(uMask,0);gl.uniform1f(uTime,t);gl.uniform1f(uPull,pull);gl.uniform4fv(uStars,starData);gl.uniform3uiv(uStarTileMasks,starTiles);gl.drawArrays(gl.TRIANGLES,0,3);frames++;
   if(gl.getError()!==gl.NO_ERROR||gl.isContextLost())throw Error("GPU portal prototype render");
  }
- return {draw,dispose,texture:tex,framebuffer:fbo,snapshot:()=>({frames,maskUploads:1,perFramePixelUploads:0,uniformBytesPerFrame:starData.byteLength,allocatedPixels:W*H*2,prototypeOnly:true})};
+ return {draw,dispose,texture:tex,framebuffer:fbo,snapshot:()=>({frames,maskUploads:1,perFramePixelUploads:0,uniformBytesPerFrame:starData.byteLength+starTiles.byteLength,allocatedPixels:W*H*2,prototypeOnly:true})};
  }catch(e){dispose();throw e;}
 }
