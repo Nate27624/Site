@@ -60,23 +60,27 @@ void main(){
 `;
 export function createGpuResidentPortalPrototype(gl){
  const program=createSceneProgram(gl,VERT,FRAG),vao=gl.createVertexArray(),mask=gl.createTexture(),tex=gl.createTexture(),fbo=gl.createFramebuffer();
+ let closed=false;
+ function dispose(){if(closed)return;closed=true;if(fbo)gl.deleteFramebuffer(fbo);if(tex)gl.deleteTexture(tex);if(mask)gl.deleteTexture(mask);if(vao)gl.deleteVertexArray(vao);if(program)gl.deleteProgram(program);}
+ try{
  if(!program||!vao||!mask||!tex||!fbo)throw Error("GPU portal prototype allocation");
  const starData=new Float32Array(74*4),uMask=gl.getUniformLocation(program,"uMask"),uTime=gl.getUniformLocation(program,"uTime"),uPull=gl.getUniformLocation(program,"uPull"),uStars=gl.getUniformLocation(program,"uStars[0]");
  if(!uMask||!uTime||!uPull||!uStars)throw Error("GPU portal prototype shader ABI");
  const maskCanvas=new OffscreenCanvas(W,H),g=maskCanvas.getContext("2d");g.setTransform(1.55,0,0,1.55,-30,-42);g.fillStyle="#fff";g.fill(new Path2D(OPENING));
- const keys=[gl.UNPACK_FLIP_Y_WEBGL,gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL],saved=keys.map(k=>gl.getParameter(k));
+ const keys=[gl.UNPACK_FLIP_Y_WEBGL,gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,gl.UNPACK_ROW_LENGTH,gl.UNPACK_SKIP_PIXELS,gl.UNPACK_SKIP_ROWS],saved=keys.map(k=>gl.getParameter(k));
+ gl.activeTexture(gl.TEXTURE0);
  function setup(t){gl.bindTexture(gl.TEXTURE_2D,t);for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);}
- setup(mask);try{gl.pixelStorei(keys[0],true);gl.pixelStorei(keys[1],false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,maskCanvas);}finally{keys.forEach((k,i)=>gl.pixelStorei(k,saved[i]));}
+ setup(mask);try{gl.pixelStorei(keys[0],true);gl.pixelStorei(keys[1],false);for(const k of keys.slice(2))gl.pixelStorei(k,0);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,maskCanvas);}finally{keys.forEach((k,i)=>gl.pixelStorei(k,saved[i]));}
  maskCanvas.width=maskCanvas.height=1;setup(tex);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,W,H,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);
  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE||gl.getError()!==gl.NO_ERROR)throw Error("GPU portal framebuffer/mask");
  let frames=0;
  function draw(t,pull=0){
-  if(!Number.isFinite(t)||t<0||!Number.isFinite(pull)||pull<0||pull>1)throw Error("Portal source clock");
+  if(closed||!Number.isFinite(t)||t<0||!Number.isFinite(pull)||pull<0||pull>1)throw Error("Portal source clock");
   for(let i=0;i<74;i++){const b=i*2.4+t*.09,r=3+(i*17.31+t*.9)%49;starData.set([r*Math.cos(b),r*Math.sin(b),i%9?.29:.62,.42+.33*Math.sin(t*1.15+i)],i*4);}
   gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,W,H);gl.disable(gl.BLEND);gl.disable(gl.SCISSOR_TEST);gl.disable(gl.STENCIL_TEST);gl.useProgram(program);gl.bindVertexArray(vao);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,mask);
   gl.uniform1i(uMask,0);gl.uniform1f(uTime,t);gl.uniform1f(uPull,pull);gl.uniform4fv(uStars,starData);gl.drawArrays(gl.TRIANGLES,0,3);frames++;
   if(gl.getError()!==gl.NO_ERROR||gl.isContextLost())throw Error("GPU portal prototype render");
  }
- function dispose(){gl.deleteFramebuffer(fbo);gl.deleteTexture(tex);gl.deleteTexture(mask);gl.deleteVertexArray(vao);gl.deleteProgram(program);}
  return {draw,dispose,texture:tex,framebuffer:fbo,snapshot:()=>({frames,maskUploads:1,perFramePixelUploads:0,uniformBytesPerFrame:starData.byteLength,allocatedPixels:W*H*2,prototypeOnly:true})};
+ }catch(e){dispose();throw e;}
 }
