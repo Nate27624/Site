@@ -53,7 +53,7 @@ e=e[:a]+'''function identity(){
  witness={physicalCandidate:false,correctnessOnly:true,renderer,vendor,reason:null};return {ok:true,gl,renderer};
 }
 '''+e[b:]
-old=' runtime=createNativeWorldRuntime({...assembly,'
+old='runtime=createNativeWorldRuntime({...assembly,'
 assert e.count(old)==1;e=e.replace(old,''' let fixedTs=0;
  const controlled=globalThis.__coalesceProofMode===true;
  const fixedOptions=controlled?{request:cb=>requestAnimationFrame(()=>{fixedTs+=50;cb(fixedTs);}),now:()=>10000+fixedTs,wallNow:()=>1798850000000+fixedTs}:{};
