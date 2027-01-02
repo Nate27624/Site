@@ -1,0 +1,44 @@
+name: G8 genuine hover delta and committed exit witness
+on:
+  push:
+    branches: [performance/g8-daily-trusted-motion-witness-jan1]
+    paths: [.github/workflows/g8-daily-motion-witness.yml, tools/qualify-g8-daily-motion-witness.py]
+permissions: {contents: read, actions: read}
+jobs:
+  actual:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Reuse exact pinned prior qualification, actual trusted motion and modal lifecycle
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18442241768/zip" -o match.zip
+          python - <<'PY'
+          import pathlib,hashlib,zipfile
+          p=pathlib.Path("match.zip")
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=="70d1dcc7173e5e7155ec4b64b25d5060792a6312d8cfb92ff13bdff1189633c8"
+          zipfile.ZipFile(p).extractall("_ab")
+          for arm in ("base","patch"):assert (pathlib.Path("_ab")/arm/"test/g7-coalesce.js").is_file()
+          PY
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g8-daily-motion-witness.py _ab _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-daily-motion-witness-${{ runner.os }}
+          path: _evidence/
+          if-no-files-found: warn
