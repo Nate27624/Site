@@ -5,6 +5,7 @@ import {validateNativeShadowGroup,NATIVE_SHADOW_CAP} from "./gpu-native-sprite-s
 import {ownsHeldPuppyEffect,PUPPY_SOURCE_CAP} from "./native-puppy-source.js";
 import {ownsPrinterRaster,PRINTER_RASTER_CAP} from "./native-printer-raster.js";
 import {ownsCatDreamRaster,CAT_DREAM_RASTER_CAP} from "./native-cat-dream-raster.js";
+import {ownsDishCel,DISH_CAP,isOriginalDishMap} from "./native-original-dish-cels.js";
 import {painterSlots} from "./painter-slots.js";
 const freeze=Object.freeze;
 const packedSkyRoots=new WeakMap();
@@ -21,7 +22,7 @@ export function createNativeScenePlan(map){
  const hook=(id,band=null)=>push("hook",id,band);
  const avatar=band=>hook("avatar",band),locator=band=>hook("avatar-locator",band);
  const effect=(id,band)=>{if(used.has(id))throw Error("Duplicate native effect "+id);used.add(id);push("effect",id,band);};
- const layer=(name,band)=>{push("plate",name,band);if(name==="base-consolidated-0"&&map.monitorMotion)effect("desk-monitors",band);};
+ const layer=(name,band)=>{push("plate",name,band);if(name==="base-consolidated-0"&&isOriginalDishMap(map))effect("satellite-dish",band);if(name==="base-consolidated-0"&&map.monitorMotion)effect("desk-monitors",band);};
  const band=name=>{if(!orderNames.includes(name))throw Error("Unknown painter band "+name);for(const s of bands[name]){
   if(s.plate)layer(s.plate,name);else effect(s.effect,name);
  }};
@@ -121,6 +122,7 @@ function compilePlan(map,plan,{textureSizes,effects={},hooks={},capabilities=["s
      if(s.kind!=="effect"||!caps.has("projected-authored-target")||!s.requires?.includes("projected-authored-target")||!c.state||!Object.isFrozen(c.state)||typeof c.key!=="string")throw Error("Undeclared or mutable projected authored target at "+s.key);
     }
     if(c.kind===PRINTER_RASTER_CAP&&!(s.kind==="effect"&&s.id==="printer"&&s.band==="table"&&sourceIndex===0&&emitted.length===1&&caps.has(PRINTER_RASTER_CAP)&&s.requires?.includes(PRINTER_RASTER_CAP)&&ownsPrinterRaster(c,state.revision,state.t,state.reduced)))throw Error("Original current printer painter witness");
+    if(c.kind===DISH_CAP&&!(s.kind==="effect"&&s.id==="satellite-dish"&&s.band==="base"&&sourceIndex===0&&emitted.length===1&&caps.has(DISH_CAP)&&s.requires?.includes(DISH_CAP)&&ownsDishCel(c,state.revision,state.t,state.reduced)))throw Error("Original current dish cel painter witness");
     if(c.kind===CAT_DREAM_RASTER_CAP&&!(s.kind==="effect"&&s.id==="cat-dreams"&&s.band==="sofa"&&sourceIndex===0&&emitted.length===1&&caps.has(CAT_DREAM_RASTER_CAP)&&s.requires?.includes(CAT_DREAM_RASTER_CAP)&&ownsCatDreamRaster(c,state.revision,state.t,state.reduced)))throw Error("Original current cat dream painter witness");
     if(c.kind==="native-owned-puppy-raster"){if(s.kind!=="effect"||s.id!=="lab-puppy"||s.band!=="table"||sourceIndex!==0||emitted.length!==1||!caps.has(PUPPY_SOURCE_CAP)||!s.requires?.includes(PUPPY_SOURCE_CAP)||!ownsHeldPuppyEffect(c,state.revision,state.t,state.reduced))throw Error("Original current puppy painter witness");}
     if(c.kind==="avatar-depth"){

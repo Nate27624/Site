@@ -1,3 +1,4 @@
+import {DISH_CAP,isOriginalDishMap} from "./native-original-dish-cels.js";
 import {isHeldPuppyRoom} from "./native-held-puppy-room.js";
 const puppyAcceptedPointer=new WeakSet();
 export const isHeldRuntimeAcceptedPointer=e=>puppyAcceptedPointer.has(e);
@@ -29,7 +30,7 @@ function plainFrozen(value,seen=new Set(),done=new WeakSet()){
 // Thus draw never invokes a room controller (including mailbox sync events).
 export function validateNativeWorldAssembly({fixture=null,owners,effects,hooks,routes,pointerOwner,capabilities,maxCommands=1024,independentMonitorClick=false,persistentScreenRaster=false,typedLoungeGestures=false}){
  require(owners&&effects&&hooks&&routes,"Missing world assembly registrations");
- const caps=unique(capabilities,"world capabilities"),rackVariant=fixture?.id?.endsWith("-rack-variant")&&caps.includes("native-original-server-rack");require(caps.includes("sprite"),"Missing native sprite capability");
+ const caps=unique(capabilities,"world capabilities"),dishVariant=fixture?.id?.endsWith("-rack-variant-dish-cels")&&caps.includes(DISH_CAP),rackVariant=(fixture?.id?.endsWith("-rack-variant")||dishVariant)&&caps.includes("native-original-server-rack");require(caps.includes("sprite"),"Missing native sprite capability");
  require(Number.isSafeInteger(maxCommands)&&maxCommands>0,"Invalid native command limit");
  const expectedEffects=fixture?unique(fixture.effects??[],"fixture effects"):FULL_NATIVE_EFFECTS;
  const expectedHooks=fixture?unique(fixture.hooks??[],"fixture hooks"):FULL_NATIVE_HOOKS;
@@ -39,7 +40,7 @@ export function validateNativeWorldAssembly({fixture=null,owners,effects,hooks,r
   unique(fixture.slotKeys,"fixture painter slots");require(fixture.slotKeys.length>0,"Empty fixture painter scope");
   const keys=unique(fixture.inputKeys,"fixture asset keys");require(keys.includes("worldMap"),"Fixture requires canonical world map");
   for(const k of keys)require(own(NATIVE_ASSET_ALIASES,k),"Unknown fixture native asset "+k);
-  require(expectedEffects.every(x=>FULL_NATIVE_EFFECTS.includes(x)||rackVariant&&x==="server-rack")&&expectedHooks.every(x=>FULL_NATIVE_HOOKS.includes(x))&&expectedRoutes.every(x=>FULL_NATIVE_INPUT_ORDER.includes(x)||rackVariant&&x==="server-rack"),"Unexpected fixture effect/hook/input");
+  require(expectedEffects.every(x=>FULL_NATIVE_EFFECTS.includes(x)||rackVariant&&x==="server-rack"||dishVariant&&x==="satellite-dish")&&expectedHooks.every(x=>FULL_NATIVE_HOOKS.includes(x))&&expectedRoutes.every(x=>FULL_NATIVE_INPUT_ORDER.includes(x)||rackVariant&&x==="server-rack"||dishVariant&&x==="satellite-dish"),"Unexpected fixture effect/hook/input");
  }
  require(sameSet(Object.keys(effects),expectedEffects)&&sameSet(Object.keys(hooks),expectedHooks),"Missing/unexpected native effect or hook registrations");
  require(sameSet(Object.keys(routes),expectedRoutes),"Missing/unexpected native source input routes");
@@ -67,7 +68,8 @@ export function validateNativeWorldAssembly({fixture=null,owners,effects,hooks,r
  require(sameSet(Object.keys(owners),[...used]),"Unused or missing room owners");
  for(const [id,o] of Object.entries(owners))require(o&&typeof o.create==="function","Missing room owner factory "+id);
  if(fixture)for(const k of assetKeys)require(fixture.inputKeys.includes(k),"Fixture omitted provider asset "+k);
- return freeze({mode:fixture?"fixture":"full",effects:freeze([...expectedEffects]),hooks:freeze([...expectedHooks]),routes:freeze((rackVariant?[...FULL_NATIVE_INPUT_ORDER.slice(0,FULL_NATIVE_INPUT_ORDER.indexOf("cat")),"server-rack",...FULL_NATIVE_INPUT_ORDER.slice(FULL_NATIVE_INPUT_ORDER.indexOf("cat"))]:FULL_NATIVE_INPUT_ORDER).filter(x=>expectedRoutes.includes(x))),capabilities:freeze([...caps]),maxCommands,assetKeys:freeze([...assetKeys]),fullWorld:!fixture});
+ const routeOrder=rackVariant?[...FULL_NATIVE_INPUT_ORDER.slice(0,FULL_NATIVE_INPUT_ORDER.indexOf("cat")),"server-rack",...FULL_NATIVE_INPUT_ORDER.slice(FULL_NATIVE_INPUT_ORDER.indexOf("cat"))]:[...FULL_NATIVE_INPUT_ORDER];if(dishVariant)routeOrder.splice(routeOrder.indexOf("kitchen")+1,0,"satellite-dish");
+ return freeze({mode:fixture?"fixture":"full",effects:freeze([...expectedEffects]),hooks:freeze([...expectedHooks]),routes:freeze(routeOrder.filter(x=>expectedRoutes.includes(x))),capabilities:freeze([...caps]),maxCommands,assetKeys:freeze([...assetKeys]),fullWorld:!fixture});
 }
 function registrations(table){
  // Native compiler receives immutable per-frame snapshots, not room objects.
@@ -450,7 +452,7 @@ export function createNativeWorldRuntime(options){
   if(privatePuppyRuntime&&["ready","first-frame"].includes(status)&&backend?.isContextLost?.()===true){contextLost(backendGeneration);return;}
   eventProbe?.cancelAll("error");if(viewAuthority&&ui&&(explicitBarrier||viewBlocked||viewInputLocked||status==="first-frame"||status==="recovering"||status==="context-lost")){holdViewRenderer(error);return;}failure=String(error?.message??error);status="failed";clearRuntime();readyReject(error);onError(error);
  }
- function assetRequest(){return fixture?{fixture:{id:fixture.id,inputKeys:fixture.inputKeys,effects:assembly.effects,hooks:assembly.hooks,...((assembly.capabilities.includes("native-original-printer-raster")||assembly.capabilities.includes("native-original-cat-dream-raster")||assembly.capabilities.includes("native-original-server-rack"))?{slotKeys:fixture.slotKeys,excludedSlotKeys:fixture.excludedSlotKeys,routes:fixture.routes}:{})},effects,hooks,capabilities:assembly.capabilities}:{effects,hooks,capabilities:assembly.capabilities};}
+ function assetRequest(){return fixture?{fixture:{id:fixture.id,inputKeys:fixture.inputKeys,effects:assembly.effects,hooks:assembly.hooks,...((assembly.capabilities.includes("native-original-printer-raster")||assembly.capabilities.includes("native-original-cat-dream-raster")||assembly.capabilities.includes("native-original-server-rack")||assembly.capabilities.includes(DISH_CAP))?{slotKeys:fixture.slotKeys,excludedSlotKeys:fixture.excludedSlotKeys,routes:fixture.routes}:{})},effects,hooks,capabilities:assembly.capabilities}:{effects,hooks,capabilities:assembly.capabilities};}
  function openBackend(){
   const media=persistentScreenRaster?roomInstances["lounge-media"]:null;
   if(persistentScreenRaster)require(media?.screenSource&&typeof media.refresh==="function"&&typeof media.park==="function","Missing original screen source binding");
@@ -508,10 +510,10 @@ export function createNativeWorldRuntime(options){
    assets=await registry.load(assetRequest());require(epoch===bootEpoch,"Visibility invalidated native boot");gate();
    require(assets.plan.fullWorld===assembly.fullWorld,"Wrong native asset scope");map=assets.json("worldMap");if(privatePortalOpening)portalOpeningSource=createPrivatePortalOpeningSource(map);
    const fullPlan=createNativeScenePlan(map),reqs=nativeSceneRequirements(fullPlan);
-   require(sameSet(reqs.effects,assembly.capabilities.includes("native-original-server-rack")&&map.serverRackMotion?.hitSha256==="0ccc8b6fba771a7adb901e7aa16b816aaf575a51580c03861337674a8541f140"?[...FULL_NATIVE_EFFECTS,"server-rack"]:FULL_NATIVE_EFFECTS)&&sameSet(reqs.hooks,FULL_NATIVE_HOOKS)&&sameSet(reqs.plates,FULL_NATIVE_PLATES),"Frozen world scene inventory mismatch");
+   require(sameSet(reqs.effects,[...FULL_NATIVE_EFFECTS,...(assembly.capabilities.includes("native-original-server-rack")&&map.serverRackMotion?.hitSha256==="0ccc8b6fba771a7adb901e7aa16b816aaf575a51580c03861337674a8541f140"?["server-rack"]:[]),...(assembly.capabilities.includes(DISH_CAP)&&isOriginalDishMap(map)?["satellite-dish"]:[])])&&sameSet(reqs.hooks,FULL_NATIVE_HOOKS)&&sameSet(reqs.plates,FULL_NATIVE_PLATES),"Frozen world scene inventory mismatch");
    const plan=fixture?fixturePlan(fullPlan,fixture):fullPlan;
    const compiler=fixture?fixture.compile:compileNativeScene;
-   if(assets.privatePackedSkyRuntime===true)require(explicitBarrier&&fixture&&plan.length===53+Number(privatePuppyRuntime)+Number(assembly.capabilities.includes("native-original-printer-raster")&&privatePuppyRuntime&&plan.some(s=>s.key==="effect:printer"))+Number(assembly.capabilities.includes("native-original-cat-dream-raster")&&privatePuppyRuntime&&plan.some(s=>s.key==="effect:cat-dreams"))+Number(assembly.capabilities.includes("native-original-server-rack")&&privatePuppyRuntime&&plan.some(s=>s.key==="effect:server-rack"))&&!!assets.privatePuppyRuntime===privatePuppyRuntime,"Private packed sky exact responsive compiler");
+   if(assets.privatePackedSkyRuntime===true)require(explicitBarrier&&fixture&&plan.length===53+Number(privatePuppyRuntime)+Number(assembly.capabilities.includes("native-original-printer-raster")&&privatePuppyRuntime&&plan.some(s=>s.key==="effect:printer"))+Number(assembly.capabilities.includes("native-original-cat-dream-raster")&&privatePuppyRuntime&&plan.some(s=>s.key==="effect:cat-dreams"))+Number(assembly.capabilities.includes("native-original-server-rack")&&privatePuppyRuntime&&plan.some(s=>s.key==="effect:server-rack"))+Number(assembly.capabilities.includes(DISH_CAP)&&privatePuppyRuntime&&plan.some(s=>s.key==="effect:satellite-dish"))&&!!assets.privatePuppyRuntime===privatePuppyRuntime,"Private packed sky exact responsive compiler");
    compiled=compiler(map,{textureSizes:assets.textureSizes,effects,hooks,capabilities:assembly.capabilities,maxCommands:assembly.maxCommands,scopePlan:plan,...(assets.privatePackedSkyRuntime===true?{packedSkyRootWitness:true}:{})});
    require(compiled&&typeof compiled.compose==="function"&&Array.isArray(compiled.plan)&&compiled.plan.length===plan.length&&compiled.plan.every((s,i)=>s.key===plan[i].key),"Compiled native painter order/scope mismatch");
    for(const s of plan){
