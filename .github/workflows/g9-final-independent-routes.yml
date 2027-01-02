@@ -1,0 +1,75 @@
+name: G9 final independent routes and exact optional diagnostics
+on:
+  push:
+    branches: [performance/g9-final-independent-routes-jan2]
+    paths: [.github/workflows/g9-final-independent-routes.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {path: patch, ref: 7906be3f5bf07f394fe7525b568d51b862a7c9a5, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C patch rev-parse HEAD)" = 7906be3f5bf07f394fe7525b568d51b862a7c9a5
+          test "$(git -C patch rev-parse HEAD^{tree})" = f4028b878d53c599bdfb0d4b95688f9b26604ef8
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18455316770/zip" -o normal.zip
+          python - <<'PY'
+          import hashlib,pathlib,shutil,zipfile,json
+          P=pathlib.Path;sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          assert sha(P("normal.zip"))=="c2be79b7ffed2449615735484b54947355730499c25005f1b95bc3389d322474"
+          with zipfile.ZipFile("normal.zip") as z:
+              paths=z.namelist();assert len(paths)==len(set(paths)) and all(not P(n).is_absolute() and ".." not in P(n).parts and "\\" not in n for n in paths)
+              assert all((x.external_attr>>16)&0o170000!=0o120000 for x in z.infolist());z.extractall("_normal")
+          src=P("_normal/stage");assert sha(P("_normal/stage.sha256"))=="038bae812afb3f68370698ac8693eaa489c6efb3a08f098fedb3fdb1d933ff53"
+          expected={r.split("  ",1)[1]:r.split("  ",1)[0] for r in P("_normal/stage.sha256").read_text().splitlines()}
+          assert len(expected)==130 and expected=={"stage/"+x.relative_to(src).as_posix():sha(x) for x in src.rglob("*") if x.is_file()}
+          d=P("_ab/patch");shutil.copytree(src,d)
+          e=P("patch/labs/world/native-packed-sky-regression-normal-entry.js").read_text();guard=e[e.index("function identity(){"):e.index("function terminal(e)")]
+          assert "failIfMajorPerformanceCaveat:true" in guard and "software or virtual renderer" in guard and "softwareCorrectness" not in guard
+          h=P("patch/labs/world/native-packed-sky-regression-normal.html").read_text()
+          (d/"test/g7-coalesce.html").write_text(h.replace("native-packed-sky-regression-normal-entry.js","g7-coalesce.js"))
+          assert expected=={"stage/"+x.relative_to(d).as_posix():sha(x) for x in d.rglob("*") if x.is_file() and x.name!="g7-coalesce.html"}
+          print("Exact 129 immutable assets plus exact normal hardware bundle preserved")
+          PY
+          (cd patch && npm ci --ignore-scripts && python ../harness/tools/stage-g9-independent-proof.py && node_modules/.bin/esbuild labs/world/.g7-coalesce-actual.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__='"7906be3f5bf07f394fe7525b568d51b862a7c9a5"' --define:__G6_BUILD_TREE__='"f4028b878d53c599bdfb0d4b95688f9b26604ef8"' --outfile=../_ab/patch/test/g7-coalesce.js)
+      - uses: actions/upload-artifact@v4
+        with: {name: exact-g9-routes, path: _ab/, if-no-files-found: error}
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+        lane: [daily, portal, profile]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/download-artifact@v4
+        with: {name: exact-g9-routes, path: _ab/}
+      - shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g9-independent-${{ matrix.lane }}.py _ab _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "g9-route-${{ runner.os }}-${{ matrix.lane }}", path: _evidence/, if-no-files-found: warn}
