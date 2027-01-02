@@ -69,7 +69,7 @@ const maskF=header+`
 uniform sampler2D uMask,uColor;out vec4 outColor;
 void main(){ivec2 q=ivec2(gl_FragCoord.xy);outColor=texelFetch(uColor,q,0)*texelFetch(uMask,q,0).a;}`;
 export function createGpuResidentPortalPrototype(gl){
- const programs=[],textures=[],fbos=[];let closed=false,vao;
+ const programs=[],textures=[],fbos=[];let closed=false,vao,accumulation=null,result=null,allocations=0,parks=0;
  const make=(v,f)=>{const p=createSceneProgram(gl,v,f);if(!p)throw Error("Portal program allocation");programs.push(p);return p;};
  function dispose(){if(closed)return;closed=true;for(const f of fbos)gl.deleteFramebuffer(f);for(const t of textures)gl.deleteTexture(t);if(vao)gl.deleteVertexArray(vao);for(const p of programs)gl.deleteProgram(p);}
  try{
@@ -82,10 +82,32 @@ export function createGpuResidentPortalPrototype(gl){
  const keys=[gl.UNPACK_FLIP_Y_WEBGL,gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,gl.UNPACK_ROW_LENGTH,gl.UNPACK_SKIP_PIXELS,gl.UNPACK_SKIP_ROWS],saved=keys.map(k=>gl.getParameter(k));
  try{gl.pixelStorei(keys[0],true);gl.pixelStorei(keys[1],false);for(const k of keys.slice(2))gl.pixelStorei(k,0);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,canvas);}finally{keys.forEach((k,i)=>gl.pixelStorei(k,saved[i]));}canvas.width=canvas.height=1;
  function target(filter){const t=alloc(filter);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,W,H,0,gl.RGBA,gl.UNSIGNED_BYTE,null);const f=gl.createFramebuffer();if(!f)throw Error("Portal framebuffer");fbos.push(f);gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error("Portal target incomplete");return {t,f};}
- const accumulation=target(gl.NEAREST),result=target(gl.LINEAR);if(gl.getError()!==gl.NO_ERROR)throw Error("Portal allocation guard");
+ // Keep the exact immutable opening mask, compiled programs and VAO resident
+ // across an ordinary hidden-tab park. Only the two transient raster targets
+ // are released, and both are recreated on the next visible source draw.
+ function ensureTargets(){
+  if(closed)throw Error("Portal disposed");
+  if(accumulation&&result)return;
+  if(accumulation||result)throw Error("Portal partial transient target");
+  try{accumulation=target(gl.NEAREST);result=target(gl.LINEAR);if(gl.getError()!==gl.NO_ERROR||gl.isContextLost())throw Error("Portal allocation guard");allocations++;}
+  catch(e){dispose();throw e;}
+ }
+ function releaseTarget(row){
+  if(!row)return;
+  const fi=fbos.indexOf(row.f),ti=textures.indexOf(row.t);
+  if(fi<0||ti<0)throw Error("Portal foreign transient target");
+  gl.deleteFramebuffer(row.f);gl.deleteTexture(row.t);fbos.splice(fi,1);textures.splice(ti,1);
+ }
+ function parkTargets(){
+  if(closed||!accumulation&&!result)return;
+  if(!accumulation||!result)throw Error("Portal partial transient park");
+  releaseTarget(accumulation);releaseTarget(result);accumulation=result=null;parks++;
+ }
+ ensureTargets();
  const starsData=new Float32Array(74*4);let frames=0;
  function draw(t,pull=0){
   if(closed||!Number.isFinite(t)||t<0||!Number.isFinite(pull)||pull<0||pull>1)throw Error("Portal source clock");
+  ensureTargets();
   for(let i=0;i<74;i++){const b=i*2.4+t*.09,r=3+(i*17.31+t*.9)%49;starsData.set([r*Math.cos(b),r*Math.sin(b),i%9?.29:.62,.42+.33*Math.sin(t*1.15+i)],i*4);}
   gl.bindFramebuffer(gl.FRAMEBUFFER,accumulation.f);gl.viewport(0,0,W,H);gl.disable(gl.BLEND);gl.disable(gl.SCISSOR_TEST);gl.disable(gl.STENCIL_TEST);gl.bindVertexArray(vao);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,mask);
   gl.useProgram(base);gl.uniform1i(ub.mask,0);gl.uniform1f(ub.pull,pull);gl.drawArrays(gl.TRIANGLES,0,3);
@@ -96,6 +118,6 @@ export function createGpuResidentPortalPrototype(gl){
   gl.disable(gl.BLEND);gl.bindFramebuffer(gl.FRAMEBUFFER,result.f);gl.useProgram(finish);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,accumulation.t);gl.uniform1i(uf.color,1);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,mask);gl.uniform1i(uf.mask,0);gl.drawArrays(gl.TRIANGLES,0,3);frames++;
   if(gl.getError()!==gl.NO_ERROR||gl.isContextLost())throw Error("GPU portal geometry render");
  }
- return {draw,dispose,texture:result.t,framebuffer:result.f,snapshot:()=>({frames,maskUploads:1,perFramePixelUploads:0,uniformBytesPerFrame:starsData.byteLength,allocatedPixels:W*H*3,gpuPasses:5,geometryInstances:83,prototypeOnly:true})};
+ return {draw,parkTargets,dispose,get texture(){return closed?null:result?.t??null;},get framebuffer(){return closed?null:result?.f??null;},snapshot:()=>({frames,maskUploads:1,perFramePixelUploads:0,uniformBytesPerFrame:starsData.byteLength,allocatedPixels:closed?0:W*H*(1+Number(!!accumulation)+Number(!!result)),immutableMaskPixels:closed?0:W*H,transientTargetPixels:closed?0:W*H*(Number(!!accumulation)+Number(!!result)),programs:closed?0:programs.length,targetAllocations:allocations,targetParks:parks,gpuPasses:5,geometryInstances:83,prototypeOnly:true})};
  }catch(e){dispose();throw e;}
 }
