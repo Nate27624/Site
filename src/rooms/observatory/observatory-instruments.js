@@ -1,3 +1,4 @@
+import {paintStarBeam} from "./star-beam-motion.js";
 import {retainedRasterPart} from '../../engine/render/retained-raster-art.js';
 import {retainedHaloPart} from '../../engine/render/radial-light.js';
 import {paintOrrery,orreryPose,createOrreryMotion} from './orrery-motion.js';
@@ -83,27 +84,6 @@ function orrerySweep(t){
 sprite('orrery','Celestial orrery',[domeAxis-113,0,226,229],(t,a)=>{
  paintOrrery(g,accents,orreryPose(t,orrerySweep(t)),gold);
 },null,{retainedMotion:createOrreryMotion(getAccents,orrerySweep,gold)});
-sprite('star-beam','Observatory • starlight column',[domeAxis-42,192,84,137],(t,a)=>{
- const flare=Math.exp(-a*2);
- g.translate(42,110);
- // A warm contact at the brass tip ionizes into the blue column. Both
- // the outer sheath and narrow core soften into the coupler at the top.
- const emission=new Path2D('M0 -102C4 -96 3 -89 5 -83L11 0H-11L-5 -83C-3 -89 -4 -96 0 -102Z');
- const glow=ramp(-11,0,11,0,'#1264ff00','#218fff58','#7ce9ffc0','#218fff58','#1264ff00');
- g.save();g.clip(emission);g.fillStyle=glow;g.fillRect(-11,-103,22,103);g.restore();
- const conductor=ramp(0,-102,0,-77,'#ffc98100','#ffdb98','#8eefff','#f4ffff');
- const connection=new Path2D('M0 -101V0');
- g.strokeStyle=conductor;g.lineWidth=1.55+flare*.9;g.stroke(connection);
- halo(0,-97,8,'#ffb64a',.26);
- halo(0,-93,9,'#59ceff',.19);
- for(let i=0;i<26;i++){
-  const f=(i*.618+t*.15+flare*.1)%1;
-  g.globalAlpha=sin(PI*f)*.85;
-  const x=sin(i*44+t*.48)*(3+(1-f)*16);
-  star(x,-94*f,.6+(i%5)*.22,'#aafaff');
- }
- g.globalAlpha=1;halo(0,0,27,'#1eeaff',.56+.32*flare);
- oval(0,0,8,2.6,'#e2ffff');
-});
+sprite('star-beam','Observatory • starlight column',[domeAxis-42,192,84,137],(t,a)=>paintStarBeam(g,t,a));
  return {activateOrrery:now=>orreryTurns.push(now)};
 }
