@@ -1,0 +1,75 @@
+name: G8 full73 exact opt-in startup attribution and compact report
+on:
+  push:
+    branches: [performance/g8-full73-startup-attribution-proof-jan2]
+    paths: [.github/workflows/g8-full73-startup-attribution.yml, tools/stage-g8-full73-startup-attribution.py, tools/qualify-g8-full73-startup-attribution.py, tools/test-g8-startup-attribution.mjs]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 859cb3c406f944e615f7344b0faf136bb1117d39
+          path: product
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact full73 art and local-only hardware witness
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18447892298/zip" -o selected.zip
+          (cd product && npm ci --ignore-scripts)
+          node harness/tools/test-g8-startup-attribution.mjs product
+          python -u harness/tools/stage-g8-full73-startup-attribution.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exact-startup-full73
+          path: _stage/
+          if-no-files-found: error
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: exact-startup-full73
+          path: _stage/
+      - name: Real normal/profile world and trusted native copies
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g8-full73-startup-attribution.py _stage _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: actual-full73-compact-${{ runner.os }}
+          path: _evidence/
+          if-no-files-found: warn
