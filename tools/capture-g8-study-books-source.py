@@ -53,9 +53,14 @@ with sync_playwright() as pw:
   image.save(out/f"{label}.png");return image
  before=capture("native-table-before")
  shelf=p.locator("#layered-study-books")
- shelf.evaluate("e=>e.style.setProperty('opacity','0','important')")
+ hide=p.add_style_tag(content="#layered-study-books{opacity:0!important}")
  after=capture("native-table-clean")
  diff=ImageChops.difference(before,after);box=extent(diff)
+ local=[1379,453,1557,557]
+ print("full difference",box,"local difference",extent(diff.crop(tuple(local))),flush=True)
+ before1=Image.open(out/"native-table-before-table-1.png").convert("RGBA")
+ after1=Image.open(out/"native-table-clean-table-1.png").convert("RGBA")
+ print("table1 difference",extent(ImageChops.difference(before1,after1)),flush=True)
  assert box and box[0]>=1379 and box[1]>=453 and box[2]<=1557 and box[3]<=557,box
  l,t,r,d=box;reg=[l-159,t-219,r-159,d-219];canonical=Image.open(rack).convert("RGBA")
  native=before.crop(tuple(box));clean=after.crop(tuple(box));old=canonical.crop(tuple(reg));patch=old.copy()
@@ -82,7 +87,7 @@ with sync_playwright() as pw:
  (out/"report.json").write_text(json.dumps(report,indent=2));print("REPORT",json.dumps(report),flush=True)
  # Actual trusted click and source paint update. Capture only original source
  # motion, not generated approximations. Restore DOM paint and real clock.
- shelf.evaluate("e=>e.style.removeProperty('opacity')")
+ hide.evaluate("e=>e.remove()")
  p.evaluate("window.stopFrames=false")
  # Original dispatcher may not have requeued after freeze. Use a fresh page
  # for trusted gesture and actual source poses, same original route.
