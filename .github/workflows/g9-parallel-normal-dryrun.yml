@@ -1,0 +1,43 @@
+name: G9 greenhouse+binary+parallel decode selected normal hardware-only dry-run, G8 preserved
+on:
+  push:
+    branches: [performance/g9-full77-greenhouse-binary-parallel-normal-dryrun-jan2]
+    paths: [.github/workflows/g9-parallel-normal-dryrun.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: harness, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 27640ac3cdb54f716be814176faacb468944d128, path: product, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 1151d4a7d9b253065e0f944847a17790aa0b57ba, path: frozen, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Exact selected source package, prior published G8 preserved
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C frozen rev-parse HEAD^{tree})" = 4ef48efe55c8e4b9bb9df0ef7947406cf5d5f6f2
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18450472024/zip" -o g8.zip
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18451362962/zip" -o binary.zip
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18451367035/zip" -o glass.zip
+          (cd product && npm ci --ignore-scripts && node tests/native-mounted-responsive-runtime-source.mjs && node tests/native-world-runtime.mjs)
+          python -u harness/tools/stage-g9-parallel-normal.py
+          python -m pip install -r product/requirements-dev.txt
+          python -m playwright install chromium
+          python -u harness/tools/qualify-g9-normal-refusal.py _dryrun_public _refusal
+      - uses: actions/upload-artifact@v4
+        with: {name: private-g9-parallel-normal-stage, path: _normal/, if-no-files-found: error}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: private-g9-refusal-evidence, path: _refusal/, if-no-files-found: warn}
