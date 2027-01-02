@@ -1,0 +1,76 @@
+name: G8 full73 actual original TV and Wii keyboard focus
+on:
+  push:
+    branches: [performance/g8-full73-keyboard-media-focus-jan2]
+    paths: ['.github/workflows/g8-full73-keyboard-media.yml', 'tools/qualify-g8-full73-keyboard-media.py', 'tools/stage-g8-full73-keyboard-media.py']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 18c6c865af55e3bb3a204bd6d4f7c508756cb294
+          path: candidate
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact candidate source and unchanged full73 stage plus observer-only accepted draw
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C candidate rev-parse HEAD)" = 18c6c865af55e3bb3a204bd6d4f7c508756cb294
+          test "$(git -C candidate rev-parse HEAD^{tree})" = b4eeaddc95b4e9c437f619d1b895876b4e77f7f9
+          git -C candidate diff --name-only cb4e56c7bf644fc6bd96b082558b78c66900e2fb HEAD
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18447892298/zip" -o exact.zip
+          python -c "import hashlib,pathlib,zipfile; p=pathlib.Path('exact.zip'); assert hashlib.sha256(p.read_bytes()).hexdigest()=='b7b6de5fd959ff024312877b8e6ee09d73cf2e4142a4be11a9c61d1963e32ef8'; zipfile.ZipFile(p).extractall('_ab')"
+          (cd candidate && npm ci --ignore-scripts)
+          (cd candidate && git diff --name-only cb4e56c7bf644fc6bd96b082558b78c66900e2fb HEAD | while read -r f; do node --check "$f"; done)
+          python harness/tools/stage-g8-full73-keyboard-media.py candidate
+          (cd candidate && node_modules/.bin/esbuild labs/world/.g8-enhanced67-warm-entry.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__='"18c6c865af55e3bb3a204bd6d4f7c508756cb294"' --define:__G6_BUILD_TREE__='"b4eeaddc95b4e9c437f619d1b895876b4e77f7f9"' --outfile=../_ab/patch/test/g7-coalesce.js)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: g8-full73-keyboard-media-stage
+          path: _ab/
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: g8-full73-keyboard-media-stage
+          path: _ab/
+      - name: Actual browser
+        shell: bash
+        run: |
+          python -m pip install -r requirements-dev.txt
+          if [[ "${{ runner.os }}" == Linux ]]; then python -m playwright install --with-deps chromium; else python -m playwright install chromium; fi
+      - name: Actual Tab Enter normal reduced resize context and pointer parity
+        run: python -u tools/qualify-g8-full73-keyboard-media.py _ab _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-full73-keyboard-media-evidence-${{ matrix.os }}
+          path: _evidence/
