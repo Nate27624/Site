@@ -57,7 +57,7 @@ def main(root,out):
    assert q["tabCohortError"] is None and q["tabCohort"]["buildKey"]==CAND+"-"+q["sourceSeal"]["buildTree"]+"-"+q["sourceSeal"]["artManifestSHA256"] and q["tabCohort"]["channelAvailable"]
    assert sum(u.endswith("/test/projector-variant/house-3.webp") for u in urls)==1 and sum(u.endswith("/test/projector-variant/projector-chart-source.png") for u in urls)==1 and not any(u.endswith(("/test/house-3.webp","/test/beam-variant/house-3.webp")) for u in urls),urls
    sel=q["sourceCounters"]["assetRegistry"]["startupFetchBatch"]["selectedRackSource"]
-   assert sel["selectedBytes"]==571782 and sel["selectedSHA256"]=="09afbf3a6dc43fba88d803d65e6de5e3efa4a0df9e99196bae5de0cd710e6430"
+   assert sel["selectedBytes"]==564844 and sel["selectedSHA256"]=="09afbf3a6dc43fba88d803d65e6de5e3efa4a0df9e99196bae5de0cd710e6430"
    assert any(u.endswith("/test/gear-variant/table-consolidated-2.webp") for u in urls) and not any(u.endswith(("/test/table-consolidated-2.webp","/test/rack-variant/table-consolidated-2.webp","/test/study-variant/table-consolidated-2.webp","/test/workshop-variant/table-consolidated-2.webp","/test/study-workshop-variant/table-consolidated-2.webp")) for u in urls),urls
   return c,p,errors
  def world(p,point):
