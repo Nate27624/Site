@@ -1,3 +1,4 @@
+import {isIvyMap} from "./native-workshop-ivy.js";
 import {isCabinetDrawerMap} from "./native-cabinet-drawers.js";
 import {reverseRuntimeGearMap} from "./native-original-lab-gear.js";
 // Private atlas-generation transaction owner. Its public surface exposes only
@@ -22,11 +23,12 @@ function exactMeasurement(m){
 // The backend supplies the exact preflight-verified dense atlas, original
 // frozen map and synchronous borrowed boot plan. Internal callbacks are
 // owner-scoped; write cannot be called from the returned publicPort.
-export function createPrivateResponsiveAtlasOwner({map,atlas,initialMeasurement,initialPlan,manifestBytes,fetchBytes,hidden,write,guard,maxCommands,privateRackVariant=false,privateStudyBooksVariant=false,privateWorkshopVariant=false,privateStarBeam=false,privateTableLightVariant=false,privateStudyVaultVariant=false,privateStarProjector=false,privateCabinetDrawers=false,privateGearVariant=false,privateStarDial=false}){
+export function createPrivateResponsiveAtlasOwner({map,atlas,initialMeasurement,initialPlan,manifestBytes,fetchBytes,hidden,write,guard,maxCommands,privateRackVariant=false,privateStudyBooksVariant=false,privateWorkshopVariant=false,privateStarBeam=false,privateTableLightVariant=false,privateStudyVaultVariant=false,privateStarProjector=false,privateCabinetDrawers=false,privateIvy=false,privateGearVariant=false,privateStarDial=false}){
  need(Object.isFrozen(map)&&atlas.locations.size===55&&atlas.pages.length===2&&atlas.pixels===17777160&&atlas.sourcePixels===16697299&&typeof fetchBytes==="function"&&typeof hidden==="function"&&typeof write==="function"&&typeof guard==="function","exact combined53 source/atlas");
  need(manifestBytes instanceof Uint8Array&&manifestBytes.length>0,"pinned manifest bytes missing");
  const dialPredecessor=privateStarDial?reverseStarDialMap(map):map;need(!privateStarDial||privateStudyVaultVariant,"exact original dial predecessor");
  need(!privateStarProjector||privateStarBeam&&privateStudyVaultVariant&&map.starProjectorMotion?.cleanPlateSha256==="ca844363f5dfe1be20cffaa954d8cc2b76eec086cd3857675b16f020048c6873","exact final overlapping projector composition");
+ need(!privateIvy||privateCabinetDrawers&&privateGearVariant&&isIvyMap(map),"exact original ivy source");
  need(!privateCabinetDrawers||privateStarProjector&&privateStudyVaultVariant&&privateStarBeam&&privateTableLightVariant&&isCabinetDrawerMap(map),"exact original cabinet source");
  need(!privateStarBeam||privateRackVariant&&map.starBeamMotion?.cleanPlateSha256==="e1afd64cb00001709b7a9ff307a1b4fb0b26aa63bc3197a7d6896dfc9fad4aed","exact beam source");
  need(!privateRackVariant||map.serverRackMotion?.hitSha256==="0ccc8b6fba771a7adb901e7aa16b816aaf575a51580c03861337674a8541f140","exact verified rack variant");
