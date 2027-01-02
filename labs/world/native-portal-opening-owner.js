@@ -2,6 +2,7 @@
 // This is NOT a new visible canvas/RAF, not the threshold or full passage.
 // Original native kitchen source 465a3e04: kitchen-legacy-motion blob 9a31...
 import {paintRadialHalo as glow} from "../../src/engine/render/radial-light.js";
+import {createGpuResidentPortalPrototype} from "./gpu-portal-resident-prototype.js";
 import {createSceneProgram} from "../../src/engine/render/scene-v2/gpu-backend.js";
 const TAU=2*Math.PI,{sin,cos}=Math,freeze=Object.freeze;
 const need=(v,m)=>{if(!v)throw Error("Portal opening HOLD: "+m);};
@@ -80,18 +81,23 @@ const FRAG=`#version 300 es
 precision highp float;uniform sampler2D uTexture;in vec2 uv;out vec4 color;
 void main(){color=texture(uTexture,uv);}
 `;
-export function createPrivatePortalOpeningGpu(gl,port,{hidden=()=>false,makeCanvas=(w,h)=>{const c=document.createElement("canvas");c.width=w;c.height=h;return c;}}={}){
+export function createPrivatePortalOpeningGpu(gl,port,{hidden=()=>false,resident=false,makeCanvas=(w,h)=>{const c=document.createElement("canvas");c.width=w;c.height=h;return c;}}={}){
  need(isPortalOpeningPort(port)&&typeof hidden==="function","Exact original source port required");
- let program=null,vao=null,tex=null,scratch=null,g=null,path=null,closed=false,painted=-1,prepared=null,paints=0,uploads=0,samples=0;
- function park(){prepared=null;painted=-1;if(tex)gl.deleteTexture(tex);tex=null;if(scratch){scratch.width=scratch.height=1;}scratch=g=path=null;}
+ let residentOwner=null,residentDraws=0,residentMaskUploads=0,program=null,vao=null,tex=null,scratch=null,g=null,path=null,closed=false,painted=-1,prepared=null,paints=0,uploads=0,samples=0;
+ function park(){prepared=null;painted=-1;if(residentOwner){residentOwner.dispose();residentOwner=null;}else if(tex)gl.deleteTexture(tex);tex=null;if(scratch){scratch.width=scratch.height=1;}scratch=g=path=null;}
  function dispose(){if(closed)return;closed=true;park();if(vao)gl.deleteVertexArray(vao);if(program)gl.deleteProgram(program);program=vao=null;}
  try{
-  program=createSceneProgram(gl,VERT,FRAG);vao=gl.createVertexArray();need(program&&vao,"Source projection GPU program");
+  program=createSceneProgram(gl,VERT,resident?FRAG.replace("texture(uTexture,uv)","texture(uTexture,vec2(uv.x,1.-uv.y))"):FRAG);vao=gl.createVertexArray();need(program&&vao,"Source projection GPU program");
   const rectLoc=gl.getUniformLocation(program,"uRect"),sizeLoc=gl.getUniformLocation(program,"uSize"),texLoc=gl.getUniformLocation(program,"uTexture");
   need(rectLoc&&sizeLoc&&texLoc,"Source projection GPU ABI");
   function prepare(frame){
    need(!closed&&!hidden()&&port.owns(frame)&&frame.pose,"Current original source receipt");
    const p=frame.pose;need(Number.isSafeInteger(p.paintSerial)&&p.paintSerial>0&&p.t>=0&&p.pull>=0&&p.pull<=1&&p.paintSerial>=painted,"Current source paint serial");
+   if(resident){
+    if(!residentOwner){residentOwner=createGpuResidentPortalPrototype(gl);tex=residentOwner.texture;residentMaskUploads++;}
+    if(p.paintSerial!==painted){residentOwner.draw(p.t,p.pull);painted=p.paintSerial;residentDraws++;}
+    prepared=frame;return true;
+   }
    if(!tex){
     tex=gl.createTexture();need(tex,"Portal crop texture allocation");gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);
     for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR);
@@ -118,6 +124,6 @@ export function createPrivatePortalOpeningGpu(gl,port,{hidden=()=>false,makeCanv
    gl.useProgram(program);gl.bindVertexArray(vao);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniform1i(texLoc,0);gl.uniform2f(sizeLoc,w,h);gl.uniform4f(rectLoc,x*sx+ox,y*sy+oy,rw*sx,rh*sy);gl.drawArrays(gl.TRIANGLES,0,6);samples++;
    need(gl.getError()===gl.NO_ERROR&&!gl.isContextLost(),"Portal ordered GPU sample");
   }
-  return freeze({prepare,sample,park,dispose,snapshot:()=>freeze({paints,uploads,samples,uploadedBytes:uploads*111*239*4,allocatedBytes:tex?111*239*4:0,scratchPixels:scratch?185*300:0,painted,preparedRevision:prepared?.revision??null,closed,passageQualified:false,thresholdQualified:false,flightQualified:false})});
+  return freeze({prepare,sample,park,dispose,snapshot:()=>freeze({paints,uploads,samples,uploadedBytes:uploads*111*239*4,allocatedBytes:tex?111*239*4*(resident?2:1):0,resident,residentDraws,residentMaskUploads,residentUniformBytes:residentDraws*74*16,scratchPixels:scratch?185*300:0,painted,preparedRevision:prepared?.revision??null,closed,passageQualified:false,thresholdQualified:false,flightQualified:false})});
  }catch(e){dispose();throw e;}
 }
