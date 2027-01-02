@@ -66,10 +66,10 @@ jobs:
         run: python -u tools/qualify-g9-full77-keyboard-seats-mailbox.py _ab _mail
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: g9-seat-composed-evidence-${{ matrix.os }}, path: _evidence/}
+        with: {name: "g9-seat-composed-evidence-${{ matrix.os }}", path: _evidence/}
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: g9-seat-composed-media-${{ matrix.os }}, path: _media/}
+        with: {name: "g9-seat-composed-media-${{ matrix.os }}", path: _media/}
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: g9-seat-composed-mailbox-${{ matrix.os }}, path: _mail/}
+        with: {name: "g9-seat-composed-mailbox-${{ matrix.os }}", path: _mail/}
