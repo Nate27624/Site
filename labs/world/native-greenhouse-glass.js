@@ -28,7 +28,7 @@ export const GLASS_ID="garden-glass",GLASS_CAP="native-original-greenhouse-glass
 export const GLASS_COLOR=F({destination:"test/greenhouse-glass/foreground-color.png",bytes:161118,sha256:"6fcfacc03267a491744ae5872a03612fff8065365dbfffda5ef26d8033c9e092",dimensions:F([426,299])});
 export const GLASS_HIT=F({destination:"test/greenhouse-glass/glass-hit.bin",bytes:6885,sha256:"8538d54fb7fb22a56ef68250a33426acf346ed928b873d9101a7d909c2fcfd06"});
 const marker=F({native:"465a3e0416a4e32a55339a77a1b290f27d6ffcc1",captureArtifact:18449319658,captureSha256:"0673a06089aeb751c744ba3904643ec353afd12b2063441cb2c550cc25ee9484",parentPlateSha256:GEAR_PLATE_ROW.sha256,colorSha256:GLASS_COLOR.sha256,hitSha256:GLASS_HIT.sha256,z:580,order:101,box:GLASS_BOX});
-export function withGlassMap(map){need(map.sakuraMotion&&!map.greenhouseGlassMotion&&map.staticMerge.groups.find(r=>r.name==="table-consolidated-2")?.sha256===GEAR_PLATE_ROW.sha256,"exact selected original table predecessor");
+export function withGlassMap(map){need(map.sakuraMotion&&!map.greenhouseGlassMotion&&map.labGearMotion?.cleanPlateSha256===GEAR_PLATE_ROW.sha256&&map.staticMerge.groups.find(r=>r.name==="table-consolidated-2")?.nativeGear?.affectedPixels===6523,"exact selected original table predecessor");
  need(eq(map.captureMembers.find(r=>r.id==="layered-garden-glass"),{id:"layered-garden-glass",z:580,order:101,originalBand:"table",capture:"table-1"}),"exact original registration");
  return F({...map,greenhouseGlassMotion:marker});}
 export const isGlassMap=m=>eq(m?.greenhouseGlassMotion,marker);
