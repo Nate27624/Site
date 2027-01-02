@@ -1,0 +1,168 @@
+{
+  "schema": "original-west-east-isles-v1",
+  "sourceCommit": "465a3e0416a4e32a55339a77a1b290f27d6ffcc1",
+  "sourceBundle": "0401ca1f30390f5bb2726618bea477d0721f99324eb4b4c9ee97f50a15864c4d",
+  "captureRun": 53256528687,
+  "repeatedCaptureJob": 164925905263,
+  "sourceArtifact": 18448717361,
+  "parent": "175653637141293cbd594b7236ef267de7fea0119053b67f222f82c6eb08aaf1",
+  "parentBytes": 30088,
+  "clean": {
+    "supports": {
+      "west-isle": [
+        0,
+        0,
+        132,
+        239
+      ],
+      "east-isle": [
+        1879,
+        108,
+        1990,
+        276
+      ]
+    },
+    "changed": 47073,
+    "underOccupied": 0,
+    "outsideSupport": 0,
+    "sha256": "2a05a2a72aa77d6b481cc0a960e60dc524382334a359cc473cd5a6d4b4e305f5",
+    "decodedSha256": "51f5d224eafab93d477a5143f9f9a0c8f6426032902f7abc9d3a661f9f3d3bf0",
+    "bytes": 848
+  },
+  "sources": [
+    {
+      "name": "west-isle-body-source.png",
+      "bytes": 58914,
+      "sha256": "59cac7d0a474c4a2942eac4353c1f97ae2435b311e4893322cade605fbb4a87d"
+    },
+    {
+      "name": "west-isle-water-source.png",
+      "bytes": 18586,
+      "sha256": "198ea20210c497eca94ce2b65841a67e36ff229995b0ecdb2352822155260242"
+    },
+    {
+      "name": "east-isle-body-source.png",
+      "bytes": 32593,
+      "sha256": "d8594ba8b943a8d2a5f88eb9bbead47770ee15931076f81c5ae8f968b89ef7ed"
+    },
+    {
+      "name": "east-isle-water-source.png",
+      "bytes": 8271,
+      "sha256": "4f3cf08076578803013541f3f37c6c5f595ebc521f53924e381ad84f3fbc4b36"
+    },
+    {
+      "name": "west-isle-clean.png",
+      "bytes": 202,
+      "sha256": "7247633c8ea8e7c076ce59d02f8c10c685fcf3513d8163ebb8c266dfb5c593a5"
+    },
+    {
+      "name": "west-isle-under.png",
+      "bytes": 202,
+      "sha256": "7247633c8ea8e7c076ce59d02f8c10c685fcf3513d8163ebb8c266dfb5c593a5"
+    },
+    {
+      "name": "west-isle-parent.png",
+      "bytes": 24592,
+      "sha256": "9869a355654e79deb206b8bc1af0e56b3e7adb2fd4253848918ecaf990a9cf8c"
+    },
+    {
+      "name": "east-isle-clean.png",
+      "bytes": 152,
+      "sha256": "bab7d23a5e4898a09a81d9eef66f94bab5f7feb5c3429360bf5cbfba2cb6cdf1"
+    },
+    {
+      "name": "east-isle-under.png",
+      "bytes": 152,
+      "sha256": "bab7d23a5e4898a09a81d9eef66f94bab5f7feb5c3429360bf5cbfba2cb6cdf1"
+    },
+    {
+      "name": "east-isle-parent.png",
+      "bytes": 15245,
+      "sha256": "ef1c5e8b879c6a75197c99c88147872262347b217e53fd8112516246342b097e"
+    }
+  ],
+  "original": {
+    "west-isle": {
+      "id": "west-isle",
+      "box": [
+        0,
+        72,
+        95,
+        170
+      ],
+      "art": [
+        0,
+        80,
+        160,
+        286
+      ],
+      "phase": 0,
+      "body": [
+        12,
+        98,
+        144,
+        119
+      ],
+      "shape": "M15 147.5L19 143.5 29 144 31.5 139Q19 137 34.5 123.5Q42 122.5 45 134.5L53 135.5 48 129.5Q50.5 121.5 59.5 125Q55.5 111 73.5 102Q84.5 100.5 96 121L87.5 129 80 129.5 80.5 135.5 92 137.5 106.5 129.5 107.5 122.5Q93 120.5 111 109.5L119.5 117.5 113.5 122 113 131Q125.5 117 141 135.5L129.5 142.5 129.5 150.5 151.5 151 146 170 137.5 182 132 179 122 194.5 116 192.5 105 213.5 90.5 199.5 79.5 195 79 158.5 60.5 159.5 60 193.5 51 192.5 40.5 178.5 33 179.5 27.5 168.5 19.5 164.5Z",
+      "water": [
+        60,
+        157,
+        19,
+        197
+      ],
+      "bodyGrid": [
+        23,
+        35,
+        290,
+        240
+      ],
+      "flowGrid": [
+        33,
+        43,
+        17,
+        125
+      ]
+    },
+    "east-isle": {
+      "id": "east-isle",
+      "box": [
+        1263,
+        158,
+        79,
+        119
+      ],
+      "art": [
+        1550,
+        160,
+        120,
+        186
+      ],
+      "phase": 4,
+      "body": [
+        1558,
+        163,
+        104,
+        88
+      ],
+      "shape": "M1569 200L1587.5 195.5 1587.5 191Q1562.5 189.5 1589.5 174L1600.5 186 1593 191 1592 197 1606 193 1609 188.5 1602 186 1609 179.5 1616.5 186Q1618.5 167.5 1630.5 166.5Q1643 164.5 1654.5 187.5L1646 195 1659 200 1652 219.5 1645.5 227.5 1638.5 225.5 1625.5 242.5 1624 209.5 1613 209 1612.5 248.5 1604.5 237.5 1599 235.5 1593 237 1584.5 218 1578.5 220Z",
+      "water": [
+        1613,
+        209,
+        11,
+        125
+      ],
+      "bodyGrid": [
+        15,
+        5,
+        210,
+        178
+      ],
+      "flowGrid": [
+        39,
+        29,
+        13,
+        88
+      ]
+    }
+  }
+}
