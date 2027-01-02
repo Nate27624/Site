@@ -1,0 +1,43 @@
+name: Actual original workshop source GPU fidelity
+on:
+  push:
+    branches: [performance/g8-workshop-displays-scope-jan2]
+    paths: [.github/workflows/g8-workshop-source-gpu.yml,labs/world/native-workshop-display-scope-gpu.js,labs/world/g8-workshop-source-proof.js,tools/qualify-g8-workshop-source.py]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  actual:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Actual original local Canvas source vs GPU, zero transfers
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          mkdir -p _stage
+          printf '%s\n' '<!DOCTYPE html><meta charset="utf-8"><script type="module" src="proof.js"></script>' > _stage/index.html
+          npx --no-install esbuild labs/world/g8-workshop-source-proof.js --bundle --format=esm --platform=browser --target=es2022 --outfile=_stage/proof.js
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g8-workshop-source.py _stage _source-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-workshop-source-gpu-${{ runner.os }}
+          path: _source-evidence/
+          if-no-files-found: warn
