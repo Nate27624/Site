@@ -1,0 +1,111 @@
+name: G8 full65 combined original observatory beam qualification
+on:
+  push:
+    branches: [performance/g8-full65-star-beam-jan2]
+    paths: [.github/workflows/g8-full65-star-beam-qualification.yml, tools/stage-g8-full65-star-beam-proof.py, tools/qualify-g8-full65-star-beam.py, tools/g8-full65-star-beam-original-source-proof.js]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: cfcb112286ee8435ff3f0f6d91c8cd9a873601cb
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 8c16d6d4111ff72b04309fab9d8440c550e0b4e0
+          path: patch
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pin exact full64 and original beam product
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C base rev-parse HEAD)" = cfcb112286ee8435ff3f0f6d91c8cd9a873601cb
+          test "$(git -C patch rev-parse HEAD)" = 8c16d6d4111ff72b04309fab9d8440c550e0b4e0
+          diff -u <(printf '%s\n' labs/world/art/optional-star-beam/beam-clean-mask.png labs/world/art/optional-star-beam/beam-clean-patch.png labs/world/art/optional-star-beam/beam-native-clean.png labs/world/art/optional-star-beam/beam-native-original.png labs/world/art/optional-star-beam/beam-native-reference.png labs/world/art/optional-star-beam/manifest.json labs/world/gpu-packed-backend.js labs/world/gpu-scoped-command-pass.js labs/world/native-asset-contract.js labs/world/native-asset-registry.js labs/world/native-beam-raster-gpu.js labs/world/native-packed-sky-regression-normal-entry.js labs/world/native-private-responsive-atlas.js labs/world/native-scene-order.js labs/world/native-star-beam-room.js labs/world/native-static-projected-plates.js labs/world/native-world-contract.js labs/world/native-world-runtime.js labs/world/painter-slots.js src/rooms/observatory/observatory-instruments.js src/rooms/observatory/star-beam-motion.js) <(git -C patch diff --name-only cfcb112286ee8435ff3f0f6d91c8cd9a873601cb HEAD -- labs/world src/rooms | sort)
+          python -m pip install pillow==13.0.0
+          (cd base && npm ci --ignore-scripts)
+          (cd patch && npm ci --ignore-scripts && node tests/native-mounted-responsive-runtime-source.mjs)
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18442774782/zip" -o g7.zip
+          python - <<'PY'
+          import hashlib,pathlib,shutil,zipfile
+          P=pathlib.Path;sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          assert sha(P("g7.zip"))=="dc931211310d3762f9d27a4b0b6f14e4ffbeeac1ff774af69e155b3e6fa94a6a"
+          zipfile.ZipFile("g7.zip").extractall("_full64")
+          stage=P("_full64/patch")
+          assert sha(stage/"test/study-workshop-variant/table-consolidated-2.webp")=="2b8de19c588235db6b7c07c5fb0048938c26fbd21630926723efa9af71736450"
+          assert sha(stage/"test/study-workshop-variant/world.json")=="3385a2965a16fd751eefeb93563ba3eff0c2399fe4e7dfbb145d3e1418efae73"
+          assert sha(stage/"test/house-3.webp")=="86e9c2f7e845f7bc9c631dcdca47fa2d7f78b7e475ce9dedd2b28f8f681033b7"
+          for arm in ("base","patch"):
+              d=P("_ab")/arm;shutil.copytree(stage,d)
+              html=P(arm,"labs/world/native-packed-sky-regression-normal.html").read_text()
+              (d/"test/g8-study.html").write_text(html.replace("native-packed-sky-regression-normal-entry.js","g8-study.js"))
+          PY
+          python patch/tools/build-star-beam-variant.py patch _ab/patch/test/beam-variant
+          rm _ab/patch/test/house-3.webp
+          cp base/src/rooms/observatory/observatory-instruments.js patch/src/rooms/observatory/.beam-original-proof.js
+          cp harness/tools/g8-full65-star-beam-original-source-proof.js patch/labs/world/.study-original-source-proof.js
+          printf '<!doctype html><meta charset="utf-8"><script type="module" src="study-source-proof.js"></script>' > _ab/patch/test/study-source-proof.html
+          for arm in base patch; do
+            (
+              cd "$arm"
+              COMMIT=$(git rev-parse HEAD);TREE=$(git rev-parse HEAD^{tree})
+              python ../harness/tools/stage-g8-full65-star-beam-proof.py
+              node_modules/.bin/esbuild labs/world/.g8-study-proof-entry.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__="\"$COMMIT\"" --define:__G6_BUILD_TREE__="\"$TREE\"" --outfile="../_ab/$arm/test/g8-study.js"
+            )
+          done
+          (cd patch && node_modules/.bin/esbuild labs/world/.study-original-source-proof.js --bundle --format=esm --platform=browser --target=es2022 --outfile="../_ab/patch/test/study-source-proof.js")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-g8-full65-star-beam-ab
+          path: _ab/
+          if-no-files-found: error
+  actual:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-g8-full65-star-beam-ab
+          path: _ab/
+      - shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/qualify-g8-full65-star-beam.py _ab _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g8-full65-star-beam-evidence-${{ runner.os }}
+          path: _evidence/
+          if-no-files-found: warn
