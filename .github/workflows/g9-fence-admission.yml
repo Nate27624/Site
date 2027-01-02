@@ -40,6 +40,7 @@ jobs:
               (d/"test/normal.html").write_text(normal)
               (d/"test/normal.reset.html").write_text(normal)
           PY
+          python -m py_compile harness/tools/qualify-g9-fence-native-win32.py harness/tools/qualify-g9-fence-native-macos.py harness/tools/qualify-g9-fence-parity.py
           node --test harness/tools/test-g9-fence-admission.mjs
           for arm in base patch; do
             (
