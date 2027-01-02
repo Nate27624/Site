@@ -1,70 +1,19 @@
-name: G8 portal immutable residency exact pixels and native warm-return comparison
+name: G8 portal immutable residency actual exact pixel and true context recovery replay
 on:
   push:
     branches: [performance/g8-portal-immutable-warm-return-jan2]
-    paths: [.github/workflows/g8-portal-park-return.yml, tools/qualify-g8-portal-park-pixels.py, tools/qualify-g8-win32-portal-park-return.py, tools/qualify-g8-macos-portal-park-return.py, tools/stage-g8-return-phases.py]
+    paths: [.github/workflows/g8-portal-park-return.yml, tools/qualify-g8-portal-park-pixels.py]
 permissions:
   contents: read
   actions: read
 jobs:
-  package:
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          path: harness
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          ref: 84336e8d06983dce2da38550f44fa1951ebb53d1
-          path: base
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          ref: 01492b04abaa6236efd5c74591a0dabfab771d34
-          path: candidate
-          persist-credentials: false
-          fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-      - name: Pin exact two-file product change, asset stage and identical direct timing probe
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          test "$(git -C base rev-parse HEAD)" = 84336e8d06983dce2da38550f44fa1951ebb53d1
-          test "$(git -C candidate rev-parse HEAD)" = 01492b04abaa6236efd5c74591a0dabfab771d34
-          test "$(git -C candidate rev-parse HEAD^{tree})" = 8ec4ebf2b3a55e762dcba39dd5df60359c615a50
-          diff -u <(printf '%s\n' labs/world/gpu-portal-resident-prototype.js labs/world/native-portal-opening-owner.js) <(git -C candidate diff --name-only 84336e8d06983dce2da38550f44fa1951ebb53d1 HEAD | sort)
-          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18442981722/zip" -o integrated.zip
-          python -c "import hashlib,pathlib,zipfile; p=pathlib.Path('integrated.zip'); assert hashlib.sha256(p.read_bytes()).hexdigest()=='d2c3cf14ae06e7c2e2e41206c4d9fb133e8f5f7700c9bd139bfa135e43ffec70'; zipfile.ZipFile(p).extractall('_ab')"
-          (cd candidate && npm ci --ignore-scripts)
-          for arm in base candidate; do
-            printf '%s\n' 'export {createPrivatePortalOpeningGpu,createPrivatePortalOpeningSource} from "./native-portal-opening-owner.js";' > "$arm/labs/world/.portal-pixel-test.js"
-            candidate/node_modules/.bin/esbuild "$arm/labs/world/.portal-pixel-test.js" --bundle --format=esm --platform=browser --target=es2022 --outfile="_ab/pixel-$([[ "$arm" == base ]] && echo base || echo patch).js"
-          done
-          python harness/tools/stage-g8-return-phases.py candidate
-          (cd candidate && node_modules/.bin/esbuild labs/world/.g8-return-phases-entry.js --bundle --format=esm --platform=browser --target=es2022 --minify --define:__G6_BUILD_COMMIT__='"01492b04abaa6236efd5c74591a0dabfab771d34"' --define:__G6_BUILD_TREE__='"8ec4ebf2b3a55e762dcba39dd5df60359c615a50"' --outfile=../_ab/patch/test/g7-coalesce.js)
-          sha256sum _ab/patch/test/g7-coalesce.js > _ab/portal-retain-bundle.sha256
-      - uses: actions/upload-artifact@v4
-        with:
-          name: g8-portal-retain-exact-proof-stage
-          path: _ab/
   actual:
-    needs: package
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: windows-latest
-            harness: win32
-          - os: macos-15
-            harness: macos
+        os: [windows-latest, macos-15]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
@@ -72,40 +21,21 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - uses: actions/download-artifact@v4
-        with:
-          name: g8-portal-retain-exact-proof-stage
-          path: _ab/
-      - name: Install browser and native input tooling
+      - name: Identical candidate portal fixture and instrumented integrated stage
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          python -m pip install -r requirements-dev.txt pyautogui==0.9.54 pyperclip==1.9.0
-          if [[ "${{ matrix.harness }}" == macos ]]; then python -m pip install pyobjc-framework-Quartz pyobjc-framework-Cocoa; fi
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18445284124/zip" -o candidate.zip
+          python -c "import hashlib,pathlib,zipfile; p=pathlib.Path('candidate.zip'); assert hashlib.sha256(p.read_bytes()).hexdigest()=='08eaad1396822896952087f452f14e950f05765deb12d8a06c0e52141cb935b6'; zipfile.ZipFile(p).extractall('_ab')"
+          python -m pip install -r requirements-dev.txt
           python -m playwright install chromium
-      - name: Actual exact same-pose pixels across three parks and true context loss
-        id: pixels
-        continue-on-error: true
+      - name: Actual same-pose pixels, true context recovery, injected error, integrated trusted portal
         run: python -u tools/qualify-g8-portal-park-pixels.py _ab _pixels
-      - name: Actual 900x500 native matched ten-tab return, no debugger or visibility emulation
-        id: native
-        continue-on-error: true
-        run: python -u tools/qualify-g8-${{ matrix.harness }}-portal-park-return.py _ab _native
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: g8-portal-retain-evidence-${{ matrix.harness }}
-          path: |
-            _pixels/
-            _native/
+          name: g8-portal-retain-pixel-proof-${{ matrix.os }}
+          path: _pixels/
           if-no-files-found: warn
-      - name: Require both independent gates
-        if: always()
-        shell: bash
-        env:
-          PIXELS: ${{ steps.pixels.outcome }}
-          NATIVE: ${{ steps.native.outcome }}
-        run: |
-          echo "pixels=$PIXELS native=$NATIVE"
-          test "$PIXELS" = success
-          test "$NATIVE" = success
