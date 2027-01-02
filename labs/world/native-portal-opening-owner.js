@@ -4,6 +4,7 @@
 import {paintRadialHalo as glow} from "../../src/engine/render/radial-light.js";
 import {createGpuResidentPortalPrototype} from "./gpu-portal-resident-prototype.js";
 import {PASSAGE_DURATION,passagePose} from "./native-portal-passage-art.js";
+import {thresholdCelIndex} from "./native-portal-threshold-cels.js";
 import {createPortalPassageGpu} from "./gpu-portal-passage.js";
 import {createSceneProgram} from "../../src/engine/render/scene-v2/gpu-backend.js";
 const TAU=2*Math.PI,{sin,cos}=Math,freeze=Object.freeze;
@@ -29,21 +30,21 @@ export const PORTAL_CENTER=freeze([PORTAL_DOOR[0]+PORTAL_DOOR[2]/2,PORTAL_DOOR[1
 // doorway shrink/fade instead, not that observed CSS defect).
 export function portalFlightEase(progress){const p=Math.min(1,Math.max(0,progress));let lo=0,hi=1;for(let i=0;i<28;i++){const u=(lo+hi)/2,v=1-u,x=3*v*v*u*.42+3*v*u*u*.58+u*u*u;if(x<p)lo=u;else hi=u;}const u=(lo+hi)/2,v=1-u;return 3*v*u*u+u*u*u;}
 export function portalFlightPose(age,delta){if(age<0||age>=PASSAGE_DURATION||!delta)return null;const p=portalFlightEase(age/PASSAGE_DURATION),fade=p<.24?1-p/.24:p<=.83?0:(p-.83)/.17,travel=p<.24?p/.24:(1-p)/.76;return freeze({age,translate:freeze([delta[0]*travel,delta[1]*travel]),scale:.06+.94*fade,opacity:Math.min(1,Math.max(0,fade))});}
-export function createPrivatePortalOpeningSource(map,{passage=false}={}){
- requireMap(map);need(typeof passage==="boolean","Exact passage opt-in");let lastWall=-1,lastRevision=-1,at=-1e10,activations=0,paintSerial=0,key=null,current=null,pose=null,parked=false,closed=false,passageAt=-1e10,passageStarts=0,flightDelta=null;
+export function createPrivatePortalOpeningSource(map,{passage=false,threshold=false}={}){
+ requireMap(map);need(typeof passage==="boolean"&&typeof threshold==="boolean","Exact portal effect opt-in");let lastWall=-1,lastRevision=-1,at=-1e10,activations=0,paintSerial=0,key=null,current=null,pose=null,parked=false,closed=false,passageAt=-1e10,passageStarts=0,flightDelta=null,thresholdAt=-1e10;
  const owned=new WeakSet(),port=freeze({owns:p=>!closed&&p===current&&owned.has(p)});ports.add(port);
  function time(c){need(!closed&&c?.visible===true&&Number.isSafeInteger(c.revision)&&c.revision>=lastRevision&&Number.isFinite(c.portalWall)&&c.portalWall>=lastWall&&typeof c.reduced==="boolean","Exact admitted shared portal clock");return c.portalWall;}
- function activate(point,c,anchor=null){const wall=time(c);if(c.reduced||!portalOpeningHit(point)||parked)return false;at=wall;activations++;
+ function activate(point,c,anchor=null){const wall=time(c);if(c.reduced||!portalOpeningHit(point)||parked)return false;at=wall;activations++;if(threshold){need(Number.isFinite(c.t),"Original threshold room clock");thresholdAt=c.t;}
   if(passage&&wall-passageAt>=PASSAGE_DURATION){passageAt=wall;passageStarts++;flightDelta=Array.isArray(anchor)&&anchor.length===2&&anchor.every(Number.isFinite)?freeze([PORTAL_CENTER[0]-anchor[0],PORTAL_CENTER[1]-(anchor[1]-10)]):null;}
   return true;}
  function flight(c){if(!passage||c.reduced)return null;return portalFlightPose(time(c)-passageAt,flightDelta);}
- function capture(c){const wall=time(c);lastWall=wall;lastRevision=c.revision;if(c.reduced){at=passageAt=-1e10;flightDelta=null;}const age=wall-at,acting=!c.reduced&&age>=0&&age<2;
+ function capture(c){const wall=time(c);lastWall=wall;lastRevision=c.revision;if(c.reduced){at=passageAt=thresholdAt=-1e10;flightDelta=null;}const age=wall-at,acting=!c.reduced&&age>=0&&age<2;
   const k=c.reduced?"still":acting+":"+Math.floor(wall*(acting?24:30));if(key!==k||parked||!pose){key=k;pose=freeze({t:c.reduced?0:wall,pull:acting?Math.sin(Math.PI*age/2):0,reduced:c.reduced,acting,paintSerial:++paintSerial});}
-  parked=false;const p=passage&&!c.reduced?passagePose(wall-passageAt,PORTAL_CENTER):null;current=freeze({revision:c.revision,wall,activations,pose,...(passage?{passage:p?freeze(p):null,flight:flight(c),passageStarts}: {})});owned.add(current);return current;
+  parked=false;const p=passage&&!c.reduced?passagePose(wall-passageAt,PORTAL_CENTER):null;const ta=threshold&&Number.isFinite(c.t)?c.t-thresholdAt:100;current=freeze({revision:c.revision,wall,activations,pose,...(threshold?{threshold:freeze({age:ta,index:thresholdCelIndex(ta)})}:{}),...(passage?{passage:p?freeze(p):null,flight:flight(c),passageStarts}: {})});owned.add(current);return current;
  }
  function park(){parked=true;current=null;key=null;}
  function dispose(){closed=true;current=null;pose=null;}
- return freeze({port,activate,capture,flight,park,dispose,snapshot:()=>freeze({activations,paintSerial,pose,parked,closed,...(passage?{passageCandidate:true,passageStarts,activePassage:!!current?.passage,flight:current?.flight??null}:{}),passageQualified:false,thresholdQualified:false,flightQualified:false,sourceCadence:"shared monotonic wall time; original default 30Hz/acting 24Hz; legacy holdAmbient profile not qualified"})});
+ return freeze({port,activate,capture,flight,park,dispose,snapshot:()=>freeze({activations,paintSerial,pose,parked,closed,...(passage?{passageCandidate:true,passageStarts,activePassage:!!current?.passage,flight:current?.flight??null}:{}),...(threshold?{thresholdCandidate:true,threshold:current?.threshold??null}:{}),passageQualified:false,thresholdQualified:false,flightQualified:false,sourceCadence:"shared monotonic wall time; original default 30Hz/acting 24Hz; legacy holdAmbient profile not qualified"})});
 }
 function dot(g,x,y,r,color){
   g.fillStyle=color;g.beginPath();g.arc(x,y,r,0,TAU);g.fill();

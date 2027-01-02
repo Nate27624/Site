@@ -1,0 +1,99 @@
+{
+  "scope": "exact original renderer painter controlled age only; actual Chromium compositor captures of full house-3 member order, bounded pulse cels",
+  "source": "465a3e0416a4e32a55339a77a1b290f27d6ffcc1",
+  "nativeBuild": {
+    "revision": "65ee54103bc7",
+    "main": "src/app/main.65ee54103bc7.js",
+    "style": "src/styles/site.65ee54103bc7.css",
+    "main_sha256": "978f4a089da153cb82e05a0d2ba600a1c860fce984b62a3eb9f952996b4fce0f",
+    "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+  },
+  "oldPlateSHA256": "86e9c2f7e845f7bc9c631dcdca47fa2d7f78b7e475ce9dedd2b28f8f681033b7",
+  "sourceRestPeak": 0,
+  "outsidePulsePeak": 0,
+  "afterEndPeak": 0,
+  "reverseSymmetryMax": 1,
+  "frames": 37,
+  "stepSeconds": 0.03333333333333333,
+  "duration": 2.4,
+  "sourceRectangles": [
+    [
+      331,
+      104,
+      506,
+      313
+    ],
+    [
+      385,
+      315,
+      608,
+      439
+    ]
+  ],
+  "assets": [
+    {
+      "name": "threshold-pulse-0.webp",
+      "sha256": "f5bbfb1242a9f82a4f80d39c3aeb2095991edd6dd4af8c209060baac335b7b12",
+      "bytes": 31298,
+      "dimensions": [
+        256,
+        155
+      ],
+      "sourceRect": [
+        377,
+        277,
+        409,
+        308
+      ],
+      "celSize": [
+        32,
+        31
+      ],
+      "cols": 8,
+      "rows": 5,
+      "frames": 37,
+      "changedSupport": 611
+    },
+    {
+      "name": "threshold-pulse-1.webp",
+      "sha256": "ae2e95e9b203f4a32581ac8c59ee997b484cbf27703737e5fd5291e39023fae1",
+      "bytes": 521832,
+      "dimensions": [
+        1264,
+        420
+      ],
+      "sourceRect": [
+        400,
+        321,
+        558,
+        405
+      ],
+      "celSize": [
+        158,
+        84
+      ],
+      "cols": 8,
+      "rows": 5,
+      "frames": 37,
+      "changedSupport": 7650
+    }
+  ],
+  "thresholdRuntimeQualified": false,
+  "pass": true,
+  "nativeAuthoringCommit": "e62761b4dc88395c32d78bc2887174590d5f588d",
+  "nativeAuthoringRun": 53245553837,
+  "nativeArtifactId": 18443289231,
+  "nativeArtifactSHA256": "38d022a56286bff7d867cce7ffe50374cb7d0898f42114dd5d27dda2f18ef1d5",
+  "scopedSourceCommit": "ed5fb576f82b70a66997c2e4dfb201a7643eed53",
+  "scopedActualRun": 53246797630,
+  "scopedEvidence": {
+    "Windows": {
+      "artifact": 18445121472,
+      "sha256": "ff53b0d3f10cac6155b6e9b6896cf3cc40467b6a442184554d794189d2f1b5b5"
+    },
+    "Linux": {
+      "artifact": 18444761670,
+      "sha256": "5b2118cba404cfc8dcd0e018ba7989ff9f4acb232865e826242c26218253e576"
+    }
+  }
+}
